@@ -1,5 +1,9 @@
 # SVDT — Codex a místní Claude Code
 
+## 2026-11-28 —63: hlavní crew browser přímo Codexem
+
+18 CRB scénářů sdílené evidence a oprava bare401/403/42501 v crew adapteru se4 HTTP regresními testy. Zachované přesné zápisové ochrany archivu a správců; práva/model/SQL neměněné. Finální výsledky63/evidence, nový CI krok bez skutečných podkladů. Přímo Codex, bez Claude/auth/model/usage, vlastní větev/Draft PR bez merge/deploy/importu; přístupy a potvrzení31/45 později bez dotazů.
+
 ## 2026-11-28 —62: klávesnice/fokus/mobil přímo Codexem
 
 Přímé opravy stávajících provozních komponent a scoped CSS,14 OPK browser scénářů a samostatný CI krok. První12case běh měl9 skutečných selhání, finální výsledky62/evidence. Práva/ukládání/8 migrací neměněné, bez Claude/auth/model/usage a bez importu/deploy/merge. Ruční iPhone/VoiceOver a živé přístupy31/45 později bez dotazů.

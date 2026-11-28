@@ -232,3 +232,10 @@ Browser odhalil uchování kontaktů/draftu po bare403; adapter nyní normalizuj
 ## Provozní klávesnice a mobil62
 
 [62](../event-app-zadani/62-PROVOZ-KLAVESNICE-FOKUS-A-MOBIL.md): `npx playwright test -c playwright.operations-accessibility.config.ts` spustí14 OPK01–14. Ověřuje fokus/Tab/Enter/Space, inline vztahy, readonly, návrat po uložení/chybě, peněžní validaci a320/390px všech5 pohledů s dlouhými údaji. První12case běh měl9 skutečných selhání, následné opravy mění jen ovládání/CSS; model/práva/SQL beze změny. Nový CI krok je po OPC, s fiktivními údaji a bez screenshotů/trace/video. Volitelný OPK_VISUAL_REVIEW=1 vytváří výhradně syntetické náhledy pod ignorovanou .local, nikdy se skutečnou evidencí. Stejný localhost4329/.next vyžaduje browser sady postupně. Skutečný Safari/iPhone/VoiceOver a ruční kontrola31/45 zůstávají otevřené.
+
+
+## Hlavní crew evidence v browseru63
+
+[63](../event-app-zadani/63-CREW-HLAVNI-EVIDENCE-BROWSER.md): `npx playwright test -c playwright.crew-roster.config.ts` spouští18 CRB01–18 pro kategorie/sbalování, PÁ/SO, inline úpravy/přesun/nový řádek, filtry/guardy, odměny, readonly2026/člena, konflikt/retry,390px a501 řádků. Fiktivní Auth/HTTP model s verzemi/cache není serverová autorita. Nový CI krok používá stejný localhost4329/.next, proto browser sady postupně, s WhatsApp vypnutým a bez trace/video/screenshotů.
+
+Reprodukovaný bare403 ponechával kontakty/draft; crew adapter nyní401/403/42501 normalizuje na ztrátu přístupu. Přesné doménové ochrany archivu/posledního/zděděného správce zachová pouze při zápisu, read403/401 vždy zneplatní přístup.4 HTTP regrese pokrývají40 kombinací plus doménové a běžné chyby. Model/payload/SQL/práva beze změny, skutečné účty a společné ověření31/45 později.

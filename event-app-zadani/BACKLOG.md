@@ -1,5 +1,13 @@
 # MASTER BACKLOG
 
+## 2026-11-28 — hlavní crew evidence browser63
+
+- [x]18 CRB01–18: sbalené kategorie/stavy/barvy/cíle, PÁ/SO round-trip a smazání, detail hned pod řádkem, přesun/nový řádek, guardy/filtry, samostatné odměny, readonly2026/člen, konflikt/retry,390px, kategorie a501 řádků/deduplikace osob. [63](63-CREW-HLAVNI-EVIDENCE-BROWSER.md).
+- [x] Reprodukovaný CRB15 a oprava vyčištění kontaktů/draftu po bare403.4 nové adapter regrese/40 HTTP kombinací plus bezpečné pojmenované zápisové ochrany a běžné výpadky; finální úplné výsledky63/evidence.8 migrací/práva/model beze změny.
+- [ ] **Další neblokovaná práce: browser hraniční souběhy crew formulářů/odměn a změna relace během ukládání**, včetně blokace jiného formuláře a pozdních výsledků. Bez nových produktových pravidel.
+- [ ]31/45 později: skutečné oddělené účty/HTTPS/JWT/RLS/OAuth, společný průchod sbalováním/PÁ/SO/odměnami, Safari/iPhone/VoiceOver a finanční rozsahy. Fiktivní HTTP verze/cache není živá serverová autorita, G04/G07 se neodškrtávají.
+- [ ] Review Draft55–63, cílové přístupy/TLS/export/Storage/provider/aplikovaná8. migrace, úplná vzdálená záloha/klíč/obnova a aktivace,41/42 a dlouho otevřené pohledy.4 temporaries54 zachované, nyní bez dotazů a skutečný import stále zakázaný.
+
 ## 2026-11-28 — provozní klávesnice/fokus/mobil62
 
 - [x] Opravený fokus při otevření/zavření, readonly detailu, nové položce, uložené verzi a změně pohledu; disclosure vazby řádků, chybový fokus a konkrétní neplatná částka. Původně9/12 browser scénářů selhalo, po opravě14 OPK01–14 prošlo. [62](62-PROVOZ-KLAVESNICE-FOKUS-A-MOBIL.md).

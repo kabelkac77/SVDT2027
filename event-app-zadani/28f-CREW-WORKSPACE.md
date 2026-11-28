@@ -1,5 +1,9 @@
 # Omezený krok: pouze pracovní workspace crew
 
+## 2026-11-28 — browser důkaz63
+
+18 syntetických CRB01–18 pro hlavní přehled, kategorie/sbalování, PÁ/SO, inline uložení/přesun, role/finance/archiv, konflikty/retry a501 řádků prošlo. [63](63-CREW-HLAVNI-EVIDENCE-BROWSER.md). Reprodukovaný bare403 vyřešený normalizací v crew adapteru; vlastní workspace nemusí měnit clearProtected. Přesné ochrany archivu/správců zachované jen pro zápis, read403/401 vždy přístup zneplatní.4 nové HTTP regrese, finální úplné výsledky v63/evidenci. Původní omezené zadání níže je historické; aktuální přímý Codex dle22, skutečné JWT/RLS/HTTPS a uživatelská kontrola31/45 stále otevřené. SQL/data/práva beze změny.
+
 Implementovat jediný soubor event-app/src/components/crew-workspace.tsx, client export CrewWorkspace({userId,onLogout}): userId:string,onLogout:()=>Promise<void>. Auth a změny identity řeší existující CrewApp obal, tento komponent je keyed userId a odmountován při jeho změně. Žádná auth SDK getSession/listener/login logika sem nepatří. Implementovat jen načítání/evidenci ročníků, tabulku a formuláře. V cleanup označit generation/inactive pro pozdní odpovědi. Use loadCrewEditions/loadCrew/writeCrew z backendu a model/formy dle předaného kontraktu. Žádné jiné soubory/demo/localStorage/importy/účty/SQL. Zachovat názvy app-shell crew-app/sidebar/workspace/topbar/crew-* pro hostCSS. Přibližně350–450 řádků, vyhnout se zbytečnému duplicitnímu JSX.
 
 Načíst dostupné crew ročníky, zvolit poslední aktivní, nulovýrole není demo. Při načtení jiného roku starý datový snímek skrýt, generation guard. Při selhání rolí/access vyčistit stará data, chybu konstantně zobrazit. Chybějící konfigurace/migrace je čitelná chyba nastavení. Odhlášení až po guardu přes onLogout(), zachytit případnou chybu. Při unmount nevracet žádný předchozí snapshot. Authrefresh při stejném userId workspace neremountuje.

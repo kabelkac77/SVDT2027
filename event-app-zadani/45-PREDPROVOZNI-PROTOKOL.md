@@ -1,5 +1,9 @@
 # Předprovozní protokol a evidence důkazů
 
+## 2026-11-28 —63: syntetický hlavní crew důkaz pro G04/G07
+
+18 CRB01–18 ověřilo kategorie/sbalování, doslovné PÁ/SO, úpravu hned pod řádkem, finance/readonly2026, verze/retry a501 řádků. Bare403 opravený,4 HTTP regrese/40 kombinací i zápisové doménové ochrany prošly. Úplné výsledky63/evidence. Jde o modelovanou HTTP/Auth službu, ne skutečné účty, síťový PostgreSQL/JWT/RLS nebo uživatelský UX souhlas. **Živé G04/G07: NEPROVEDENO**, finanční rozsahy a skutečný Safari/iPhone/VoiceOver dále31.8 migrací beze změny, skutečný import/DDL/grant/deploy/merge neprovedené.
+
 ## 2026-11-28 —62: syntetický klávesnicový a mobilní důkaz pro G07
 
 14 OPK01–14 prošlo po opravě fokusu/semantiky/peněžní validace; původní12case běh měl9 skutečných selhání. Dlouhé údaje ve všech5 provozních pohledech/formulářích prošly na320/390px, soukromé vizuální náhledy pouze fiktivní. Finální úplné výsledky62/evidence. Nejde o skutečný Safari/iPhone/VoiceOver, úplný WCAG audit, živé účty nebo provozní UX souhlas. **Živé G04/G07 zůstávají NEPROVEDENO**; konkrétní ruční klávesnice/zoom/tap cíle a čtečka jsou31, přístupy/obnova/aktivace stále na později bez dotazů.8 migrací se nemění.

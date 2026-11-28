@@ -1,5 +1,13 @@
 # Stav implementace
 
+## 2026-11-28 — hlavní evidence crew browser63
+
+Dokončených18 CRB01–18: kategorie/sbalování a barevné pruhy, statusy a cíle bez záměny řádků za osoby, PÁ/SO doslova včetně explicitního smazání, kontakty pouze v detailu pod řádkem, přesun kategorie až po uložení, nový řádek, dirty guardy, filtry, oddělené odměny/barter/merch, readonly2026/člen, konflikty/retry, mobil390px, správa kategorií a501 řádků. [63](63-CREW-HLAVNI-EVIDENCE-BROWSER.md), [evidence](crew-roster-browser-verification.json).
+
+Reprodukovaná chyba CRB15: bare HTTP403 při crew_write ponechal detail s kontaktem a draft. Crew adapter nyní normalizuje401/403 a42501 jako ztrátu přístupu na všech čtecích/zápisových hranicích; workspace existující clearProtected použije správně. Přesně pojmenované ochrany archivu/posledního/zděděného správce zůstávají zachované jen při zápisu, čtecí403 a401 vždy znamenají ztrátu přístupu.4 nové HTTP regrese pokrývají40 kombinací plus doménové/ostatní chyby. Prošlo75 browser scénářů (18 CRB+57 předchozích),299 app/DB, typecheck/formát/build; viz63/evidence. Model/práva/SQL a8 migrací neměněné.
+
+Browser běží výhradně nad fiktivní Auth/HTTP službou s modelovanými verzemi/cache, nikoli skutečným personálem nebo živým serverem.31/45 později: skutečně oddělené účty/HTTPS/JWT/RLS/OAuth, společný průchod kategoriemi/PÁ/SO/odměnami, iPhone/Safari/VoiceOver a provozní obnova/aktivace. Produktové41/42 a Vlastův finanční rozsah zůstávají otevřené. Python313/realPG/export/RX01 baseline58/55, žádný skutečný import/DDL/grant/deploy/merge nebo Claude,4 temporaries54 zachované. Další neblokovaná práce: browser hraniční souběhy crew formulářů/odměn a změny relace během ukládání. Bez dotazů nyní.
+
 ## 2026-11-28 — klávesnice a mobilní čitelnost62
 
 Opravená správa fokusu stávajících provozních modulů30: po otevření do prvního pole (readonly do pojmenované skupiny), po zavření zpět na původní řádek/tlačítko/bod v SVG. Po uložení a změně verze se vrátí do naposledy upravovaného pole, vědomé přepnutí pohledu ponechá fokus na nové navigaci. Seznamové spouštěče oznamují rozbalení a vazbu na detail. Konflikt/denial zaměří bezpečnou chybu; chybná částka zaměří konkrétní pole s aria-invalid/describedby. [62](62-PROVOZ-KLAVESNICE-FOKUS-A-MOBIL.md), [evidence](operations-accessibility-verification.json).

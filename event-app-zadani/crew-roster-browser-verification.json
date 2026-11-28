@@ -1,0 +1,171 @@
+{
+  "date": "2026-11-28",
+  "baseHead": "49308a45903b387c7cdbe4b2a317772f18ccd676",
+  "branch": "codex/crew-roster-browser",
+  "implementationBy": "Codex directly",
+  "scope": "main shared crew categories collapse Friday/Saturday inline edits and access-denial fix",
+  "initialBrowserScenariosRun": 16,
+  "initialBrowserScenariosPassed": 11,
+  "initialBrowserScenariosFailed": 5,
+  "realBugReproducedBeforeFix": "CRB15 bare403 crew_write retained private detail and draft",
+  "otherInitialFailuresWereFixtureOrSelectorsOrRetryTimeout": true,
+  "newCrewBrowserTestsPassed": 18,
+  "existingOperationsBrowserTestsPassed": 20,
+  "existingRecoveryBrowserTestsPassed": 11,
+  "existingKeyboardBrowserTestsPassed": 14,
+  "existingHistoryBrowserTestsPassed": 12,
+  "allBrowserTestsPassed": 75,
+  "appDatabaseTestsPassed": 299,
+  "newHttpRegressionTestsPassed": 4,
+  "httpAccessFailureCombinationsPassed": 40,
+  "finalAdapterRegressionsAndCrb15Rechecked": true,
+  "typecheckPassed": true,
+  "buildPassed": true,
+  "formatCheckPassed": true,
+  "browser": "local Chrome",
+  "browserAuthAndHttpMocked": true,
+  "syntheticDataOnly": true,
+  "narrowViewport": 390,
+  "literalFridaySaturdayRoundTripAndExplicitClearVerified": true,
+  "original2026UnchangedAndReadonlyVerified": true,
+  "inlineSameRowAndCategoryMoveVerified": true,
+  "categoryCrudAndNullZeroGoalsVerified": true,
+  "separateFinanceNullZeroMinorUnitsBarterMerchVerified": true,
+  "noFinanceReadWithoutGrantVerified": true,
+  "pagination501AndDistinctPersonCoverageVerified": true,
+  "bareDenialClearsSnapshotAndDraft": true,
+  "allRead401403AndSql42501Normalized": true,
+  "exactWriteArchiveLastAdminInheritedAdminMessagesPreserved": true,
+  "readDenialHasNoWriteDomainException": true,
+  "nonAccessErrorsRemainRetryable": true,
+  "businessModelPayloadRightsSchemaUnchanged": true,
+  "normalRunTracesVideosScreenshotsEnabled": false,
+  "ciCrewBrowserConfigured": true,
+  "whatsAppEnabled": false,
+  "actualIndependentLiveUsersTested": false,
+  "actualIphoneSafariVoiceOverTested": false,
+  "liveJwtOauthRlsAcceptanceRun": false,
+  "authorityVerified": false,
+  "applyReady": false,
+  "cutoverReady": false,
+  "liveImportRun": false,
+  "liveDdlOrGrantRun": false,
+  "deployed": false,
+  "merged": false,
+  "claudeInvoked": false,
+  "sourceSqliteOrPrivatePersonnelRead": false,
+  "pythonAndRealPostgresRerun": false,
+  "priorEvidenceBaseline": "Python313 and real PostgreSQL/export/RX01/restore58/55, not new runs",
+  "browserCases": {
+    "CRB01": {
+      "description": "Výchozí sbalené kategorie, samostatné počty stavů, barevné pruhy a cíle bez odvozeného počtu lidí ve skupině.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CRB02": {
+      "description": "Space/Enter rozbalí a sbalí kategorie nezávisle; lidé nesou pruh své kategorie.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CRB03": {
+      "description": "Kliknutí do buňky PÁ otevře následující tr/td colspan8; kontakty jsou v detailu, nikoli hlavním řádku/nové stránce.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CRB04": {
+      "description": "Doslovné PÁ/SO uložit/reload, výslovně prázdná SO zůstává prázdná, původní2026 beze změny.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CRB05": {
+      "description": "Potvrzený stav vyžaduje samostatný termín; samotné PÁ/SO jej nedoplňuje.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CRB06": {
+      "description": "Neuložený přesun kategorie zůstane ukotvený pod původním řádkem; po uložení stejný záznam/detail přejde do nové barvy.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CRB07": {
+      "description": "Nový řádek má prázdné PÁ/SO, uloží se jednou se svojí novou identitou.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CRB08": {
+      "description": "Dirty guard chrání sbalení vlastní kategorie, filtr, ročník, jiný řádek i logout; jinou kategorii lze otevřít bez zahození draftu.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CRB09": {
+      "description": "Hledání bez diakritiky, stav/archiv a filtrované počty; týmový cíl se nepočítá jen z vyhledaného výřezu.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CRB10": {
+      "description": "Koordinátor bez finančního grantu nemá odměny v DOM ani HTTP požadavek na kompenzace.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CRB11": {
+      "description": "Samostatné uložení odměny/barteru/merche zachová NULL/0/haléře a nezapisuje PÁ/SO rosteru.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CRB12": {
+      "description": "Archiv2026 readonly a odlišný od2027; člen vidí vlastní přiřazení bez týmových deficitů a bez editace.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CRB13": {
+      "description": "Dva editory téže syntetické session:409 zachová draft, výslovné obnovení přečte novější řádek.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CRB14": {
+      "description": "Potvrzený zápis a výpadek refresh zachová draft; opakování stejného payloadu/requestId má jediný modelovaný commit.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CRB15": {
+      "description": "Prostý HTTP403 bez PostgREST code vyčistí soukromý detail, celý snímek i draft, raw detail nezobrazí.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CRB16": {
+      "description": "390px: viditelné PÁ/SO popisky, denní hodnoty a inline formulář bez vodorovného přesahu.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CRB17": {
+      "description": "Úprava/název/barva kategorie a založení nové; neznámý cíl NULL se nezamění za výslovnou0.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CRB18": {
+      "description": "501 řádků přes stránky0/500, vždy správný ročník; opakované person_id se nepočítá jako501 unikátních lidí.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    }
+  },
+  "migrationSha256": {
+    "202609290001_partner_history.sql": "26ffb68380b8d4cbc22fdfc2d4a8b5497a6c69acab69001548f42a27b15e9e18",
+    "202611020002_operations.sql": "8b73cac12d98faf8f4d3a97be3cebe7d9bfd3c62b93a8ede03f043428edf7d46",
+    "202611050002_crew_import.sql": "3193d56460ada463e7a888a3c2401e99d4f924909de6776392eb2c27d9dbc47c",
+    "202609280001_partners.sql": "81a9398c6732da3fb47d0b46601d315891c42861b22e3447d55172a6c1e97b22",
+    "202611050001_crew_transfer.sql": "3f34d5f5e7bb755843109b64bdb75eec678633b4a5a2ada39e569c90ee715a71",
+    "202611280001_crew_import_expiry_guard.sql": "213bb60170d4f1edb6aaddc637594c3491245a27948894e56af8cc407c2316b4",
+    "202611120001_crew_history.sql": "f6fa021e20d3eb63e3498666befc895981d32df5e83f51c2b9fa357567a91238",
+    "202611020001_crew.sql": "c71f68b0bdb2af14839bf82922c92cecc6cbff687353a1ffed44513c41b3770c"
+  },
+  "sourceSha256": {
+    "event-app/src/lib/crew-backend.ts": "ae5294109aa627a69980d9b92e5ee59dac6bcc6d087095c8f9e4f9068374662d",
+    "event-app/tests/crew-access-backend.test.ts": "0837f21be4abcad22695debbd1364f9187d7708d47db2b72cc9c0c86ba01e85f",
+    "event-app/tests/browser/fixtures/crew-roster.ts": "79f3e0225d8f2a2b8407bd58e7bd673d180fa9e1ee65d8e0cab839140873cc56",
+    "event-app/tests/browser/crew-roster.spec.ts": "8e1fa1056f9957e7fcea5e02aea5cdb1e66ba5993d6f8a59a9dd9a15bd3dc044",
+    "event-app/playwright.crew-roster.config.ts": "edbd27ff7d442119eaef58295b8ab591a92123ee256a7b2feb894dc4c4bdcee7",
+    ".github/workflows/svdt-app.yml": "7b2714aeb0a086a00074edbfc48544f738ec50fe9424b7b6c64d883cff02be1a"
+  },
+  "deferred": "31/45 actual independent users HTTPS/JWT/RLS OAuth finance scopes and actual iPhone Safari VoiceOver UX;41/42 choices;full remote backup restore and activation",
+  "nextUnblockedWork": "browser crew form/compensation concurrency locks and identity changes during save"
+}

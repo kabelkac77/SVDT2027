@@ -1,5 +1,12 @@
 # Aktivace a odložené ruční kontroly
 
+## 2026-11-28 —63: hlavní crew browser synteticky hotový
+
+- [x]18 CRB01–18 včetně kategorií/sbalování, přesných PÁ/SO, inline detailu/uložení, odměn a readonly2026, verze/retry a501 řádků. Opravený bare403 vyčistí soukromý detail a draft;4 nové HTTP regrese/40 kombinací a bezpečné zápisové ochrany. Finální úplné výsledky63/evidence.
+- [ ] V potvrzeném projektu/HTTPS se skutečně oddělenými účty zopakovat crew přehled/úpravy, kategoriální přesun, finance/readonly2026, verze/retry/revokaci a izolaci ročníků. Mock cache/verze a dvě okna téže syntetické session nenahrazují JWT/RLS nebo G04/G07.
+- [ ] Společně projít význam a čitelnost stavů/cílů/počtů skupin, PÁ/SO a termínů, rozvržení detailu, odměn/barteru/merche a rozsahy včetně Vlasty. Skutečný iPhone/Safari/VoiceOver/zoom a externí klávesnice stále otevřené. Nic nepotvrzovat mlčením.
+- [ ] Nadále review55–63, konkrétní přístupy/TLS/Storage/provider/aplikovaná8. migrace, úplná vzdálená záloha/klíč/obnova a samostatná aktivace. Bez skutečného importu/DDL/grant/deploy/merge, nyní bez dotazů a bez mazání4 temporaries54.
+
 ## 2026-11-28 —62: klávesnice/fokus a mobil synteticky ověřené
 
 - [x] Opravy po9 selhaných scénářích původního12case běhu;14 OPK01–14 po opravě prošlo. Otevření/zavření, uložení, readonly, SVG/grant, konflikt/denial a neplatné peníze mají ověřený klávesnicový kontext.320/390px dlouhé údaje ve všech5 pohledech bez vodorovného přetékání; finální úplné výsledky62/evidence.
