@@ -1,5 +1,11 @@
 # Předprovozní protokol a evidence důkazů
 
+## 2026-11-28 — doplnění důkazu60 pro G04/G07
+
+20 syntetických browser OPB01–20 stávajících provozních modulů prošlo; HTTP403 regrese po opravě odstraňuje kontakty/draft.295 app/DB/typecheck a finální browser/build dle [60](60-PROVOZNI-MODULY-BROWSER-AKCEPTACE.md). Jde o lokální fiktivní Auth/HTTP, nikoli skutečný projekt/JWT/RLS/HTTPS nebo iPhone. **Živé G04/G07: NEPROVEDENO**, ostatní aktivační brány neodškrtnuté. Soukromá kopie budoucího živého protokolu může odkazovat na OPB01–20, nesmí převzít syntetické PROŠLO jako živý výsledek.
+
+Starší tabulka/poznámky níže zachycují stav při přípravě: aktuální inventář má8 migrací, checker/export/historie jsou dokončené57–59 a RX01 opravený izolovaně55; skutečný aplikovaný stav a provozní obnova stále neověřené. Claude přihlášení není blokátor přímé práce Codexu podle aktuální22. Ruční volby41/42 a živé přístupy/obnova/aktivace zůstávají31, bez dotazů nyní a bez skutečného importu.
+
 Připraveno2026-11-27 pro pozdější použití podle [31](31-AKTIVACE-A-RUCNI-KONTROLY.md), [32](32-PREDPROVOZNI-KONTROLA.md) a [34](34-SDILENY-PROVOZ-AKCEPTACE.md). Tento formulář nic nespouští ani neuděluje souhlas. Vyplněná kopie se skutečnými identifikátory, účty a odkazy patří pouze do neveřejné provozní evidence; ne do veřejného PR/CI. Hesla, tokeny a obnovovací klíče do protokolu nepatří.
 
 ## Pravidla záznamu

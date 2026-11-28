@@ -1,5 +1,9 @@
 # SVDT — Codex a místní Claude Code
 
+## 2026-11-28 — provozní browser60 přímo Codexem
+
+Dokončené20 syntetické browser scénáře modulů30, opravený bare401/403 a2 adapter regrese/28 kombinací.295 app/DB/typecheck, finální browser/build dle60. Přímý Codex dle uživatele; Claude/auth/model/usage nepoužité. Vlastní větev/Draft PR, bez merge/deploy/importu. Skutečné přístupy a akceptace zůstávají31/45 na později bez dotazů.
+
 ## 2026-11-28 — historie pod řádkem implementovaná přímo Codexem59
 
 Dokončená44 UI/typed adapter,293 app/DB/typecheck/build,12 nových unit/adapter/SSR a12 syntetických browser scénářů prošly;8 migrací neměněno. CI přidává history browser testy na fiktivních podkladech, WhatsApp vypnutý. Další neblokovaná práce browser akceptace existujících modulů30. Uživatelské UX/živé HUI účty/JWT/RLS/provozní přístupy/aktivace31/45 na později bez dotazů; žádné Claude auth/model/usage nebo skutečný import/nasazení.

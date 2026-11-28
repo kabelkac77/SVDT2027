@@ -28,10 +28,14 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
-      - name: Připravit testovací prohlížeč pro historii crew
+      - name: Připravit testovací prohlížeč
         run: npx playwright install --with-deps chromium
       - name: Ověřit historii pod řádkem na fiktivních podkladech
         run: npx playwright test -c playwright.crew-history.config.ts
+        env:
+          PLAYWRIGHT_CHANNEL: chromium
+      - name: Ověřit provozní moduly na fiktivních podkladech
+        run: npx playwright test -c playwright.operations.config.ts
         env:
           PLAYWRIGHT_CHANNEL: chromium
       - run: npm run build

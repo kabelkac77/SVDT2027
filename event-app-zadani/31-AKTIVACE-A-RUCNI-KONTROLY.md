@@ -1,5 +1,13 @@
 # Aktivace a odložené ruční kontroly
 
+## 2026-11-28 — provozní OPB browser hotový synteticky60, živý průchod otevřený
+
+- [x]20 OPB01–20 na lokálním Chrome/fiktivním HTTP, oprava ztráty přístupu po bare403 a2 nové adapter regrese;295 app/DB/typecheck. Finální browser/build důkazy v60 a operations-browser-verification.json.
+- [ ] Později skutečný iPhone/desktop, přístupnost a srozumitelnost Moje služba, úkolů/harmonogramu, registrací a zón. Emulovaná šířka390px není test Safari nebo hlasového ovládání.
+- [ ] V potvrzeném projektu/HTTPS s oddělenými skutečnými účty zopakovat OPB01–20/HUI01–12 a ověřit JWT/RLS/revokaci, verze/retry a izolaci ročníků. G04/G07 zůstávají NEPROVEDENO; mock Auth session neověřuje živou autoritu.
+- [ ] Společně projít41/42: pravidla registrací/kategorií/kapacity/čísel/potvrzení, skutečná mapa/polohy, zveřejněné pracovní kontakty a kdo zadává příchod/hotovo. Dlouho otevřená obrazovka/reautorizace a Vlastův finanční rozsah otevřené; nic nepovažovat za potvrzené mlčením.
+- [ ] Review55–60, všechny cílové přístupy/OAuth/Storage/provider/backup klíč/úplná vzdálená obnova a aplikovaná8. migrace. Žádná aktivace, skutečný import/DDL/grant/deploy/merge; přístupy a potvrzení odložené bez dotazů.
+
 ## 2026-11-28 — historie44 implementovaná, živé účty a UX nadále otevřené
 
 - [x]59: historie přímo pod uloženým člověkem/skupinou, typovaný adapter a scope/generace;293 app/DB/typecheck/build,12 nových unit/adapter/SSR a12 syntetických browser HUI01–12 prošly. Soukromé náhledy desktop/mobil pouze s fiktivními údaji.

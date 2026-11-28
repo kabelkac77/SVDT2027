@@ -1,5 +1,11 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-11-28 — provozní browser60 a bezpečné odmítnutí přístupu
+
+Výslovně zadaná browser akceptace existujících modulů30 nepřidává produktová pravidla z41/42. Moje služba zůstává bez vlastního potvrzování příchodu/hotovo, mapa bez skutečného podkladu a finanční právo neuděluje přístup ke kontaktům závodníků. Pozdější UX/provozní souhlas se neodvozuje ze syntetických testů.
+
+Technická oprava po skutečně selhavším OPB09: HTTP401/403 je ztráta přístupu i bez PostgREST code/message. Platí pro crew_role, registrační scope, každou tabulku/stránku a operations_write; workspace odstraní data i rozepsaný draft. Neklasifikovat běžný výpadek jako denial: po potvrzeném zápisu a neúspěšném refresh zůstává stejný idempotentní požadavek. Pravidla serveru/schema/granty beze změny. Živé účty/JWT/RLS/HTTPS/iPhone a G04/G07 nadále otevřené31/45; žádné přihlášení Claude nebo skutečný import.
+
 ## 2026-11-28 — historie59 zůstává soukromý readonly pohled
 
 Implementace44 používá stávající RPC40 beze změny schématu/práv. Jen správce2027 a skutečně uložený řádek, včetně readonly archivu; finanční grant sám přístup neuděluje. Metadata se načítají po rozbalení a obsah až po explicitním zdroji, nikdy ani jediný podklad automaticky. Obsah jsou data, ne HTML/odkazy/instrukce a ne návrh k hromadnému převzetí do aktuální evidence.

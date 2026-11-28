@@ -1,0 +1,166 @@
+{
+  "date": "2026-11-28",
+  "baseHead": "bda94383f1c262fbd0f3c3067890420eaeab3d40",
+  "branch": "codex/operations-browser-acceptance",
+  "implementationBy": "Codex directly",
+  "scope": "browser acceptance of existing operations30 and access-denial adapter fix",
+  "syntheticDataOnly": true,
+  "browser": "local Chrome",
+  "browserAuthAndHttpMocked": true,
+  "timezoneId": "Pacific/Honolulu",
+  "eventWallTime": "Europe/Prague",
+  "mobileViewportWidth": 390,
+  "browserCases": {
+    "OPB01": {
+      "title": "operations load only after navigation and all reads carry the chosen edition",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB02": {
+      "title": "mobile member sees only own service and published work contact, no self attendance",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB03": {
+      "title": "financial coordinator can edit work but finance never implies rider access",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB04": {
+      "title": "registration-granted member edits rider data without gaining task/crew rights",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB05": {
+      "title": "admin can revoke an existing registration grant even in an archive",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB06": {
+      "title": "inline task save sends exact assignment/time payload and refreshes without navigation",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB07": {
+      "title": "lost refresh after committed save retries with identical request and one commit",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB08": {
+      "title": "version conflict retains draft until an explicitly confirmed reload",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB09": {
+      "title": "structured and bare HTTP403 hide loaded rider contacts and their draft",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB10": {
+      "title": "read outage is an error, a genuinely empty dataset is an empty success",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB11": {
+      "title": "dirty editor guards tabs edition crew logout partner link and filter changes",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB12": {
+      "title": "pending write blocks duplicates context changes and logout until completion",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB13": {
+      "title": "registration revocation on refresh removes rider data without another rider read",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB14": {
+      "title": "archive allows reading every module but no task zone or rider writes",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB15": {
+      "title": "timeline retains event wall time on a Honolulu phone and sorts unknown dates last",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB16": {
+      "title": "orientation plan keeps zero coordinates and keyboard opens the same inline zone",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB17": {
+      "title": "registration confirmation stays distinct from unknown zero partial and overpaid money",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB18": {
+      "title": "invalid fee stays in editor and known zero posts integer minor units",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB19": {
+      "title": "old edition and account loads cannot replace a newer operational context",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPB20": {
+      "title": "browser loads beyond one500-row page without unscoped requests",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    }
+  },
+  "operationsBrowserTestsPassed": 20,
+  "existingHistoryBrowserTestsPassed": 12,
+  "appDatabaseTestsPassed": 295,
+  "newAdapterRegressionTestsPassed": 2,
+  "bareAccessFailureCombinationsPassed": 28,
+  "typecheckPassed": true,
+  "buildPassed": true,
+  "realBugReproducedBeforeFix": "OPB09 bare HTTP403 write retained loaded rider contacts and draft",
+  "accessDenialNormalizedForAllReadWriteBoundaries": true,
+  "accessDenialClearsDataAndDraft": true,
+  "nonAccessFailureKeepsRetry": true,
+  "confirmedWriteRefreshFailureReusesRequestAndBody": true,
+  "lateResponseStartedAndDeliveredBeforeAssertion": true,
+  "ciOperationsBrowserConfigured": true,
+  "ciHistoryBrowserKept": true,
+  "whatsAppEnabled": false,
+  "tracesVideosAutomaticScreenshotsEnabled": false,
+  "browserFixtureProvesLiveRls": false,
+  "actualIphoneSafariTested": false,
+  "liveJwtOauthRlsAcceptanceRun": false,
+  "authorityVerified": false,
+  "applyReady": false,
+  "cutoverReady": false,
+  "liveImportRun": false,
+  "liveDdlOrGrantRun": false,
+  "deployed": false,
+  "merged": false,
+  "claudeInvoked": false,
+  "sourceSqliteOrPrivatePersonnelRead": false,
+  "pythonAndRealPostgresRerun": false,
+  "priorEvidenceBaseline": "Python313 and real PostgreSQL/export/RX01/restore in58/55, not new runs",
+  "migrationSha256": {
+    "202609290001_partner_history.sql": "26ffb68380b8d4cbc22fdfc2d4a8b5497a6c69acab69001548f42a27b15e9e18",
+    "202611020002_operations.sql": "8b73cac12d98faf8f4d3a97be3cebe7d9bfd3c62b93a8ede03f043428edf7d46",
+    "202611050002_crew_import.sql": "3193d56460ada463e7a888a3c2401e99d4f924909de6776392eb2c27d9dbc47c",
+    "202609280001_partners.sql": "81a9398c6732da3fb47d0b46601d315891c42861b22e3447d55172a6c1e97b22",
+    "202611050001_crew_transfer.sql": "3f34d5f5e7bb755843109b64bdb75eec678633b4a5a2ada39e569c90ee715a71",
+    "202611280001_crew_import_expiry_guard.sql": "213bb60170d4f1edb6aaddc637594c3491245a27948894e56af8cc407c2316b4",
+    "202611120001_crew_history.sql": "f6fa021e20d3eb63e3498666befc895981d32df5e83f51c2b9fa357567a91238",
+    "202611020001_crew.sql": "c71f68b0bdb2af14839bf82922c92cecc6cbff687353a1ffed44513c41b3770c"
+  },
+  "sourceSha256": {
+    "event-app/src/lib/operations-backend.ts": "84fe1e04343bb9959fb864a41601d7ac50cdaf01a26f2be98ed95cbe1c394b42",
+    "event-app/tests/operations-backend.test.ts": "0e0689e567e1723dcb0a3972c5152c6127ca716c7f5f6c6ea5a2dcfb29a19841",
+    "event-app/tests/browser/operations.spec.ts": "dec0ee2efe46f4a16fcc7bfeb750737f8f11bce0070169accd3c442e485577eb",
+    "event-app/tests/browser/fixtures/operations.ts": "e0e86b95004e36464da7938df7fd264f0732dfba358a30c4602e7537e08c4c28",
+    "event-app/playwright.operations.config.ts": "3272a0bf4ae1b8b0bb805ea6e1d3c0279bd5472885428f8d88290b9b19fb43aa",
+    ".github/workflows/svdt-app.yml": "36a9299d931d5a8f67bb60511a4ca9e79248a61af08e0bad5be16f8a76367535"
+  },
+  "deferred": "31/45 live accounts HTTPS/JWT/RLS OAuth actual iPhone/desktop UX;41/42 registration/map/published contacts/attendance choices;long-lived view reauthorization;finance scope;full remote backup restore and activation",
+  "nextUnblockedWork": "browser concurrent editors and resuming an interrupted session on existing modules"
+}
