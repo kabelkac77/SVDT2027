@@ -1,5 +1,9 @@
 # Omezený krok: pouze pracovní workspace crew
 
+## 2026-11-28 — browser souběhy a relace64
+
+15 CFS ověřilo parent guardy, oddělení roster/odměny, pozdní odpovědi po změně identity/logout a zachování nového pending zápisu. Workspace sám beze změny; falešné selhání dvojího submitu odstraněné12řádkovou lokální ochranou kategoriálního/finančního/členského formuláře. [64](64-CREW-SOUBEHY-FORMULARU-A-RELACE.md). Syntetický callback stejné identity není skutečná expirace/refresh nebo RLS revokace, živé31/45 dále otevřené; žádná nová práva nebo schema.
+
 ## 2026-11-28 — browser důkaz63
 
 18 syntetických CRB01–18 pro hlavní přehled, kategorie/sbalování, PÁ/SO, inline uložení/přesun, role/finance/archiv, konflikty/retry a501 řádků prošlo. [63](63-CREW-HLAVNI-EVIDENCE-BROWSER.md). Reprodukovaný bare403 vyřešený normalizací v crew adapteru; vlastní workspace nemusí měnit clearProtected. Přesné ochrany archivu/správců zachované jen pro zápis, read403/401 vždy přístup zneplatní.4 nové HTTP regrese, finální úplné výsledky v63/evidenci. Původní omezené zadání níže je historické; aktuální přímý Codex dle22, skutečné JWT/RLS/HTTPS a uživatelská kontrola31/45 stále otevřené. SQL/data/práva beze změny.

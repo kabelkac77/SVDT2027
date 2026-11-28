@@ -50,4 +50,8 @@ jobs:
         run: npx playwright test -c playwright.crew-roster.config.ts
         env:
           PLAYWRIGHT_CHANNEL: chromium
+      - name: Ověřit souběhy formulářů crew a změny relace
+        run: npx playwright test -c playwright.crew-session.config.ts
+        env:
+          PLAYWRIGHT_CHANNEL: chromium
       - run: npm run build

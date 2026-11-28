@@ -1,0 +1,161 @@
+{
+  "date": "2026-11-28",
+  "baseHead": "523265291fba44f485a31f2331f547106801c3c5",
+  "branch": "codex/crew-form-session-races",
+  "implementationBy": "Codex directly",
+  "scope": "crew form/compensation races and identity changes during save",
+  "initialBrowserCases": 14,
+  "initialBrowserPassed": 12,
+  "initialBrowserFailed": [
+    "CFS02",
+    "CFS03"
+  ],
+  "additionalMembershipBaselineCaseFailed": "CFS15",
+  "parentAlreadyBlockedDuplicateWritesBeforeFix": true,
+  "realBug": "reentrant async handler showed false failure and prematurely ended local saving while original request was pending",
+  "runtimeFilesChanged": [
+    "event-app/src/components/crew-forms.tsx"
+  ],
+  "runtimeLinesAdded": 12,
+  "runtimeLinesRemoved": 0,
+  "synchronousLocalSubmitLocksForThreeAsyncForms": true,
+  "disabledSubmissionsIgnoredBeforeStateMutation": true,
+  "validationPrecedesLockAndValidRetryWorks": true,
+  "newSessionBrowserTestsPassed": 15,
+  "existingCrewBrowserTestsPassed": 18,
+  "existingOperationsBrowserTestsPassed": 20,
+  "existingRecoveryBrowserTestsPassed": 11,
+  "existingKeyboardBrowserTestsPassed": 14,
+  "existingHistoryBrowserTestsPassed": 12,
+  "allBrowserTestsPassed": 90,
+  "appDatabaseTestsPassed": 299,
+  "newUnitTests": 0,
+  "typecheckPassed": true,
+  "buildPassed": true,
+  "newTestConfigFormatCheckPassed": true,
+  "actualBrowserSameTurnDoubleSubmitVerified": true,
+  "oldReceiptCannotUnlockNewWrite": true,
+  "oldDenialCannotClearNewDraft": true,
+  "externalLogoutLateReceiptDoesNotReloadCrew": true,
+  "sameIdentitySyntheticCallbackPreservesPendingWrite": true,
+  "realTokenRefreshOrExpiryVerified": false,
+  "financialScopeLossSkipsMoneyRead": true,
+  "membershipReceiptIsModeledOnly": true,
+  "membershipRequestedRoleStaysMemberAndNonFinancial": true,
+  "browser": "local Chrome",
+  "browserAuthAndHttpMocked": true,
+  "syntheticDataOnly": true,
+  "modelPayloadBackendParentGuardsRightsSchemaUnchanged": true,
+  "normalRunTracesVideosScreenshotsEnabled": false,
+  "ciCrewSessionBrowserConfigured": true,
+  "whatsAppEnabled": false,
+  "actualIndependentLiveUsersTested": false,
+  "actualIphoneSafariVoiceOverTested": false,
+  "liveJwtOauthRlsAcceptanceRun": false,
+  "authorityVerified": false,
+  "applyReady": false,
+  "cutoverReady": false,
+  "liveImportRun": false,
+  "liveDdlOrGrantRun": false,
+  "deployed": false,
+  "merged": false,
+  "claudeInvoked": false,
+  "sourceSqliteOrPrivatePersonnelRead": false,
+  "pythonAndRealPostgresRerun": false,
+  "priorEvidenceBaseline": "Python313 and real PostgreSQL/export/RX01/restore58/55, not new runs",
+  "browserCases": {
+    "CFS01": {
+      "description": "Dva requestSubmit ve stejném browser kroku pro roster: jeden HTTP požadavek, bez falešné chyby a s aktivním parent zámkem.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CFS02": {
+      "description": "Totéž pro odměnu; pending nehlásí selhání druhého handleru ani předčasně nepřestává ukládat.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CFS03": {
+      "description": "Totéž pro kategorii; lokální zámek před React renderem odmítne druhé odeslání.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CFS04": {
+      "description": "Dirty roster vypne odměnu, dirty odměna vypne roster; odmítnuté zahození zachová částku, potvrzené zahození ji neuloží.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CFS05": {
+      "description": "Dirty kategorii nelze potichu nahradit novým člověkem; potvrzené zahození otevře čistý nový řádek.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CFS06": {
+      "description": "Po modelovaném commit se transport skutečně přeruší; retry zachová přesné částky/barter/body/requestId a jediný commit fixture.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CFS07": {
+      "description": "Dva odměnové editory téže syntetické session: konflikt zachová draft a explicitní obnovení přečte novou verzi/částky.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CFS08": {
+      "description": "Potvrzená odměna a následná ztráta crew přístupu odstraní kontakty/odměnu i celý detail.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CFS09": {
+      "description": "Pozdní receipt původního účtu neodemkne novému účtu vlastní rozpracovaný zápis; oba mají nezávislé zámky.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CFS10": {
+      "description": "Pozdní403 původního finančního editoru nevymaže nový draft jiné identity ani neodhalí staré finance/chybu.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CFS11": {
+      "description": "Externí logout odstraní pending finanční editor; pozdní úspěch nevyvolá nový crew read nebo notice.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CFS12": {
+      "description": "Nový syntetický Auth callback stejného userId zachová pending odměnu; není to skutečný token refresh/expirace.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CFS13": {
+      "description": "Po potvrzeném zápisu ztráta finančního grantu skryje finance bez dalšího compensation read, roster zůstane čitelný.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CFS14": {
+      "description": "Neplatná částka ponechá dirty zámek/guard bez zápisu; její platná oprava následně uloží a uvolní roster.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CFS15": {
+      "description": "Dvojí odeslání členství nevytváří falešnou chybu nebo širší roli; jen modelovaný receipt, žádný skutečný účet/grant.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    }
+  },
+  "migrationSha256": {
+    "202609290001_partner_history.sql": "26ffb68380b8d4cbc22fdfc2d4a8b5497a6c69acab69001548f42a27b15e9e18",
+    "202611020002_operations.sql": "8b73cac12d98faf8f4d3a97be3cebe7d9bfd3c62b93a8ede03f043428edf7d46",
+    "202611050002_crew_import.sql": "3193d56460ada463e7a888a3c2401e99d4f924909de6776392eb2c27d9dbc47c",
+    "202609280001_partners.sql": "81a9398c6732da3fb47d0b46601d315891c42861b22e3447d55172a6c1e97b22",
+    "202611050001_crew_transfer.sql": "3f34d5f5e7bb755843109b64bdb75eec678633b4a5a2ada39e569c90ee715a71",
+    "202611280001_crew_import_expiry_guard.sql": "213bb60170d4f1edb6aaddc637594c3491245a27948894e56af8cc407c2316b4",
+    "202611120001_crew_history.sql": "f6fa021e20d3eb63e3498666befc895981d32df5e83f51c2b9fa357567a91238",
+    "202611020001_crew.sql": "c71f68b0bdb2af14839bf82922c92cecc6cbff687353a1ffed44513c41b3770c"
+  },
+  "sourceSha256": {
+    "event-app/src/components/crew-forms.tsx": "7dcb78aa7eb7e0a9ece766b35bec56df960be4df8fa3f57031333091f8cfcf7d",
+    "event-app/tests/browser/crew-session.spec.ts": "ec8a0c936b4d3edeca36b40a6dde38a37564e9dc2333a6aa6b3f14ac728cc51a",
+    "event-app/playwright.crew-session.config.ts": "4dfc9ebffb1622f993b1bdb61917ce83559e8fb184b8f32cd96307abf87f54ae",
+    ".github/workflows/svdt-app.yml": "dbf9a071b87cc73be53c50b4cf2e7d7fd25ec45e9c312e054c4b9d429ba69446"
+  },
+  "deferred": "31/45 independent actual accounts HTTPS JWT RLS OAuth actual token expiry/refresh/revocation during transaction finance scopes Safari iPhone VoiceOver full remote backup restore and activation",
+  "nextUnblockedWork": "synthetic browser crew membership/permissions and safe rejection of last/inherited admin changes"
+}

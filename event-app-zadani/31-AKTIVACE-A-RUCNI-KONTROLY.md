@@ -1,5 +1,12 @@
 # Aktivace a odložené ruční kontroly
 
+## 2026-11-28 —64: souběhy formulářů a změny identity ověřené synteticky
+
+- [x]15 CFS01–15: pending/dvojí submit, vzájemné zámky, nejasný finanční výsledek/retry/konflikt, odvolání financí/čtení, změna identity/logout a pozdní výsledky. Reprodukované falešné chyby3 async formulářů opravené synchronním ref zámkem. Finální výsledky64/evidence.
+- [ ] V potvrzeném HTTPS projektu se skutečně oddělenými účty ověřit JWT/RLS a revokaci role/financí při běžícím serverovém zápisu, skutečný token refresh/expiraci a návrat po nejasném výsledku. Syntetický nový Auth callback stejné identity není implementovaný reálný refresh protokol. G04/G06/G07 živě nadále NEPROVEDENO.
+- [ ] Společně projít srozumitelnost zámků a chyb/retry, finanční a členské scope včetně Vlasty; skutečný Safari/iPhone/VoiceOver/klávesnice. CFS15 má pouze modelovaný receipt stávajícího fiktivního účtu, nic reálně neuděluje ani neposílá.
+- [ ] Nadále review55–64, konkrétní přístupy/TLS/Storage/provider/aplikovaná8. migrace, úplná vzdálená záloha/klíč/obnova a aktivace. Bez skutečného importu/DDL/grant/deploy/merge, nyní bez dotazů a bez mazání4 temporaries54.
+
 ## 2026-11-28 —63: hlavní crew browser synteticky hotový
 
 - [x]18 CRB01–18 včetně kategorií/sbalování, přesných PÁ/SO, inline detailu/uložení, odměn a readonly2026, verze/retry a501 řádků. Opravený bare403 vyčistí soukromý detail a draft;4 nové HTTP regrese/40 kombinací a bezpečné zápisové ochrany. Finální úplné výsledky63/evidence.

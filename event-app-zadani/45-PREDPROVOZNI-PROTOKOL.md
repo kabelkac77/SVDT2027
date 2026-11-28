@@ -1,5 +1,9 @@
 # Předprovozní protokol a evidence důkazů
 
+## 2026-11-28 —64: syntetické formulářové souběhy pro G04/G06/G07
+
+15 CFS01–15 prošlo po opravě falešného selhání dvojího submitu3 async formulářů. Modelovaná verze/cache a receipt člena nevytváří skutečný grant; callback stejného userId není ověřený reálný token refresh. Pozdní receipt/denial, nový pending zápis a logout prošly v lokálním Chrome. Úplné výsledky64/evidence. **Živé G04/G06/G07 nadále NEPROVEDENO**, skutečné účty/JWT/RLS/finanční scope/expirace a provozní obnova/aktivace zůstávají31 na později bez dotazů. SQL/8 migrací neměněné.
+
 ## 2026-11-28 —63: syntetický hlavní crew důkaz pro G04/G07
 
 18 CRB01–18 ověřilo kategorie/sbalování, doslovné PÁ/SO, úpravu hned pod řádkem, finance/readonly2026, verze/retry a501 řádků. Bare403 opravený,4 HTTP regrese/40 kombinací i zápisové doménové ochrany prošly. Úplné výsledky63/evidence. Jde o modelovanou HTTP/Auth službu, ne skutečné účty, síťový PostgreSQL/JWT/RLS nebo uživatelský UX souhlas. **Živé G04/G07: NEPROVEDENO**, finanční rozsahy a skutečný Safari/iPhone/VoiceOver dále31.8 migrací beze změny, skutečný import/DDL/grant/deploy/merge neprovedené.

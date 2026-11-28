@@ -239,3 +239,10 @@ Browser odhalil uchování kontaktů/draftu po bare403; adapter nyní normalizuj
 [63](../event-app-zadani/63-CREW-HLAVNI-EVIDENCE-BROWSER.md): `npx playwright test -c playwright.crew-roster.config.ts` spouští18 CRB01–18 pro kategorie/sbalování, PÁ/SO, inline úpravy/přesun/nový řádek, filtry/guardy, odměny, readonly2026/člena, konflikt/retry,390px a501 řádků. Fiktivní Auth/HTTP model s verzemi/cache není serverová autorita. Nový CI krok používá stejný localhost4329/.next, proto browser sady postupně, s WhatsApp vypnutým a bez trace/video/screenshotů.
 
 Reprodukovaný bare403 ponechával kontakty/draft; crew adapter nyní401/403/42501 normalizuje na ztrátu přístupu. Přesné doménové ochrany archivu/posledního/zděděného správce zachová pouze při zápisu, read403/401 vždy zneplatní přístup.4 HTTP regrese pokrývají40 kombinací plus doménové a běžné chyby. Model/payload/SQL/práva beze změny, skutečné účty a společné ověření31/45 později.
+
+
+## Souběhy crew formulářů a relace64
+
+[64](../event-app-zadani/64-CREW-SOUBEHY-FORMULARU-A-RELACE.md): `npx playwright test -c playwright.crew-session.config.ts` spouští15 CFS01–15: zámky více formulářů, stejnočasové submit události, finanční konflikt/retry, změna identity/logout a pozdní receipt/denial. Tři async formuláře dostaly synchronní useRef zámek, protože druhý rodičem odmítnutý submit předčasně vytvářel falešnou chybu prvního. Validace/oprava/retry zůstávají možné. Payload/SQL/práva beze změny.
+
+Stejný localhost4329/.next: browser sady postupně. Nový CI krok pouze s fiktivním Auth/HTTP, WhatsApp vypnutý a bez screenshotů/trace/video. Modelované přijetí člena a syntetický callback stejné identity nejsou skutečný grant nebo token refresh; živé31/45 později.

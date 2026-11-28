@@ -1,5 +1,9 @@
 # Omezený krok: pouze formuláře sdílené crew
 
+## 2026-11-28 — souběhová oprava64
+
+Kategorie/odměna/členství mají synchronní lokální useRef zámek: ignorovat disabled a souběžné submit události před jakoukoli změnou stavu, validovat před získáním zámku a uvolnit jen vlastním finally. Rodičovský writeLock/payload/role a serverová kontrola se nemění. Oprava odstraňuje falešnou chybu druhého handleru při stále běžícím prvním odeslání, neslibuje nový import/grant.15 browser CFS po opravě prošlo včetně validní opravy po chybě a retry; [64](64-CREW-SOUBEHY-FORMULARU-A-RELACE.md). Původní omezené zadání níže je historické; skutečné účty/RLS/expirace/Safari a uživatelská kontrola31/45 zůstávají otevřené.
+
 Předchozí dvousouborový krok překročil 900s bez návrhu a nic nezapsal. Rozsah nyní zmenšený: implementovat jen event-app/src/components/crew-forms.tsx. Žádný CrewApp, auth nebo tabulkový renderer v tomto kroku. Použít předaný crew-model.ts. Jasné čitelné formuláře, max přibližně 350 řádků.
 
 
