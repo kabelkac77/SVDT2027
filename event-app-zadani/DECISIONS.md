@@ -1,5 +1,11 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-11-28 —64: synchronní lokální zámek async formuláře
+
+Rodičovský writeLock a serverová verze/idempotence zůstávají autoritou zápisu. Async formulář navíc musí odmítnout druhý submit synchronně, ještě před změnou svých stavů: React saving state nemusí být během dvou událostí ve stejném kroku aktualizovaný. Jinak druhý odmítnutý callback vytváří falešnou chybu a lokálně vypíná saving prvního požadavku. Oprava používá oddělený useRef pro kategorii, odměnu a členství, kontroluje disabled a uvolňuje zámek jen ve finally skutečně spuštěného odeslání. Neplatný vstup zámek nezíská; platná oprava a retry zůstávají možné.
+
+Změna identity/logout má přednost před rozepsanou prací; starý receipt/denial nesmí ovlivnit nový formulář ani jeho zámek. Callback stejného userId není jiná identita a pending práci neruší. Jde o syntetický UI důkaz s Auth callbackem a HTTP modelem, nikoli skutečnou expiraci/token refresh nebo RLS/transakční revokaci. Nová role/finanční grant, účty nebo produktová pravidla nevznikají. Živé31/45 a společné potvrzení stále otevřené bez dotazů.
+
 ## 2026-11-28 —63: hlavní evidence crew a odmítnutý přístup
 
 Testy rozšiřují důkazy existující sdílené evidence, nevytvářejí nová pravidla směn/kategorií nebo finanční práva. PÁ/SO jsou doslovné texty; termín potvrzené účasti je samostatný. Přesun kategorie zůstává v původním řádku do uložení,2026 se nemění. Počty řádků/stavů jsou jiné než unikátní potvrzení person_id; nevyřešená skupina nevymýšlí počet osob.

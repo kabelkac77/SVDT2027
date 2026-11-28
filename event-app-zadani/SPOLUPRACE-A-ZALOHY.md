@@ -1,5 +1,13 @@
 # Spolupráce při vývoji a denní zálohy
 
+## 2026-11-28 — souběhy crew formulářů a relace64
+
+Dokončených15 CFS01–15 pro vzájemné zámky rosteru/odměn/kategorií, dvojí odeslání ve stejném browser kroku, nejasný finanční výsledek/retry/konflikt, odvolání čtení/financí a změnu účtu/logout během zápisu. Pozdní odpověď starého účtu neodemkne nový zápis ani nevymaže nový draft; syntetický callback stejné identity pending práci nezruší. [64](64-CREW-SOUBEHY-FORMULARU-A-RELACE.md), [evidence](crew-session-verification.json).
+
+Reprodukovaná chyba ve3 async formulářích (odměna, kategorie, přístup člena): rodič druhý zápis bezpečně odmítl, ale druhý handler předčasně vyvolal falešné selhání a lokálně ukončil saving, zatímco první požadavek běžel. Přidaný synchronní useRef zámek před onSave a kontrola disabled; validace je před převzetím zámku, uvolní jej až vlastní finally.12 řádků runtime změny, data/payload/práva/parent guardy/SQL neměněné. Prošlo90 browser scénářů (15 CFS+75 předchozích),299 app/DB, typecheck a build; viz64/evidence.
+
+31/45 později: skutečné oddělené účty/JWT/RLS/OAuth/HTTPS, reálná expirace/token refresh/revokace během transakce, Safari/iPhone/VoiceOver a společná kontrola finančních/oprávňovacích scope. Syntetická session, HTTP cache/verze a modelovaný receipt člena nejsou skutečný grant nebo autorita.8 migrací zachované, Python313/realPG/export/RX01 baseline58/55. Bez dotazů, skutečných podkladů/importu/DDL/grant/deploy/merge nebo Claude;4 temporaries54 zachované. Další neblokovaná práce: browser správa členství/oprávnění a bezpečné odmítnutí změny posledního/zděděného správce.
+
 ## 2026-11-28 — hlavní evidence crew browser63
 
 Dokončených18 CRB01–18: kategorie/sbalování a barevné pruhy, statusy a cíle bez záměny řádků za osoby, PÁ/SO doslova včetně explicitního smazání, kontakty pouze v detailu pod řádkem, přesun kategorie až po uložení, nový řádek, dirty guardy, filtry, oddělené odměny/barter/merch, readonly2026/člen, konflikty/retry, mobil390px, správa kategorií a501 řádků. [63](63-CREW-HLAVNI-EVIDENCE-BROWSER.md), [evidence](crew-roster-browser-verification.json).

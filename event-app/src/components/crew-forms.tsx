@@ -277,6 +277,7 @@ export function CrewCategoryForm(props: {
   const [requiredTerm, setRequiredTerm] = useState(category?.required_term ?? "");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const submitting = useRef(false);
 
   function markDirty() {
     onDirty();
@@ -293,6 +294,7 @@ export function CrewCategoryForm(props: {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (disabled || submitting.current) return;
     setError("");
     let count: number | null;
     try {
@@ -301,6 +303,7 @@ export function CrewCategoryForm(props: {
       setError("Počet musí být celé číslo 0 až 10000, nebo prázdné.");
       return;
     }
+    submitting.current = true;
     setSaving(true);
     try {
       const ok = await onSave("category", {
@@ -315,6 +318,7 @@ export function CrewCategoryForm(props: {
     } catch (err) {
       setError(crewMessage(err));
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   }
@@ -387,6 +391,7 @@ export function CrewCompensationForm(props: {
   const [merch, setMerch] = useState(fee?.merch ?? "");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const submitting = useRef(false);
 
   function markDirty() {
     onDirty();
@@ -394,6 +399,7 @@ export function CrewCompensationForm(props: {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (disabled || submitting.current) return;
     setError("");
     let payload: Record<string, unknown>;
     try {
@@ -411,6 +417,7 @@ export function CrewCompensationForm(props: {
       setError(MONEY_ERROR);
       return;
     }
+    submitting.current = true;
     setSaving(true);
     try {
       const ok = await onSave("compensation", payload);
@@ -418,6 +425,7 @@ export function CrewCompensationForm(props: {
     } catch (err) {
       setError(crewMessage(err));
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   }
@@ -513,6 +521,7 @@ export function CrewMembershipForm(props: {
   const [canFinance, setCanFinance] = useState(member?.can_finance ?? false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const submitting = useRef(false);
 
   function markDirty() {
     onDirty();
@@ -526,6 +535,7 @@ export function CrewMembershipForm(props: {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (disabled || submitting.current) return;
     setError("");
     const financeValue = role === "member" ? false : canFinance;
     const payload: Record<string, unknown> = member
@@ -543,6 +553,7 @@ export function CrewMembershipForm(props: {
           can_finance: financeValue,
           version: 0,
         };
+    submitting.current = true;
     setSaving(true);
     try {
       const ok = await onSave("member", payload);
@@ -550,6 +561,7 @@ export function CrewMembershipForm(props: {
     } catch (err) {
       setError(crewMessage(err));
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   }

@@ -1,5 +1,13 @@
 # MASTER BACKLOG
 
+## 2026-11-28 — crew formuláře a změny relace64
+
+- [x]15 CFS01–15: zámky více formulářů, stejnočasové dvojí odeslání, odměna/retry/konflikt, grant/revokace, starý receipt/denial proti nové práci/zápisu, externí logout a callback stejné identity. [64](64-CREW-SOUBEHY-FORMULARU-A-RELACE.md).
+- [x] Opravené falešné selhání v odměně/kategorii/členství při druhém submitu: synchronní lokální ref zámek, disabled guard, validace před zámkem a uvolnění vlastním finally. Před opravou2/14 selhalo a doplněný CFS15 také; po opravě15 prošlo. Finální úplné výsledky64/evidence. Práva/payload/8 migrací beze změny.
+- [ ] **Další neblokovaná práce: syntetický browser správy členství/oprávnění crew** a bezpečné odmítnutí změn posledního/zděděného správce, bez skutečných účtů/grantů nebo produktových voleb.
+- [ ]31/45 později: skutečně oddělené účty/JWT/RLS/OAuth/HTTPS, reálná expirace/token refresh/revokace v transakci a nejasná odpověď, finanční scope/Safari/iPhone/VoiceOver a společný UX průchod.15 fiktivních CFS není živé G04/G06/G07 nebo souhlas s oprávněními.
+- [ ] Review Draft55–64, cílové přístupy/TLS/export/Storage/provider/aplikovaná8. migrace, úplná vzdálená záloha/klíč/obnova a aktivace,41/42 a dlouho otevřené pohledy.4 temporaries54 beze změny, nyní bez dotazů a bez skutečného importu.
+
 ## 2026-11-28 — hlavní crew evidence browser63
 
 - [x]18 CRB01–18: sbalené kategorie/stavy/barvy/cíle, PÁ/SO round-trip a smazání, detail hned pod řádkem, přesun/nový řádek, guardy/filtry, samostatné odměny, readonly2026/člen, konflikt/retry,390px, kategorie a501 řádků/deduplikace osob. [63](63-CREW-HLAVNI-EVIDENCE-BROWSER.md).
