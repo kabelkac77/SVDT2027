@@ -227,3 +227,8 @@ Browser odhalil uchování kontaktů/draftu po bare403; adapter nyní normalizuj
 ## Browser souběhy a přerušení61
 
 [61](../event-app-zadani/61-PROVOZ-SOUBEHY-A-NAVRAT-PO-PRERUSENI.md): `npx playwright test -c playwright.operations-recovery.config.ts` spustí11 OPC01–11 nad existující aplikací: dva editory s verzemi/konfliktem, přerušený transport, přesné opakování, reload/logout a pozdní potvrzení/denial starého účtu. Runtime/schema beze změny. Volitelná strictVersions v HTTP fixture vyhodnocuje cache před verzí; nová stale žádost dostane409. Nejde o skutečný DB/Auth důkaz. Stejný testovací port4329 a .next: spouštět po ostatních browser sadách, nikoli souběžně. CI má samostatný krok, fiktivní data/WhatsApp vypnutý a žádné trace/video/screenshoty. Živé účty/HTTPS/JWT/RLS/iPhone a potvrzení31/45 později.
+
+
+## Provozní klávesnice a mobil62
+
+[62](../event-app-zadani/62-PROVOZ-KLAVESNICE-FOKUS-A-MOBIL.md): `npx playwright test -c playwright.operations-accessibility.config.ts` spustí14 OPK01–14. Ověřuje fokus/Tab/Enter/Space, inline vztahy, readonly, návrat po uložení/chybě, peněžní validaci a320/390px všech5 pohledů s dlouhými údaji. První12case běh měl9 skutečných selhání, následné opravy mění jen ovládání/CSS; model/práva/SQL beze změny. Nový CI krok je po OPC, s fiktivními údaji a bez screenshotů/trace/video. Volitelný OPK_VISUAL_REVIEW=1 vytváří výhradně syntetické náhledy pod ignorovanou .local, nikdy se skutečnou evidencí. Stejný localhost4329/.next vyžaduje browser sady postupně. Skutečný Safari/iPhone/VoiceOver a ruční kontrola31/45 zůstávají otevřené.

@@ -1,5 +1,12 @@
 # Aktivace a odložené ruční kontroly
 
+## 2026-11-28 —62: klávesnice/fokus a mobil synteticky ověřené
+
+- [x] Opravy po9 selhaných scénářích původního12case běhu;14 OPK01–14 po opravě prošlo. Otevření/zavření, uložení, readonly, SVG/grant, konflikt/denial a neplatné peníze mají ověřený klávesnicový kontext.320/390px dlouhé údaje ve všech5 pohledech bez vodorovného přetékání; finální úplné výsledky62/evidence.
+- [ ] Později skutečný iPhone/Safari s VoiceOver a externí klávesnicí: pořadí čtení/fokusu, názvy a stav rozbalení, návrat z editoru/mapy, oznámení uložení/chyb, readonly detail a potvrzovací dialogy. Viewport Chrome nepředstírá čtečku nebo mobilní klávesnici.
+- [ ] Společně projít zvětšené písmo/zoom, otočení displeje, virtuální klávesnici a tap cíle včetně malých SVG bodů; alternativní seznamové zóny zůstávají dostupné nativními tlačítky. Zhodnotit reálnou čitelnost/kontrast v terénu. Úplný audit přístupnosti ani finální Claude Design nejsou tímto odškrtnuté.
+- [ ] Nadále živé účty/HTTPS/JWT/RLS/OAuth,41/42 produktové volby, dlouho otevřené pohledy, přístupy/backup klíč/úplná vzdálená obnova/aplikovaná8. migrace a samostatná aktivace. G04/G07 zůstávají NEPROVEDENO živě; bez dotazů nyní, skutečný import/DDL/grant/deploy/merge neprovedené.
+
 ## 2026-11-28 —61: souběhy a přerušení synteticky hotové, živý průchod otevřený
 
 - [x]11 OPC01–11: dva editory/konflikty, browser transport abort před/po modelovaném commit, retry a nová verze, beforeunload/reload, logout a pozdní potvrzení/denial jiné identity. Runtime beze změny; finální úplné výsledky viz61/evidence.

@@ -119,3 +119,20 @@
 .crew-app .crew-history-fields summary { cursor:pointer; min-height:44px; padding:10px 0; }
 .crew-app .crew-history :focus-visible { outline:2px solid var(--svdt-brand); outline-offset:3px; }
 @media(max-width:760px) { .crew-app .crew-history-fields > div { grid-template-columns:minmax(0,1fr); gap:6px; } }
+
+/* Inline operations keep keyboard context and usable controls at narrow widths. */
+.crew-app .ops-panel :focus-visible { outline:2px solid var(--svdt-brand); outline-offset:3px; }
+.crew-app .ops-panel [data-ops-editor] { min-width:0; max-width:100%; }
+.crew-app .ops-panel fieldset { min-inline-size:0; }
+.crew-app .ops-panel button { max-width:100%; white-space:normal; overflow-wrap:anywhere; min-height:44px; }
+.crew-app .ops-row > .ops-detail { display:block; min-width:0; max-width:100%; }
+.crew-app .ops-panel figure { margin-inline:0; }
+.crew-app .ops-panel form input,.crew-app .ops-panel form select,.crew-app .ops-panel form textarea { min-width:0; max-width:100%; }
+.crew-app .ops-panel .ops-row a { display:inline-flex; align-items:center; min-height:44px; }
+@media(max-width:760px) {
+ .crew-app .ops-toolbar label { min-width:0; max-width:100%; flex-wrap:wrap; }
+ .crew-app .ops-panel form input,.crew-app .ops-panel form select,.crew-app .ops-panel form textarea { font-size:16px; }
+ .crew-app .ops-detail form > div:last-child { display:flex; flex-wrap:wrap; gap:8px; }
+}
+
+@media(max-width:760px) { .crew-app .ops-tabs button { padding-inline:8px; } }

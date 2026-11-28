@@ -1,5 +1,9 @@
 # Předprovozní protokol a evidence důkazů
 
+## 2026-11-28 —62: syntetický klávesnicový a mobilní důkaz pro G07
+
+14 OPK01–14 prošlo po opravě fokusu/semantiky/peněžní validace; původní12case běh měl9 skutečných selhání. Dlouhé údaje ve všech5 provozních pohledech/formulářích prošly na320/390px, soukromé vizuální náhledy pouze fiktivní. Finální úplné výsledky62/evidence. Nejde o skutečný Safari/iPhone/VoiceOver, úplný WCAG audit, živé účty nebo provozní UX souhlas. **Živé G04/G07 zůstávají NEPROVEDENO**; konkrétní ruční klávesnice/zoom/tap cíle a čtečka jsou31, přístupy/obnova/aktivace stále na později bez dotazů.8 migrací se nemění.
+
 ## 2026-11-28 —61: syntetické souběhy a přerušení pro G04/G06/G07
 
 11 OPC01–11 prošlo v lokálním Chrome se sdílenou fiktivní session dvou oken a modelovanou verzovanou HTTP službou. Skutečně přerušený browser transport není síťový víceklientový PostgreSQL nebo živá RLS/JWT akceptace. Runtime/migrace beze změny. Finální úplné testy viz61/evidence; soukromý živý protokol nesmí převzít syntetické PROŠLO. **Živé G04/G06/G07 nadále NEPROVEDENO**, přístupy/obnova/aktivace a ruční31 kontroly odložené bez dotazů. Starší izolovaný PG/RX01/export55/58 zůstává oddělená baseline.

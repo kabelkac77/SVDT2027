@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useId, useMemo, useState, type FormEvent } from "react";
 import type { CrewData } from "../lib/crew-model";
 import {
   crewMoneyInput,
@@ -427,12 +427,18 @@ function RegistrationForm(props: {
     crewMoneyInput(draft.fee_paid),
   );
   const [error, setError] = useState("");
+  const errorId = useId();
+  const [invalidField, setInvalidField] = useState<
+    "fee_due" | "fee_paid" | null
+  >(null);
 
   function patch(changes: Partial<Registration>) {
     onChange({ ...draft, ...changes });
   }
 
   function handleFeeDueChange(text: string) {
+    setError("");
+    setInvalidField(null);
     setFeeDueText(text);
     try {
       const parsed = nullableCrewMoney(text);
@@ -443,6 +449,8 @@ function RegistrationForm(props: {
   }
 
   function handleFeePaidChange(text: string) {
+    setError("");
+    setInvalidField(null);
     setFeePaidText(text);
     try {
       const parsed = nullableCrewMoney(text);
@@ -452,17 +460,23 @@ function RegistrationForm(props: {
     }
   }
 
-  function handleSubmit(e: FormEvent) {
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (disabled || readOnly) return;
     setError("");
     let due: number | null;
     let paid: number | null;
+    let field: "fee_due" | "fee_paid" = "fee_due";
     try {
       due = nullableCrewMoney(feeDueText);
+      field = "fee_paid";
       paid = nullableCrewMoney(feePaidText);
     } catch {
       setError("Zadaná částka není platná.");
+      setInvalidField(field);
+      (
+        e.currentTarget.elements.namedItem(field) as HTMLInputElement | null
+      )?.focus();
       return;
     }
     onSave({ ...draft, fee_due: due, fee_paid: paid });
@@ -543,6 +557,8 @@ function RegistrationForm(props: {
           <input
             type="text"
             name="fee_due"
+            aria-invalid={invalidField === "fee_due" || undefined}
+            aria-describedby={invalidField === "fee_due" ? errorId : undefined}
             maxLength={40}
             inputMode="decimal"
             value={feeDueText}
@@ -554,6 +570,8 @@ function RegistrationForm(props: {
           <input
             type="text"
             name="fee_paid"
+            aria-invalid={invalidField === "fee_paid" || undefined}
+            aria-describedby={invalidField === "fee_paid" ? errorId : undefined}
             maxLength={40}
             inputMode="decimal"
             value={feePaidText}
@@ -584,7 +602,11 @@ function RegistrationForm(props: {
           Archivováno
         </label>
       </fieldset>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" id={errorId}>
+          {error}
+        </p>
+      )}
       <FormActions
         disabled={disabled}
         readOnly={readOnly}

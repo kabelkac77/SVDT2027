@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import type { Edition } from "../lib/model";
 import type { CrewData } from "../lib/crew-model";
 import {
@@ -32,7 +32,11 @@ type OperationsViewsProps = {
   search: string;
   status: string;
   includeArchived: boolean;
-  onOpen: (kind: "task" | "zone" | "registration", id: string) => void;
+  onOpen: (
+    kind: "task" | "zone" | "registration",
+    id: string,
+    origin?: HTMLElement | SVGElement,
+  ) => void;
   renderDetail: (
     kind: "task" | "zone" | "registration",
     id: string,
@@ -82,6 +86,9 @@ export function OperationsViews(props: OperationsViewsProps) {
     renderDetail,
   } = props;
 
+  const detailPrefix = useId();
+  const detailId = (kind: string, id: string) =>
+    `${detailPrefix}-${kind}-${id}`;
   const role = crew.role;
   const isCrew =
     role === "admin" || role === "coordinator" || role === "member";
@@ -173,13 +180,23 @@ export function OperationsViews(props: OperationsViewsProps) {
 
   function detail(kind: "task" | "zone" | "registration", id: string) {
     const content = renderDetail(kind, id);
-    return content ? <div className="ops-detail">{content}</div> : null;
+    return content ? (
+      <div className="ops-detail" id={detailId(kind, id)}>
+        {content}
+      </div>
+    ) : null;
   }
 
   function renderTaskRow(t: OperationTask) {
+    const content = detail("task", t.id);
     return (
       <li key={t.id} className="ops-row">
-        <button type="button" onClick={() => onOpen("task", t.id)}>
+        <button
+          type="button"
+          aria-expanded={Boolean(content)}
+          aria-controls={content ? detailId("task", t.id) : undefined}
+          onClick={(e) => onOpen("task", t.id, e.currentTarget)}
+        >
           {t.title.trim() ? t.title : "Bez názvu"}
         </button>
         <span className="badge">{taskLabels[t.status]}</span>
@@ -188,7 +205,7 @@ export function OperationsViews(props: OperationsViewsProps) {
         <span>Začátek: {dateTimeLabel(t.starts_at)}</span>
         <span>Konec: {dateTimeLabel(t.ends_at)}</span>
         <span>Termín: {dateTimeLabel(t.due_at)}</span>
-        {detail("task", t.id)}
+        {content}
       </li>
     );
   }
@@ -270,11 +287,11 @@ export function OperationsViews(props: OperationsViewsProps) {
                   role="button"
                   aria-label={`Otevřít zónu ${z.name || "bez názvu"}`}
                   className={categoryClass(z.color)}
-                  onClick={() => onOpen("zone", z.id)}
+                  onClick={(e) => onOpen("zone", z.id, e.currentTarget)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      onOpen("zone", z.id);
+                      onOpen("zone", z.id, e.currentTarget);
                     }
                   }}
                 />
@@ -301,9 +318,15 @@ export function OperationsViews(props: OperationsViewsProps) {
           <ul className="ops-list">
             {zones.map((z) => {
               const tel = telHref(z.contact_phone);
+              const content = detail("zone", z.id);
               return (
                 <li key={z.id} className={`ops-row ${categoryClass(z.color)}`}>
-                  <button type="button" onClick={() => onOpen("zone", z.id)}>
+                  <button
+                    type="button"
+                    aria-expanded={Boolean(content)}
+                    aria-controls={content ? detailId("zone", z.id) : undefined}
+                    onClick={(e) => onOpen("zone", z.id, e.currentTarget)}
+                  >
                     {z.name || "Zóna bez názvu"}
                   </button>
                   <span>Vedoucí: {crewLabel(z.leader_roster_id)}</span>
@@ -313,7 +336,7 @@ export function OperationsViews(props: OperationsViewsProps) {
                   {z.instructions && (
                     <p style={{ whiteSpace: "pre-wrap" }}>{z.instructions}</p>
                   )}
-                  {detail("zone", z.id)}
+                  {content}
                 </li>
               );
             })}
@@ -337,11 +360,18 @@ export function OperationsViews(props: OperationsViewsProps) {
           <ul className="ops-list">
             {registrations.map((r) => {
               const payment = registrationPayment(r);
+              const content = detail("registration", r.id);
               return (
                 <li key={r.id} className="ops-row">
                   <button
                     type="button"
-                    onClick={() => onOpen("registration", r.id)}
+                    aria-expanded={Boolean(content)}
+                    aria-controls={
+                      content ? detailId("registration", r.id) : undefined
+                    }
+                    onClick={(e) =>
+                      onOpen("registration", r.id, e.currentTarget)
+                    }
                   >
                     {r.full_name || "Bez jména"}
                   </button>
@@ -349,7 +379,7 @@ export function OperationsViews(props: OperationsViewsProps) {
                   <span>Kategorie: {r.category_label || "Neurčena"}</span>
                   <span>Startovní číslo: {r.bib || "Nepřiděleno"}</span>
                   <span className="badge">{payment.label}</span>
-                  {detail("registration", r.id)}
+                  {content}
                 </li>
               );
             })}
@@ -410,9 +440,15 @@ export function OperationsViews(props: OperationsViewsProps) {
                 )
               : null;
             const tel = zone ? telHref(zone.contact_phone) : null;
+            const content = detail("task", t.id);
             return (
               <li key={t.id} className="ops-row">
-                <button type="button" onClick={() => onOpen("task", t.id)}>
+                <button
+                  type="button"
+                  aria-expanded={Boolean(content)}
+                  aria-controls={content ? detailId("task", t.id) : undefined}
+                  onClick={(e) => onOpen("task", t.id, e.currentTarget)}
+                >
                   {t.title.trim() ? t.title : "Bez názvu"}
                 </button>
                 <span className="badge">{taskLabels[t.status]}</span>
@@ -433,7 +469,7 @@ export function OperationsViews(props: OperationsViewsProps) {
                   </div>
                 )}
                 {!zone && <p>Zóna a pracovní kontakt nejsou určené.</p>}
-                {detail("task", t.id)}
+                {content}
               </li>
             );
           })}
