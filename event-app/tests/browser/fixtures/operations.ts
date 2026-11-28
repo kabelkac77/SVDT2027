@@ -38,7 +38,12 @@ export function token(id: string) {
 
 export async function operationsFixture(
   page: Page,
-  options: { role?: string; registration?: boolean; finance?: boolean } = {},
+  options: {
+    role?: string;
+    registration?: boolean;
+    finance?: boolean;
+    strictVersions?: boolean;
+  } = {},
 ) {
   const state = {
     user: uid(1),
@@ -50,6 +55,7 @@ export async function operationsFixture(
     archived: false,
     denied: false,
     failTable: "",
+    strictVersions: options.strictVersions ?? false,
     wide: false,
     read: null as
       | ((route: Route, name: string, edition: string) => Promise<boolean>)
@@ -181,6 +187,11 @@ export async function operationsFixture(
     const at = table.findIndex(
       (item) => item.edition_id === body.e && item[keyName] === body.p[keyName],
     );
+    if (
+      state.strictVersions &&
+      (at >= 0 ? table[at].version : 0) !== body.p.version
+    )
+      throw Error("SYNTHETIC_VERSION_CONFLICT");
     const saved = {
       ...(at >= 0 ? table[at] : {}),
       ...body.p,
@@ -198,7 +209,28 @@ export async function operationsFixture(
     state.commits++;
     return response;
   }
-  const api = { state, commit };
+  async function respondWrite(route: Route, body: any) {
+    if (state.denied)
+      return route.fulfill({
+        status: 403,
+        json: { code: "42501", message: "OPERATIONS_ACCESS_DENIED" },
+      });
+    try {
+      const response = commit(body);
+      await route.fulfill({ json: response });
+    } catch (error) {
+      if (
+        !(error instanceof Error) ||
+        error.message !== "SYNTHETIC_VERSION_CONFLICT"
+      )
+        throw error;
+      await route.fulfill({
+        status: 409,
+        json: { code: "40001", message: "OPERATIONS_VERSION_CONFLICT" },
+      });
+    }
+  }
+  const api = { state, commit, respondWrite };
   await page.context().route("**/auth/v1/**", (route) => {
     if (route.request().url().includes("/logout")) {
       state.calls.push({ name: "logout", body: {}, query: {} });
@@ -233,12 +265,7 @@ export async function operationsFixture(
       return route.fulfill({ json: state.registration });
     if (name === "operations_write") {
       if (state.write) return state.write(route, body);
-      if (state.denied)
-        return route.fulfill({
-          status: 403,
-          json: { code: "42501", message: "OPERATIONS_ACCESS_DENIED" },
-        });
-      return route.fulfill({ json: commit(body) });
+      return respondWrite(route, body);
     }
     const edition = query.edition_id?.replace("eq.", "") ?? ed;
     if (state.read && (await state.read(route, name, edition))) return;

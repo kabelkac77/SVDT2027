@@ -1,5 +1,9 @@
 # SVDT — Codex a místní Claude Code
 
+## 2026-11-28 —61: souběhy a návrat po přerušení přímo Codexem
+
+11 nových OPC browser scénářů stávajícího provozu, volitelný version-check v syntetické fixture a samostatný CI krok. Runtime/8 migrací beze změny, žádné další aplikační opravy. Finální výsledky viz61. Přímý Codex, bez Claude/auth/model/usage, vlastní větev/Draft PR bez merge/deploy/importu. Přístupy a potvrzení31/45 odložené bez dotazů.
+
 ## 2026-11-28 — provozní browser60 přímo Codexem
 
 Dokončené20 syntetické browser scénáře modulů30, opravený bare401/403 a2 adapter regrese/28 kombinací.295 app/DB/typecheck, finální browser/build dle60. Přímý Codex dle uživatele; Claude/auth/model/usage nepoužité. Vlastní větev/Draft PR, bez merge/deploy/importu. Skutečné přístupy a akceptace zůstávají31/45 na později bez dotazů.

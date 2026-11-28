@@ -1,0 +1,126 @@
+{
+  "date": "2026-11-28",
+  "baseHead": "d1924988770ffb749846a2a3f36bdac116b9ef94",
+  "branch": "codex/operations-concurrency-recovery",
+  "implementationBy": "Codex directly",
+  "scope": "browser concurrent editors and interruption recovery on existing operations30",
+  "runtimeChanged": false,
+  "newRuntimeBugFound": false,
+  "schemaOrGrantChanged": false,
+  "syntheticDataOnly": true,
+  "browser": "local Chrome",
+  "browserAuthAndHttpMocked": true,
+  "concurrentEditorWindowsShareOneSyntheticSession": true,
+  "realIndependentUsersTested": false,
+  "strictVersionFixtureOptIn": true,
+  "idempotentCacheBeforeVersionCheck": true,
+  "browserTransportActuallyAborted": true,
+  "postgresCommitIsModeledOnly": true,
+  "dirtyDraftConflictRecoveryVerified": true,
+  "beforeUnloadDismissAndAcceptedReloadVerified": true,
+  "draftNotRestoredFromBrowserStorage": true,
+  "crossWindowLogoutAndFreshLoginVerified": true,
+  "lateOldReceiptCannotRefreshNewIdentity": true,
+  "lateOldDenialCannotClearNewDraft": true,
+  "laterEditorVersionSurvivesEarlierRequestReplay": true,
+  "browserCases": {
+    "OPC01": {
+      "description": "Dva task editory: verze1/1, konflikt bez přepsání, odmítnuté/potvrzené obnovení, následný zápis s verzí2.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPC02": {
+      "description": "Stejný průchod pro zónu a inline editor.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPC03": {
+      "description": "Stejný průchod pro registraci; cizí NULL/0 draft se nepřenese, po obnově se přečte125,50Kč jako12550 haléřů.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPC04": {
+      "description": "Zápis modelovaně commitne, browser spojení se skutečně přeruší; retry totožného payloadu/requestId vytvoří jediný commit fixture.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPC05": {
+      "description": "Transport se přeruší ještě před modelovaným commit; draft zůstane a stejný požadavek lze úspěšně zopakovat.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPC06": {
+      "description": "Změna draftu po nejasném výsledku dostane nové requestId, ale původní stale verze narazí na409 a nic nepřepíše.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPC07": {
+      "description": "Odmítnutý beforeunload zachová draft; potvrzený hard reload načte serverová data bez automatického zápisu/obnovy draftu ze storage.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPC08": {
+      "description": "Logout z druhého okna odstraní soukromý registrační draft v prvním; nový login začne z uložených dat.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPC09": {
+      "description": "Pozdní úspěšný receipt staré identity po novém loginu nevyvolá refresh, Uloženo ani kontakty ve členském pohledu.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPC10": {
+      "description": "Retry starého úspěšného requestu po pozdější změně druhého editoru nepřepíše verzi3 a přečte nejnovější stav.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPC11": {
+      "description": "Pozdní HTTP403 staré identity nevymaže rozepsaný nový úkol jiného účtu ani nezobrazí starou chybu.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    }
+  },
+  "newRecoveryBrowserTestsPassed": 11,
+  "existingOperationsBrowserTestsPassed": 20,
+  "existingHistoryBrowserTestsPassed": 12,
+  "allBrowserTestsPassed": 43,
+  "appDatabaseTestsPassed": 295,
+  "newUnitTests": 0,
+  "typecheckPassed": true,
+  "buildPassed": true,
+  "formatCheckPassed": true,
+  "ciRecoveryBrowserConfigured": true,
+  "whatsAppEnabled": false,
+  "tracesVideosAutomaticScreenshotsEnabled": false,
+  "actualIphoneSafariTested": false,
+  "liveJwtOauthRlsAcceptanceRun": false,
+  "authorityVerified": false,
+  "applyReady": false,
+  "cutoverReady": false,
+  "liveImportRun": false,
+  "liveDdlOrGrantRun": false,
+  "deployed": false,
+  "merged": false,
+  "claudeInvoked": false,
+  "sourceSqliteOrPrivatePersonnelRead": false,
+  "pythonAndRealPostgresRerun": false,
+  "priorEvidenceBaseline": "Python313 and real PostgreSQL/export/RX01/restore in58/55, not new runs",
+  "migrationSha256": {
+    "202609290001_partner_history.sql": "26ffb68380b8d4cbc22fdfc2d4a8b5497a6c69acab69001548f42a27b15e9e18",
+    "202611020002_operations.sql": "8b73cac12d98faf8f4d3a97be3cebe7d9bfd3c62b93a8ede03f043428edf7d46",
+    "202611050002_crew_import.sql": "3193d56460ada463e7a888a3c2401e99d4f924909de6776392eb2c27d9dbc47c",
+    "202609280001_partners.sql": "81a9398c6732da3fb47d0b46601d315891c42861b22e3447d55172a6c1e97b22",
+    "202611050001_crew_transfer.sql": "3f34d5f5e7bb755843109b64bdb75eec678633b4a5a2ada39e569c90ee715a71",
+    "202611280001_crew_import_expiry_guard.sql": "213bb60170d4f1edb6aaddc637594c3491245a27948894e56af8cc407c2316b4",
+    "202611120001_crew_history.sql": "f6fa021e20d3eb63e3498666befc895981d32df5e83f51c2b9fa357567a91238",
+    "202611020001_crew.sql": "c71f68b0bdb2af14839bf82922c92cecc6cbff687353a1ffed44513c41b3770c"
+  },
+  "sourceSha256": {
+    "event-app/tests/browser/fixtures/operations.ts": "510f1bee03e55ebaf9008164843abacd7fe84955b6ff4374380991a5b1f60cd5",
+    "event-app/tests/browser/operations-recovery.spec.ts": "03785d4aa7bf09b6cc15a6d5939ca3f9dcbce53ec2a2a12481341d05c7c43269",
+    "event-app/playwright.operations-recovery.config.ts": "1d9100485960c9fbdea3584785ef3f5638741ebc1732fcc08cb1e9ff1aba0c6d",
+    ".github/workflows/svdt-app.yml": "905011a305341a98d32ee859458ad57f9f22cb7a8702a23dff6cc26889ee6b7d"
+  },
+  "deferred": "31/45 independent actual users HTTPS/JWT/RLS OAuth iPhone, server concurrency and retry;41/42 business choices;long-lived view reauthorization;full remote backup restore and activation",
+  "nextUnblockedWork": "keyboard, focus and narrow screens on existing operations views"
+}

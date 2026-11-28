@@ -1,5 +1,13 @@
 # Stav implementace
 
+## 2026-11-28 — souběhy a návrat po přerušení61
+
+Dokončená další syntetická browser sada:11 OPC01–11 pro dva otevřené editory úkolů/zón/registrací, konflikt a vědomé obnovení, skutečně přerušený browser transport před/po modelovaném commit, přesné opakování a změnu draftu po nejasném výsledku. Hard reload vyvolá beforeunload; externí odhlášení odstraní soukromý draft a nový login začne čistě. Pozdní potvrzení i denial starého účtu neovlivní novou práci. [61](61-PROVOZ-SOUBEHY-A-NAVRAT-PO-PRERUSENI.md), [evidence](operations-recovery-verification.json).
+
+V tomto bloku nebyla zjištěna další runtime chyba; změny jsou pouze testy/fixture/CI/dokumentace. Fixture má explicitně volitelnou kontrolu verzí a sdílený stav dvou oken stejné syntetické session; cached replay předchází version check, nový stale požadavek dostane409. Není to PostgreSQL, skutečná JWT autorita ani dvě samostatně přihlášené osoby. Prošlo43 browser scénářů (11 OPC+20 OPB+12 HUI),295 app/DB, typecheck a build. CI nově spouští OPC samostatným krokem po OPB.
+
+Na později31/45: skuteční odlišní uživatelé/HTTPS/JWT/RLS/OAuth/iPhone, serverový souběh/revokace, ztracené spojení a obnovení v potvrzeném projektu, politika dlouho otevřené obrazovky a produktové volby41/42. Draft se po výslovně potvrzeném reloadu neobnovuje a neukládá do browser storage; offline workflow se neslibuje.8 migrací i celý runtime beze změny, Python313/realPG/RX01 jsou baseline58/55. Bez dotazů, skutečných podkladů/importu/DDL/grant/deploy/merge nebo Claude. Další neblokovaná práce: klávesnice/fokus a úzké obrazovky stávajících provozních pohledů.
+
 ## 2026-11-28 — browser akceptace provozu60
 
 Dokončený syntetický průchod stávajícími moduly30: Moje služba, úkoly, harmonogram, registrace a zóny/plán.20 scénářů OPB01–20 ověřuje mobil, oddělená práva, archiv, rozepsané údaje, verze, uložení/obnovu, pozdní odpovědi po změně ročníku/účtu i stránkování501 úkolů. [60](60-PROVOZNI-MODULY-BROWSER-AKCEPTACE.md), [evidence](operations-browser-verification.json).

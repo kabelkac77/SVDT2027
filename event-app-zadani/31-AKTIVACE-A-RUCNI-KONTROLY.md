@@ -1,5 +1,12 @@
 # Aktivace a odložené ruční kontroly
 
+## 2026-11-28 —61: souběhy a přerušení synteticky hotové, živý průchod otevřený
+
+- [x]11 OPC01–11: dva editory/konflikty, browser transport abort před/po modelovaném commit, retry a nová verze, beforeunload/reload, logout a pozdní potvrzení/denial jiné identity. Runtime beze změny; finální úplné výsledky viz61/evidence.
+- [ ] V potvrzeném HTTPS projektu zopakovat se skutečnými dvěma nezávislými účty/rolemi: verze/konflikt, nejasný výsledek, idempotentní opakování, revokace/odhlášení a oddělení ročníků. G04/G06/G07 tímto mock testem zůstávají nesplněné; uživatelské JWT/RLS a síťový server se nepředstírají.
+- [ ] Projít skutečný iPhone/Safari i desktop, srozumitelnost zahození draftu a návratu po reloadu/odhlášení, očekávání při ztracené odpovědi. Offline/automatická obnova draftů nejsou implementované; politika průběžné reautorizace dlouho otevřených pohledů otevřená.
+- [ ] Review55–61, volby41/42, konkrétní přístupy/OAuth/TLS/Storage/provider/aplikovaná8. migrace a úplná vzdálená záloha/klíč/obnova/aktivace stále na později. Žádný skutečný import/DDL/grant/deploy/merge; nyní bez dotazů a bez mazání4 temporaries54.
+
 ## 2026-11-28 — provozní OPB browser hotový synteticky60, živý průchod otevřený
 
 - [x]20 OPB01–20 na lokálním Chrome/fiktivním HTTP, oprava ztráty přístupu po bare403 a2 nové adapter regrese;295 app/DB/typecheck. Finální browser/build důkazy v60 a operations-browser-verification.json.
