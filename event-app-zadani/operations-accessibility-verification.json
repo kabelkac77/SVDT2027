@@ -1,0 +1,162 @@
+{
+  "date": "2026-11-28",
+  "baseHead": "3b4db9cff9f0ee20fb08d7034317f360ecfc7a25",
+  "branch": "codex/operations-keyboard-mobile",
+  "implementationBy": "Codex directly",
+  "scope": "existing operations keyboard focus and narrow screens, no business rules",
+  "initialBrowserScenariosRun": 12,
+  "initialBrowserScenariosFailed": 9,
+  "initialBrowserScenariosPassed": 3,
+  "initialFailures": [
+    "OPK01",
+    "OPK02",
+    "OPK03",
+    "OPK04",
+    "OPK05",
+    "OPK06",
+    "OPK07",
+    "OPK11",
+    "OPK12"
+  ],
+  "narrowViewportGeometryAndBasicFocusPassedBeforeFix": true,
+  "newKeyboardBrowserTestsPassed": 14,
+  "existingOperationsBrowserTestsPassed": 20,
+  "existingRecoveryBrowserTestsPassed": 11,
+  "existingHistoryBrowserTestsPassed": 12,
+  "allBrowserTestsPassed": 57,
+  "appDatabaseTestsPassed": 295,
+  "newUnitTests": 0,
+  "typecheckPassed": true,
+  "buildPassed": true,
+  "formatCheckPassed": true,
+  "browser": "local Chrome",
+  "browserAuthAndHttpMocked": true,
+  "syntheticDataOnly": true,
+  "viewports": [
+    320,
+    390
+  ],
+  "allFiveViewsAndInlineControlsCheckedForHorizontalOverflow": true,
+  "eventWallTime": "Europe/Prague",
+  "openCloseAndPostSaveFocusVerified": true,
+  "readonlyNamedGroupAndMapOriginFocusVerified": true,
+  "rowDisclosureRelationshipVerified": true,
+  "conflictDenialAndInvalidMoneyFocusVerified": true,
+  "acceptedViewChangeKeepsNavigationFocus": true,
+  "brandTokensAndExoPreserved": true,
+  "businessModelPayloadBackendRightsUnchanged": true,
+  "schemaOrGrantsChanged": false,
+  "desktopMobileVisualReviewCompleted": true,
+  "syntheticVisualArtifactsPrivateOnly": true,
+  "visualFlagRequired": "OPK_VISUAL_REVIEW=1",
+  "normalRunTracesVideosScreenshotsEnabled": false,
+  "ciKeyboardBrowserConfigured": true,
+  "whatsAppEnabled": false,
+  "actualIphoneSafariOrVoiceOverTested": false,
+  "fullAccessibilityAuditCompleted": false,
+  "liveJwtOauthRlsAcceptanceRun": false,
+  "authorityVerified": false,
+  "applyReady": false,
+  "cutoverReady": false,
+  "liveImportRun": false,
+  "liveDdlOrGrantRun": false,
+  "deployed": false,
+  "merged": false,
+  "claudeInvoked": false,
+  "sourceSqliteOrPrivatePersonnelRead": false,
+  "pythonAndRealPostgresRerun": false,
+  "priorEvidenceBaseline": "Python313 and real PostgreSQL/export/RX01/restore58/55, not new runs",
+  "browserCases": {
+    "OPK01": {
+      "description": "Enter na řádku: aria-expanded/controls míří na skutečný detail, fokus v prvním poli, Tab na Popis.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPK02": {
+      "description": "Odmítnuté zahození zachová draft, potvrzené zrušení vrátí fokus na původní sbalený řádek bez zápisu.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPK03": {
+      "description": "Uložení a remount nové verze obnoví naposledy upravované pole Popis.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPK04": {
+      "description": "Space na Nový úkol zaměří první pole, Zrušit vrátí fokus na stejný create button.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPK05": {
+      "description": "Readonly Moje služba zaměří pojmenovanou skupinu; disabled pole zůstanou vypnutá, Tab/Zpět vrátí fokus.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPK06": {
+      "description": "Space na SVG bodu otevře/zaměří zónu, Zrušit vrátí fokus na přesný SVG bod.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPK07": {
+      "description": "Enter v nativním details/grant účtu zaměří checkbox, zrušení vrátí fokus na účet bez zápisu.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPK08": {
+      "description": "320px: dlouhé údaje všech5 pohledů/inline formulářů nepřetékají; Harmonogram zůstává jedním slovem.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPK09": {
+      "description": "Stejný průchod na390px, včetně geometrie polí/tlačítek a dlouhých pokynů.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPK10": {
+      "description": "Tab/Shift+Tab má viditelný fokus, běžné řádkové tlačítko na mobilu má alespoň44px výšku.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPK11": {
+      "description": "Konflikt zaměří bezpečný alert a zachová rozepsaný formulář.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPK12": {
+      "description": "Neplatná částka zaměří konkrétní input, aria-invalid/describedby ukáže chybu; oprava chybu zruší a uloží se zachováním fokusu.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPK13": {
+      "description": "Denial vyčistí editor a zaměří bezpečný alert; Tab/Enter na retry nepřenese starý draft.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "OPK14": {
+      "description": "Potvrzené přepnutí pohledu ponechá fokus na nové navigaci, nikoli na starém řádku.",
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    }
+  },
+  "migrationSha256": {
+    "202609290001_partner_history.sql": "26ffb68380b8d4cbc22fdfc2d4a8b5497a6c69acab69001548f42a27b15e9e18",
+    "202611020002_operations.sql": "8b73cac12d98faf8f4d3a97be3cebe7d9bfd3c62b93a8ede03f043428edf7d46",
+    "202611050002_crew_import.sql": "3193d56460ada463e7a888a3c2401e99d4f924909de6776392eb2c27d9dbc47c",
+    "202609280001_partners.sql": "81a9398c6732da3fb47d0b46601d315891c42861b22e3447d55172a6c1e97b22",
+    "202611050001_crew_transfer.sql": "3f34d5f5e7bb755843109b64bdb75eec678633b4a5a2ada39e569c90ee715a71",
+    "202611280001_crew_import_expiry_guard.sql": "213bb60170d4f1edb6aaddc637594c3491245a27948894e56af8cc407c2316b4",
+    "202611120001_crew_history.sql": "f6fa021e20d3eb63e3498666befc895981d32df5e83f51c2b9fa357567a91238",
+    "202611020001_crew.sql": "c71f68b0bdb2af14839bf82922c92cecc6cbff687353a1ffed44513c41b3770c"
+  },
+  "sourceSha256": {
+    "event-app/src/components/operations-panel.tsx": "01c5d714520b3b01c8443a43be03f78e0251ff4d7416ad70ece8433841d26cd9",
+    "event-app/src/components/operations-forms.tsx": "50ad44c1b8f4c09472e1bec043f2fb723db5848c08801a20ba99c629965a8094",
+    "event-app/src/components/operations-views.tsx": "fa3618ef03b70145237f73adc624ce81bd903b5ffbbd061be4f5616d38c48a14",
+    "event-app/src/app/crew.css": "862f7684f3093048d538b3cd86fe9b1d60e3802f81d6940d512c53c87739f66a",
+    "event-app/playwright.operations-accessibility.config.ts": "6ddfa8e799b51a44b4508b3ce7be09a9fe068845171cfc908a2b7d7f91470706",
+    "event-app/tests/browser/operations-accessibility.spec.ts": "2f91d44fe986b5a7dfbae568f16c147aee600da277abdc3f06e82e9111942464",
+    ".github/workflows/svdt-app.yml": "a36458149d328a07645cb56f0454ce1776fb6598c9573e6e8794899f2f0b2081"
+  },
+  "deferred": "31/45 actual Safari iPhone VoiceOver external/virtual keyboard zoom large text orientation field readability, live accounts HTTPS/JWT/RLS OAuth and activation;41/42 business choices;full remote backup restore",
+  "nextUnblockedWork": "synthetic browser acceptance of main shared crew categories collapse Friday/Saturday inline updates concurrency and separate permissions"
+}

@@ -1,5 +1,13 @@
 # MASTER BACKLOG
 
+## 2026-11-28 — provozní klávesnice/fokus/mobil62
+
+- [x] Opravený fokus při otevření/zavření, readonly detailu, nové položce, uložené verzi a změně pohledu; disclosure vazby řádků, chybový fokus a konkrétní neplatná částka. Původně9/12 browser scénářů selhalo, po opravě14 OPK01–14 prošlo. [62](62-PROVOZ-KLAVESNICE-FOKUS-A-MOBIL.md).
+- [x]320/390px bez vodorovného přetékání při dlouhých údajích ve všech5 pohledech a inline formulářích; čitelná mobilní navigace,16px vstupy,44px nativní tlačítka, soukromé syntetické vizuální náhledy. Finální úplné testy viz62/evidence;8 migrací neměněno.
+- [ ] **Další neblokovaná práce: syntetická browser akceptace hlavní sdílené evidence crew** — kategorie/sbalování, PÁ/SO, inline úpravy, konflikty a oddělená oprávnění. Bez skutečného importu nebo nových produktových pravidel.
+- [ ]31/45 později: iPhone/Safari/VoiceOver, externí klávesnice, zoom/zvětšené písmo a společný UX průchod; skutečné účty/HTTPS/JWT/RLS/OAuth,41/42 a dlouho otevřené pohledy. Syntetické viewporty nejsou živé G04/G07 nebo úplný audit přístupnosti.
+- [ ] Review Draft55–62, cílové přístupy/TLS/export/Storage/provider/aplikovaná8. migrace, úplná vzdálená záloha/klíč/obnova a samostatná aktivace.4 temporaries54 se nemažou. Bez dotazů nyní, skutečný import stále zakázaný.
+
 ## 2026-11-28 — browser souběhy a přerušené relace61
 
 - [x]11 OPC01–11: dva editory úkolu/zóny/registrace, stale konflikt/draft a explicitní obnovení, přerušení transportu před/po commit fixture, přesný retry, změněný draft a pozdější verze druhého editoru. [61](61-PROVOZ-SOUBEHY-A-NAVRAT-PO-PRERUSENI.md).

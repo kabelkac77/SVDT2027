@@ -1,5 +1,11 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-11-28 —62: zachování klávesnicového kontextu
+
+Fokus je lokální součást ovládání, nemění práva nebo zápisy. Otevření používá skutečný spouštěcí prvek (včetně SVG), odmítnuté zahození ponechá editor i původní návratový bod; potvrzené zavření vrací fokus jen při zániku aktivního prvku. Vědomá změna pohledu si ponechá fokus na své navigaci. Uložení/verze obnoví poslední pojmenované pole, readonly detail zaměří pojmenovanou skupinu bez zpřístupnění disabled polí. Nové efekty nemají cleanup, který by přesouval fokus do jiného účtu nebo odpojené stránky.
+
+Bezpečný serverový konflikt/denial se zaměří jako alert; peněžní validace označí a zaměří konkrétní vstup bez změny částky. Seznamové řádky mají aria-expanded a vazbu pouze na skutečně vykreslený detail. Barvy/Exo i dosavadní nativní tlačítkové pohledy zůstávají; nevzniká nové tablist nebo klávesnicový režim, offline draft či produktová pravidla.14 syntetických OPK není souhlas s živým G04/G07, VoiceOver/Safari nebo certifikace WCAG. Ruční31/45 a volby41/42 později bez dotazů.
+
 ## 2026-11-28 —61 rozšiřuje důkazy existujícího chování
 
 Nová browser akceptace testuje stávající ochranu verzí a relace, nepřidává automatické slučování nebo obnovu draftů. Po nejasném výsledku patří identickému payloadu stejný requestId; změna těla má nový request a musí respektovat původní verzi. Explicitní obnovení po konfliktu může draft zahodit až po potvrzení. Vynucená změna/odhlášení identity odstraňuje její soukromou práci bez přenášení do nového účtu. Jde o ověření existujícího kódu, nikoli nové produktové schválení.

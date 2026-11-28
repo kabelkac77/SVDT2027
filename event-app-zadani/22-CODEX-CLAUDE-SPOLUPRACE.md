@@ -1,5 +1,9 @@
 # SVDT — Codex a místní Claude Code
 
+## 2026-11-28 —62: klávesnice/fokus/mobil přímo Codexem
+
+Přímé opravy stávajících provozních komponent a scoped CSS,14 OPK browser scénářů a samostatný CI krok. První12case běh měl9 skutečných selhání, finální výsledky62/evidence. Práva/ukládání/8 migrací neměněné, bez Claude/auth/model/usage a bez importu/deploy/merge. Ruční iPhone/VoiceOver a živé přístupy31/45 později bez dotazů.
+
 ## 2026-11-28 —61: souběhy a návrat po přerušení přímo Codexem
 
 11 nových OPC browser scénářů stávajícího provozu, volitelný version-check v syntetické fixture a samostatný CI krok. Runtime/8 migrací beze změny, žádné další aplikační opravy. Finální výsledky viz61. Přímý Codex, bez Claude/auth/model/usage, vlastní větev/Draft PR bez merge/deploy/importu. Přístupy a potvrzení31/45 odložené bez dotazů.

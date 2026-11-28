@@ -1,5 +1,13 @@
 # Spolupráce při vývoji a denní zálohy
 
+## 2026-11-28 — klávesnice a mobilní čitelnost62
+
+Opravená správa fokusu stávajících provozních modulů30: po otevření do prvního pole (readonly do pojmenované skupiny), po zavření zpět na původní řádek/tlačítko/bod v SVG. Po uložení a změně verze se vrátí do naposledy upravovaného pole, vědomé přepnutí pohledu ponechá fokus na nové navigaci. Seznamové spouštěče oznamují rozbalení a vazbu na detail. Konflikt/denial zaměří bezpečnou chybu; chybná částka zaměří konkrétní pole s aria-invalid/describedby. [62](62-PROVOZ-KLAVESNICE-FOKUS-A-MOBIL.md), [evidence](operations-accessibility-verification.json).
+
+První skutečný browser běh:9 ze12 počátečních scénářů selhalo na fokusu/semantice; úzké obrazovky a základní viditelný fokus již procházely. Po opravě14 OPK01–14 prošlo včetně doplněného bezpečného retry a přepnutí pohledu. Mobilní CSS drží formulář uvnitř detailu, používá16px vstupy a44px nativní tlačítka, na320px se Harmonogram neláme uprostřed slova. Stávající SVDT/Exo, data, práva a ukládání zůstávají. Prošlo57 browser scénářů (14 OPK+20 OPB+11 OPC+12 HUI),295 app/DB, typecheck a build; viz62/evidence.
+
+Na později31/45: skutečný iPhone/Safari/VoiceOver, externí klávesnice, zvětšení textu/zoom a čitelnost ve skutečných podmínkách, společná UX kontrola a živé účty/HTTPS/JWT/RLS/OAuth. Chrome s viewportem320/390px není mobilní nebo čtečková certifikace. Produktové volby41/42 a dlouho otevřené pohledy zůstávají otevřené;8 migrací beze změny, Python313/realPG baseline58/55. Bez dotazů, skutečných podkladů/importu/DDL/grant/deploy/merge nebo Claude. Další neblokovaná práce: browser akceptace hlavní sdílené evidence crew (kategorie, PÁ/SO, inline úpravy a oprávnění).
+
 ## 2026-11-28 — souběhy a návrat po přerušení61
 
 Dokončená další syntetická browser sada:11 OPC01–11 pro dva otevřené editory úkolů/zón/registrací, konflikt a vědomé obnovení, skutečně přerušený browser transport před/po modelovaném commit, přesné opakování a změnu draftu po nejasném výsledku. Hard reload vyvolá beforeunload; externí odhlášení odstraní soukromý draft a nový login začne čistě. Pozdní potvrzení i denial starého účtu neovlivní novou práci. [61](61-PROVOZ-SOUBEHY-A-NAVRAT-PO-PRERUSENI.md), [evidence](operations-recovery-verification.json).

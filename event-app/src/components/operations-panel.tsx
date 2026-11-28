@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { CrewData } from "../lib/crew-model";
 import type { Edition } from "../lib/model";
 import {
@@ -69,6 +69,75 @@ export function OperationsPanel({
     save,
   } = useOperationsWorkspace({ edition, crew, userId, onGuardChange });
 
+  const root = useRef<HTMLElement>(null);
+  const origin = useRef<HTMLElement | SVGElement | null>(null);
+  const pendingOrigin = useRef<HTMLElement | SVGElement | null>(null);
+  const fieldName = useRef<string | null>(null);
+  const previous = useRef({ identity: "", version: "" });
+  const identity = selection
+    ? `${selection.kind}:${selection.kind === "registration_grant" ? selection.value.user_id : selection.value.id}`
+    : "";
+  const version = selection ? `${identity}:${selection.value.version}` : "";
+
+  function rememberOpen(action: () => void, source?: HTMLElement | SVGElement) {
+    const active = source ?? document.activeElement;
+    pendingOrigin.current =
+      active instanceof HTMLElement || active instanceof SVGElement
+        ? active
+        : null;
+    action();
+  }
+
+  useEffect(() => {
+    const panel = root.current;
+    if (!panel) return;
+    if (version && version !== previous.current.version) {
+      if (identity !== previous.current.identity) {
+        origin.current = pendingOrigin.current;
+        fieldName.current = null;
+      }
+      const editor = panel.querySelector<HTMLElement>("[data-ops-editor]");
+      if (editor) {
+        const fields = [
+          ...editor.querySelectorAll<
+            HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+          >(
+            "input:not(:disabled), select:not(:disabled), textarea:not(:disabled)",
+          ),
+        ];
+        const target = editor.dataset.opsReadonly
+          ? editor
+          : (fields.find((el) => el.name === fieldName.current) ??
+            fields[0] ??
+            editor);
+        target.focus();
+      }
+    } else if (
+      !version &&
+      previous.current.version &&
+      document.activeElement === document.body
+    ) {
+      const target =
+        panel.querySelector<HTMLElement>('[role="alert"]') ??
+        (origin.current?.isConnected ? origin.current : null) ??
+        panel.querySelector<HTMLElement>('.ops-tabs [aria-pressed="true"]') ??
+        panel.querySelector<HTMLElement>("h1");
+      target?.focus();
+    }
+    previous.current = { identity, version };
+  }, [identity, version]);
+
+  useEffect(() => {
+    if (error)
+      root.current?.querySelector<HTMLElement>('[role="alert"]')?.focus();
+  }, [error]);
+
+  function detailLabel(value: typeof selection): string {
+    if (!value) return "Detail";
+    const record = value.value;
+    return `Detail: ${"title" in record ? record.title : "full_name" in record ? record.full_name : "name" in record ? record.name : "Přístup k registracím"}`;
+  }
+
   if (!["admin", "coordinator", "member"].includes(crew.role ?? ""))
     return <p role="alert">K této oblasti nemáš oprávnění.</p>;
 
@@ -105,18 +174,29 @@ export function OperationsPanel({
     if (kind === "registration" && !data.canRegistration) return null;
     if (selection.kind !== kind || selection.value.id !== id) return null;
     return (
-      <OperationsEditor
-        key={`${selection.kind}:${selection.value.id}:${selection.value.version}`}
-        kind={selection.kind}
-        draft={selection.value}
-        crew={sanitizedCrew}
-        zones={editionZones}
-        onChange={change}
-        onSave={save}
-        onCancel={cancel}
-        disabled={saving}
-        readOnly={selection.kind === "registration" ? !canRegister : !canEdit}
-      />
+      <div
+        data-ops-editor
+        tabIndex={-1}
+        role="group"
+        aria-label={detailLabel(selection)}
+        data-ops-readonly={
+          (selection.kind === "registration" ? !canRegister : !canEdit) ||
+          undefined
+        }
+      >
+        <OperationsEditor
+          key={`${selection.kind}:${selection.value.id}:${selection.value.version}`}
+          kind={selection.kind}
+          draft={selection.value}
+          crew={sanitizedCrew}
+          zones={editionZones}
+          onChange={change}
+          onSave={save}
+          onCancel={cancel}
+          disabled={saving}
+          readOnly={selection.kind === "registration" ? !canRegister : !canEdit}
+        />
+      </div>
     );
   }
 
@@ -167,9 +247,21 @@ export function OperationsPanel({
       : null;
 
   return (
-    <section className="ops-panel panel">
+    <section
+      className="ops-panel panel"
+      ref={root}
+      onFocusCapture={(event) => {
+        const target = event.target;
+        if (
+          target instanceof HTMLElement &&
+          target.closest("[data-ops-editor]") &&
+          target.getAttribute("name")
+        )
+          fieldName.current = target.getAttribute("name");
+      }}
+    >
       <div className="section-heading compact">
-        <h1>Provoz závodu</h1>
+        <h1 tabIndex={-1}>Provoz závodu</h1>
       </div>
       <div className="ops-tabs" role="group" aria-label="Provozní pohledy">
         {tabs.map((tab) => (
@@ -232,7 +324,9 @@ export function OperationsPanel({
           <button
             type="button"
             disabled={saving || !data}
-            onClick={() => create(newButtonKind!)}
+            onClick={(e) =>
+              rememberOpen(() => create(newButtonKind!), e.currentTarget)
+            }
           >
             {newButtonLabel}
           </button>
@@ -244,7 +338,7 @@ export function OperationsPanel({
 
       {loading && <p role="status">Načítání…</p>}
       {error && (
-        <div role="alert" className="error">
+        <div role="alert" className="error" tabIndex={-1}>
           <p>{error}</p>
           <button type="button" disabled={saving} onClick={reload}>
             Zkusit načíst znovu
@@ -266,7 +360,13 @@ export function OperationsPanel({
           </p>
 
           {newDraft && newDraftIsUnsaved && (
-            <div className="ops-detail panel">
+            <div
+              className="ops-detail panel"
+              data-ops-editor
+              tabIndex={-1}
+              role="group"
+              aria-label={detailLabel(newDraft)}
+            >
               <h3>{newDraftHeading(newDraft.kind)}</h3>
               <OperationsEditor
                 key={`${newDraft.kind}:${newDraft.value.id}:0`}
@@ -294,7 +394,9 @@ export function OperationsPanel({
             search={filters.search}
             status={filters.status}
             includeArchived={filters.includeArchived}
-            onOpen={open}
+            onOpen={(kind, id, source) =>
+              rememberOpen(() => open(kind, id), source)
+            }
             renderDetail={renderDetail}
           />
 
@@ -316,7 +418,16 @@ export function OperationsPanel({
                     <button
                       type="button"
                       disabled={saving}
-                      onClick={() => openGrant(m.user_id)}
+                      aria-expanded={
+                        selection?.kind === "registration_grant" &&
+                        selection.value.user_id === m.user_id
+                      }
+                      onClick={(e) =>
+                        rememberOpen(
+                          () => openGrant(m.user_id),
+                          e.currentTarget,
+                        )
+                      }
                     >
                       {m.email || "Účet bez e-mailu"}
                     </button>
@@ -329,6 +440,9 @@ export function OperationsPanel({
                   (m) => m.user_id === selection.value.user_id,
                 ) && (
                   <form
+                    data-ops-editor
+                    tabIndex={-1}
+                    aria-label="Detail: Přístup k registracím"
                     className="crew-form-grid"
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -340,6 +454,7 @@ export function OperationsPanel({
                       <label>
                         <input
                           type="checkbox"
+                          name="can_registration"
                           checked={selection.value.can_registration}
                           onChange={(e) =>
                             change({

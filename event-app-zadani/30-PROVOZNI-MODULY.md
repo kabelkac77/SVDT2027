@@ -1,5 +1,11 @@
 # Úkoly, harmonogram, závodníci, zóny a provozní pohled
 
+## 2026-11-28 — klávesnice a úzké obrazovky62
+
+Opravené přesuny a návrat fokusu u inline editace, readonly detailu, nové položky, uložení/verze, mapového spouštěče a registračního grantu; disclosure vztahy řádků, chyby a konkrétní neplatná částka. Mobilní ovládání drží formulář uvnitř detailu,16px vstupy a44px nativní tlačítka; Harmonogram se ve320px navigaci neláme uprostřed slova. [62](62-PROVOZ-KLAVESNICE-FOKUS-A-MOBIL.md).14 syntetických OPK po opravě prošlo (před opravou9/12 selhalo), finální úplné výsledky v62/evidenci.
+
+Model/práva/payload/SQL se nemění; stejná tlačítková navigace, Exo a tokeny. Skutečný iPhone/Safari/VoiceOver, zoom/klávesnice a společná UX/živá akceptace dále31/45. Žádný skutečný import/DDL/grant/deploy/merge nebo automatické potvrzení41/42.
+
 ## 2026-11-28 — souběžné editory a přerušená relace61
 
 11 OPC browser scénářů ověřilo existující editaci úkolů/zón/registrací ve dvou oknech, konflikt/draft, skutečný transport abort před/po modelovaném zápisu, přesný retry a pozdější verzi jiného editoru, reload/logout a pozdní receipt/denial starého účtu. [61](61-PROVOZ-SOUBEHY-A-NAVRAT-PO-PRERUSENI.md). Žádná runtime/schema změna nebo nové produktové pravidlo. Syntetická session/HTTP fixture není skutečný dvouuživatelský PostgreSQL/RLS důkaz.
