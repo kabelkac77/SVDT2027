@@ -46,4 +46,8 @@ jobs:
         run: npx playwright test -c playwright.operations-accessibility.config.ts
         env:
           PLAYWRIGHT_CHANNEL: chromium
+      - name: Ověřit hlavní evidenci crew
+        run: npx playwright test -c playwright.crew-roster.config.ts
+        env:
+          PLAYWRIGHT_CHANNEL: chromium
       - run: npm run build

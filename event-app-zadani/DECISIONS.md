@@ -1,5 +1,11 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-11-28 —63: hlavní evidence crew a odmítnutý přístup
+
+Testy rozšiřují důkazy existující sdílené evidence, nevytvářejí nová pravidla směn/kategorií nebo finanční práva. PÁ/SO jsou doslovné texty; termín potvrzené účasti je samostatný. Přesun kategorie zůstává v původním řádku do uložení,2026 se nemění. Počty řádků/stavů jsou jiné než unikátní potvrzení person_id; nevyřešená skupina nevymýšlí počet osob.
+
+Oprava po skutečně selhavším CRB15: obecné HTTP401/403/SQL42501 na crew hranici normalizovat na CREW_ACCESS_DENIED, aby se odstranil snímek/draft. Jediné přesné bezpečné zápisové výjimky jsou CREW_EDITION_ARCHIVED, CREW_LAST_ADMIN a CREW_INHERITED_ADMIN; jejich srozumitelné zprávy zachovat. Čtecí403 a jakékoli401 žádnou takovou výjimku nemají. Ostatní chyby zachovávají retry a neprozrazují raw detail.4 regrese ověřují40 HTTP kombinací i tyto rozdíly. Práva/SQL beze změny, živé31/45 a UX souhlas nadále otevřené bez dotazů.
+
 ## 2026-11-28 —62: zachování klávesnicového kontextu
 
 Fokus je lokální součást ovládání, nemění práva nebo zápisy. Otevření používá skutečný spouštěcí prvek (včetně SVG), odmítnuté zahození ponechá editor i původní návratový bod; potvrzené zavření vrací fokus jen při zániku aktivního prvku. Vědomá změna pohledu si ponechá fokus na své navigaci. Uložení/verze obnoví poslední pojmenované pole, readonly detail zaměří pojmenovanou skupinu bez zpřístupnění disabled polí. Nové efekty nemají cleanup, který by přesouval fokus do jiného účtu nebo odpojené stránky.
