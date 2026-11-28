@@ -215,3 +215,10 @@ Uživatel výslovně určil implementaci přímo Codexem (22/AGENTS), bez čeká
 ### 2026-11-28 — původ a historie přímo pod člověkem
 
 [59](../event-app-zadani/59-CREW-HISTORIE-POD-RADKEM-A-OVERENI.md): uložený admin řádek2027 má samostatnou sbalenou historii. Index až po rozbalení, content až po explicitním zdroji, readonly původní sloupce/text a NULL/0/false. Typovaný read adapter kontroluje celý scope i metadata, generace chrání i bez funkčního abortu; změna kontextu/denial zavře citlivý obsah. Žádné auto-převzetí, zápisy nebo persistence historie.293 app/DB (12 nových unit/adapter/SSR),12 syntetických browser HUI01–12, typecheck/build prošly; desktop/mobil vizuálně zkontrolované. CI nově instaluje Chromium a spouští `npx playwright test -c playwright.crew-history.config.ts`; jen fiktivní Auth/HTTP, WhatsApp vypnutý a vlastní testovací port4328. Živé účty/RLS/JWT/HUI/UX potvrzení dále31/45. Osm migrací neměněno, Python313/realPG/RX01 baseline58/55, ne nové lokální běhy. Další nezávisle browser akceptace stávajících provozních modulů30.
+
+
+## Browser akceptace provozu60
+
+[60](../event-app-zadani/60-PROVOZNI-MODULY-BROWSER-AKCEPTACE.md):20 syntetických OPB01–20 pokrývá Moje služba, úkoly/harmonogram, registrace a zóny/plán. Spuštění `npx playwright test -c playwright.operations.config.ts`, vlastní server4329, fiktivní HTTP/Auth a WhatsApp vypnutý. Výchozí lokální Chrome; CI nastaví PLAYWRIGHT_CHANNEL=chromium po instalaci prohlížeče. Pásmo telefonu Pacific/Honolulu záměrně ověřuje zachování místního času akce Europe/Prague. Běžný běh neukládá trace/video/screenshoty.
+
+Browser odhalil uchování kontaktů/draftu po bare403; adapter nyní normalizuje HTTP401/403 na ztrátu přístupu ve všech read/write bodech.2 nové adapter regrese/28 kombinací prošly, celkem295 app/DB. Nekonfliktní chyby zůstávají opakovatelné; potvrzený zápis a výpadek refresh nevyvolají nový requestId. Syntetické Auth/HTTP není serverová RLS akceptace, skutečný Safari/iPhone nebo produktové potvrzení. Živé brány31/45 a volby41/42 se řeší později;8 migrací beze změny.

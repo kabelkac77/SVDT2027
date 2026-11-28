@@ -1,5 +1,11 @@
 # Úkoly, harmonogram, závodníci, zóny a provozní pohled
 
+## 2026-11-28 — browser ověření60
+
+20 syntetických OPB01–20 ověřuje existující formuláře/pohledy bez změny modelu nebo pravidel. Nalezený bare403 vyřešený na hranici adapteru: HTTP401/403 při čtení i zápisu vymaže načtený obsah/draft.2 nové adapter regrese zahrnují28 kombinací hranice/status/tělo, ostatní chyby neztrácejí možnost opakování.295 app/DB/typecheck; finální browser/build výsledky viz [60](60-PROVOZNI-MODULY-BROWSER-AKCEPTACE.md). CI provozní browser běží samostatně na fiktivních datech.
+
+Živé účty/RLS/JWT/HTTPS/iPhone a společná UX/provozní akceptace nadále31/45. Mapa zůstává orientační, příchod/hotovo běžného člena nevzniká a41/42 nejsou potvrzené. Osm migrací beze změny, žádný skutečný import/grant/DDL/deploy/merge.
+
 Stav2026-11-02: implementované schema, doménový model, adaptér, řízené formuláře, přehledy, ukládání a integrace do /crew. Bez aplikace na skutečný server, skutečných grantů/importu a nasazení.
 
 Autorizované pokračování 27. Tento základ je samostatný od historické místní SQLite. Skutečné podklady, individuální granty, nasazení a import se neodhadují.

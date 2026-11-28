@@ -1,5 +1,13 @@
 # MASTER BACKLOG
 
+## 2026-11-28 — provozní browser akceptace60 dokončená
+
+- [x]20 syntetických OPB01–20: Moje služba na390px, úkoly/harmonogram, registrace a zóny; práva, archiv, draft/konflikt, uložení a opakování po výpadku načtení, pozdní odpovědi i501 úkolů. [60](60-PROVOZNI-MODULY-BROWSER-AKCEPTACE.md).
+- [x] Opravené uchování kontaktů/draftu po bare HTTP403; všechny HTTP401/403 se vyhodnotí jako ztráta přístupu.2 nové adapter regrese/28 kombinací,295 app/DB a typecheck prošly; finální browser/build výsledky viz60/evidence. CI doplněné o provozní browser krok,8 migrací neměněno.
+- [ ] **Další neblokovaná práce: browser souběhy dvou editorů a návrat po přerušené relaci** v existujícím provozu; skutečné konflikty/retry UI ověřovat odděleně od serverových PGlite pravidel. Žádná nová pravidla bez pozdějšího potvrzení.
+- [ ]31/45 později: společný desktop/mobil/iPhone průchod, skutečné oddělené účty/JWT/RLS/OAuth a OPB/HUI v potvrzeném projektu. Potvrdit produktové volby41/42, mapový podklad, zveřejněné kontakty, příchod/hotovo a dlouho otevřené obrazovky. Syntetický browser není splněné G04/G07.
+- [ ] Review Draft55–60, cílové přístupy/TLS/soukromé exporty/Storage/provider/aplikovaná8. migrace, úplná vzdálená záloha/klíč/obnova a samostatná aktivace.4 temporaries54 se nemažou. Bez dotazů nyní; skutečný import zůstává zakázaný.
+
 ## 2026-11-28 — inline historie44 dokončená59
 
 - [x] Sdílená2027 aplikace: samostatná sbalená historie pouze u uloženého admin řádku; explicitní výběr podkladu, původní readonly sloupce/content a zachování NULL/0/false. Žádný prefetch/zápis/převzetí hodnot nebo demo fallback. [59](59-CREW-HISTORIE-POD-RADKEM-A-OVERENI.md).

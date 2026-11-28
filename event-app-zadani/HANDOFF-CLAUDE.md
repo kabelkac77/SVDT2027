@@ -1,5 +1,13 @@
 # Předání organizační aplikace SVDT do Claude Code
 
+## 2026-11-28 — browser akceptace provozu60
+
+Dokončený syntetický průchod stávajícími moduly30: Moje služba, úkoly, harmonogram, registrace a zóny/plán.20 scénářů OPB01–20 ověřuje mobil, oddělená práva, archiv, rozepsané údaje, verze, uložení/obnovu, pozdní odpovědi po změně ročníku/účtu i stránkování501 úkolů. [60](60-PROVOZNI-MODULY-BROWSER-AKCEPTACE.md), [evidence](operations-browser-verification.json).
+
+Browser skutečně odhalil chybu: nestrukturovaný HTTP403 při zápisu ponechal načtené kontakty a draft. Opravený adapter převádí HTTP401/403 na ztrátu přístupu ve všech čtecích/zápisových bodech, takže existující workspace data i draft vyčistí. Ostatní chyby zachovávají možnost opakování; raw detail se nezobrazuje. Dvě nové adapter regresní zkoušky zahrnují28 kombinací hranice/status/tělo.295 app/DB,20 provozních+12 history browser scénářů, typecheck a build prošly. CI má samostatný provozní krok vedle12 history scénářů.
+
+Živé OPB/HUI/JWT/RLS/OAuth v potvrzeném projektu nadále **NEPROVEDENO**. Fiktivní HTTP smlouva není databázová autorita, skutečný iPhone nebo souhlas s produktovými pravidly. Společný mobil/desktop průchod, pravidla registrací41, mapa/kontakty a příchod/hotovo42, dlouho otevřené obrazovky a Vlastův finanční rozsah zůstávají31/45 na později bez dotazů.8 migrací beze změny; Python313/skutečný PG/RX01/obnova jsou baseline58/55. Žádný skutečný import, DDL, grant, deploy, merge nebo Claude. Další neblokovaná práce: browser souběhy dvou editorů a návrat po přerušené relaci na existujících modulech, bez nových provozních pravidel.
+
 ## 2026-11-28 — historie crew pod řádkem implementovaná59
 
 Dokončená44: správce uloženého člověka/skupiny v2027 rozbalí „Původ a historie“ přímo v detailu pod stejným řádkem. Nejprve jen metadata, původní obsah až po explicitním zdroji; žádný prefetch, zápis nebo převzetí údajů. Zachované původní sloupce, přesný content text, NULL/0/false/prázdný řetězec a rozdíl mezi původním2027/navázaným2026. Jiný ročník/demo/nesprávce/neuložený řádek historii neodemkne.

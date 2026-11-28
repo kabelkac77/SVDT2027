@@ -4,7 +4,9 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 let role: string | null = "member",
   canRegistration = false,
-  fail = "";
+  fail = "",
+  failStatus = 403,
+  failPlain = false;
 const log: { name: string; query: URLSearchParams; body: any }[] = [];
 const fixtures: Record<string, any[]> = {
   operations_zones: [],
@@ -21,8 +23,12 @@ const server = createServer(async (req, res) => {
   log.push({ name, query: url.searchParams, body });
   res.setHeader("content-type", "application/json");
   if (name === fail) {
-    res.statusCode = 403;
-    res.end(JSON.stringify({ message: "synthetic access failure" }));
+    res.statusCode = failStatus;
+    res.end(
+      failPlain
+        ? "synthetic access failure"
+        : JSON.stringify({ message: "synthetic access failure" }),
+    );
     return;
   }
   if (name === "crew_role") {
@@ -48,6 +54,8 @@ process.env.NEXT_PUBLIC_SUPABASE_URL = base;
 process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "synthetic-key";
 const { loadOperations, writeOperation } =
   await import("../src/lib/operations-backend");
+const { isOperationAccessError, operationsMessage } =
+  await import("../src/lib/operations-model");
 after(
   () =>
     new Promise<void>((resolve) => {
@@ -59,6 +67,8 @@ function reset() {
   role = "member";
   canRegistration = false;
   fail = "";
+  failStatus = 403;
+  failPlain = false;
   log.length = 0;
   for (const k of Object.keys(fixtures)) fixtures[k] = [];
 }
@@ -111,6 +121,57 @@ test("operations writes preserve caller idempotency identity and contain no auto
     request_id: "request-a",
   });
   assert.equal(log.length, 1);
+});
+test("bare HTTP401/403 are access loss at every operation read and write boundary", async () => {
+  for (const status of [401, 403]) {
+    for (const plain of [false, true]) {
+      for (const endpoint of [
+        "crew_role",
+        "operations_registration_access",
+        ...Object.keys(fixtures),
+        "operations_write",
+      ]) {
+        reset();
+        canRegistration = true;
+        fail = endpoint;
+        failStatus = status;
+        failPlain = plain;
+        await assert.rejects(
+          () =>
+            endpoint === "operations_write"
+              ? writeOperation("e1", "task", {}, "request-denied")
+              : loadOperations("e1"),
+          (error: unknown) => {
+            assert.equal(
+              isOperationAccessError(error),
+              true,
+              `${endpoint}/${status}/${plain}`,
+            );
+            assert.equal(
+              operationsMessage(error),
+              "K této oblasti nemáš oprávnění.",
+            );
+            assert.ok(!String(error).includes("synthetic access failure"));
+            return true;
+          },
+        );
+        assert.equal(log.at(-1)?.name, endpoint);
+      }
+    }
+  }
+});
+test("a non-access write failure remains retryable and never echoes raw service details", async () => {
+  reset();
+  fail = "operations_write";
+  failStatus = 400;
+  await assert.rejects(
+    () => writeOperation("e1", "task", {}, "request-retry"),
+    (error: unknown) => {
+      assert.equal(isOperationAccessError(error), false);
+      assert.ok(!operationsMessage(error).includes("synthetic access failure"));
+      return true;
+    },
+  );
 });
 test("operations missing configuration is an error without network calls", async () => {
   reset();
