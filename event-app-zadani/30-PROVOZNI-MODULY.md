@@ -1,5 +1,11 @@
 # Úkoly, harmonogram, závodníci, zóny a provozní pohled
 
+## 2026-11-28 — souběžné editory a přerušená relace61
+
+11 OPC browser scénářů ověřilo existující editaci úkolů/zón/registrací ve dvou oknech, konflikt/draft, skutečný transport abort před/po modelovaném zápisu, přesný retry a pozdější verzi jiného editoru, reload/logout a pozdní receipt/denial starého účtu. [61](61-PROVOZ-SOUBEHY-A-NAVRAT-PO-PRERUSENI.md). Žádná runtime/schema změna nebo nové produktové pravidlo. Syntetická session/HTTP fixture není skutečný dvouuživatelský PostgreSQL/RLS důkaz.
+
+Živé G04/G06/G07 a skutečný iPhone/HTTPS/OAuth dále31/45;41/42 a dlouho otevřená obrazovka zůstávají otevřené. Draft se po vědomě potvrzeném reloadu neobnovuje ze storage a offline režim se nepřidává. Finální testy/CI viz61/evidence,8 migrací beze změny.
+
 ## 2026-11-28 — browser ověření60
 
 20 syntetických OPB01–20 ověřuje existující formuláře/pohledy bez změny modelu nebo pravidel. Nalezený bare403 vyřešený na hranici adapteru: HTTP401/403 při čtení i zápisu vymaže načtený obsah/draft.2 nové adapter regrese zahrnují28 kombinací hranice/status/tělo, ostatní chyby neztrácejí možnost opakování.295 app/DB/typecheck; finální browser/build výsledky viz [60](60-PROVOZNI-MODULY-BROWSER-AKCEPTACE.md). CI provozní browser běží samostatně na fiktivních datech.

@@ -38,4 +38,8 @@ jobs:
         run: npx playwright test -c playwright.operations.config.ts
         env:
           PLAYWRIGHT_CHANNEL: chromium
+      - name: Ověřit souběhy a návrat po přerušení
+        run: npx playwright test -c playwright.operations-recovery.config.ts
+        env:
+          PLAYWRIGHT_CHANNEL: chromium
       - run: npm run build

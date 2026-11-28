@@ -1,5 +1,13 @@
 # MASTER BACKLOG
 
+## 2026-11-28 — browser souběhy a přerušené relace61
+
+- [x]11 OPC01–11: dva editory úkolu/zóny/registrace, stale konflikt/draft a explicitní obnovení, přerušení transportu před/po commit fixture, přesný retry, změněný draft a pozdější verze druhého editoru. [61](61-PROVOZ-SOUBEHY-A-NAVRAT-PO-PRERUSENI.md).
+- [x] beforeunload/reload, žádná automatická obnova draftu ze storage, externí logout a nový login, opožděný receipt/denial starého účtu. Runtime a8 migrací beze změny, další aplikační oprava nebyla potřeba. Finální OPB/HUI/OPC/unit/build výsledky v61/evidenci, CI rozšířené o OPC.
+- [ ] **Další neblokovaná práce: klávesnice, fokus a úzké obrazovky stávajících provozních pohledů**, bez nových pravidel nebo redesignu. Skutečný iPhone/Safari se neodvozuje z desktop Chrome.
+- [ ]31/45 později: skutečně odlišné účty/HTTPS/JWT/RLS/OAuth, souběh a opakování přes server, odhlášení/revokace a návrat po přerušení v potvrzeném projektu; dlouho otevřené pohledy a41/42 produktové volby. Sdílená fiktivní session ve dvou oknech není splněné G04/G06/G07.
+- [ ] Společný UX průchod a review Draft55–61, cílové přístupy/TLS/export/Storage/provider/aplikovaná8. migrace, úplná vzdálená záloha/klíč/obnova a samostatná aktivace.4 temporaries54 zachované. Bez dotazů nyní, skutečný import nadále zakázaný.
+
 ## 2026-11-28 — provozní browser akceptace60 dokončená
 
 - [x]20 syntetických OPB01–20: Moje služba na390px, úkoly/harmonogram, registrace a zóny; práva, archiv, draft/konflikt, uložení a opakování po výpadku načtení, pozdní odpovědi i501 úkolů. [60](60-PROVOZNI-MODULY-BROWSER-AKCEPTACE.md).

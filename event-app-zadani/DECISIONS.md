@@ -1,5 +1,11 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-11-28 —61 rozšiřuje důkazy existujícího chování
+
+Nová browser akceptace testuje stávající ochranu verzí a relace, nepřidává automatické slučování nebo obnovu draftů. Po nejasném výsledku patří identickému payloadu stejný requestId; změna těla má nový request a musí respektovat původní verzi. Explicitní obnovení po konfliktu může draft zahodit až po potvrzení. Vynucená změna/odhlášení identity odstraňuje její soukromou práci bez přenášení do nového účtu. Jde o ověření existujícího kódu, nikoli nové produktové schválení.
+
+Dvě browser okna sdílejí stejnou fiktivní session a modelovanou HTTP službu s verzemi/cache. Tato sada neprokazuje živou RLS/JWT autoritu, síťový PostgreSQL, dva skutečné organizátory, Safari nebo provozní obnovu.11 OPC prošlo, runtime/schema se nemění; živé31/45 důkazy i41/42 volby zůstávají otevřené bez dotazů. Žádná aktivace/import/DDL/grant/deploy/merge nebo Claude.
+
 ## 2026-11-28 — provozní browser60 a bezpečné odmítnutí přístupu
 
 Výslovně zadaná browser akceptace existujících modulů30 nepřidává produktová pravidla z41/42. Moje služba zůstává bez vlastního potvrzování příchodu/hotovo, mapa bez skutečného podkladu a finanční právo neuděluje přístup ke kontaktům závodníků. Pozdější UX/provozní souhlas se neodvozuje ze syntetických testů.
