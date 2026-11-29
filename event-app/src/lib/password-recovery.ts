@@ -1,3 +1,4 @@
+import { appPath } from "./app-path";
 /** Keep recovery tokens out of the normal application and its data loaders. */
 export function recoveryCallback(hash: string): boolean {
   const fragment = new URLSearchParams(hash.replace(/^#/, ""));
@@ -8,7 +9,7 @@ export function recoveryCallback(hash: string): boolean {
 }
 export function routeRecoveryCallback(): boolean {
   if (!recoveryCallback(window.location.hash)) return false;
-  window.location.replace(`/obnova-hesla${window.location.hash}`);
+  window.location.replace(`${appPath("/obnova-hesla")}${window.location.hash}`);
   return true;
 }
 export const recoveryRequestNotice =

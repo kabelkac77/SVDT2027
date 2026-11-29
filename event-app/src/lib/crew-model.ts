@@ -206,7 +206,7 @@ export function crewMoneyInput(value: number | null | undefined): string {
   return `${whole},${cents}`;
 }
 
-export function crewMessage(error: unknown): string {
+export function crewMessage(error: unknown, operation: "load" | "save" = "save"): string {
   const e = error as { message?: string };
   const text = typeof e?.message === "string" ? e.message : "";
   if (text.includes("CREW_VERSION_CONFLICT") || text.includes("CREW_REQUEST_REUSED"))
@@ -217,6 +217,8 @@ export function crewMessage(error: unknown): string {
     return "K této změně nemáš oprávnění ke sdílené crew. Obnov data nebo kontaktuj správce.";
   if (text.includes("CREW_ACCOUNT_AMBIGUOUS"))
     return "Stejný e-mail odpovídá více účtům. Správce musí upřesnit konkrétní účet.";
+  if (text.includes("CREW_SERVICE_NOT_READY"))
+    return "Sdílená Crew zatím není připravená. Je potřeba dokončit nastavení databáze.";
   if (text.includes("CREW_CONFIG_MISSING"))
     return "Sdílená evidence čeká na dokončení nastavení správcem.";
   if (text.includes("CREW_ACCOUNT_NOT_FOUND"))
@@ -234,7 +236,9 @@ export function crewMessage(error: unknown): string {
     text.includes("CREW_DUPLICATE")
   )
     return "Zadané údaje nejsou platné. Zkontroluj formulář a zkus to znovu.";
-  return "Změnu se nepodařilo uložit.";
+  return operation === "load"
+    ? "Crew se nepodařilo načíst. Zkus to znovu."
+    : "Změnu se nepodařilo uložit.";
 }
 
 /** Canonical identity for the flat JSON payload accepted by crew_write. */

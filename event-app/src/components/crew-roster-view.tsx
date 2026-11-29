@@ -290,7 +290,7 @@ export function CrewRosterView(props: CrewRosterProps) {
               rows.push(
                 <tr
                   key={entry.id}
-                  className={colorClass}
+                  className={`${colorClass} crew-person-row`}
                   onClick={() => entry.id && onOpen(entry.id)}
                 >
                   <td data-label="Jméno">

@@ -1,5 +1,17 @@
 # MASTER BACKLOG
 
+## 2026-11-29 — společná kontrola webového testu
+
+- [x] Dlouhé poznámky a jména kontaktů Partnerů se zalamují v automaticky rostoucím poli; textové buňky zachovávají odstavce a vejdou se do sloupce. Uložení při opuštění pole zachované. Ověřeno8 browser scénáři nad exportem včetně persistence/archivu,31 cílenými unit testy a statickým buildem.
+- [x] Crew rozlišuje chybějící databázovou službu od chyby uložení. Při načítání už nehlásí neúspěšný zápis. Nová chyba nezpřístupní data ani formuláře.
+- [ ] **Blokuje Crew a její správu přístupů:** skutečné Data API vrací crew_role404/PGRST202, crew_roster a crew_categories404/PGRST205. Rozhraní není aktivovaný crew backend. Před případným DDL katalogová kontrola stavu, záloha a ověřená obnova dle31/45; žádné automatické aplikování všech migrací, grant nebo import. Původní personální data zůstávají místně.
+- [ ] **Partneři — chybí zadávání:** Fakturace, Kč potvrzené, Kč odhad a Kč real jsou nyní pouhé zástupné sloupce. Doplnit skutečný model, ukládání a finanční oprávnění; přesný význam Kč real a návaznost na úhrady zůstávají k potvrzení, nepovažovat potvrzenou částku za zaplacenou. Před implementací odstranit dojem již funkčních polí.
+- [ ] **Uživatelé:** společná správa pro Partnery/Crew/Finance zatím není implementovaná. Účet vzniká přes Supabase Auth; crew členství existujícího účtu je oddělené od partnerských práv a vyžaduje aktivní crew backend a správce. Návrh sjednocení do Nastavení → Uživatelé zůstává otevřený, nikoli hotový modul. Pozvánky neposílat ani práva nerozšiřovat bez konkrétního zadání.
+
+## 2026-11-29 — testovací web68
+
+Na výslovný pokyn uživatele nasazeno rozhraní na **https://svdtpribram.cz/aplikace-test/**, odděleně od veřejného WordPressu. Statický export, označení testu, HTTPS a zákaz indexace ověřené; lokální i vzdálený anonymní browser průchod prošel. **Backend a účty jsou společné s místní aplikací, zápisy mění stejná data**, upozornění je viditelné na všech stránkách. Žádný skutečný import, DDL/grant, změna DNS/tarifu, automatická záloha ani merge. [68](68-TESTOVACI-WEB.md). Později: vlastní přihlášení/role, návrat z obnovovacího e-mailu na novou cestu, crew aktivace31/45 a případná izolovaná testovací DB; Finance jsou stále demo. Střídavé pozadí tabulek a crew osob doplněné bez změny dat.
+
 ## 2026-11-29 — Partneři: řazení a vícečetné filtry67
 
 Podle aktuálního požadavku dokončené šipky ↑/↓ u všech14 sloupců a kompaktní zaškrtávací filtry Stav/Owner/Další kontakt s Vše/Nic, více hodnotami a resetem. První sloupec při posunu zůstává viditelný. Prázdné sloupce se nedoplňují smyšlenými financemi. Současně ošetřená chyba body atributů rozšíření prohlížeče; vnořené chyby se dál hlásí. [67](67-PARTNERI-RAZENI-A-FILTRY.md). Prošlo14 browser,310 app/DB, typecheck/build; živá společná kontrola a účty dále31. Bez skutečných zápisů/importu/DDL/grant/merge/deploy.

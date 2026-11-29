@@ -24,7 +24,18 @@ test("inline fields persist, failed validation retains draft, and archive has no
     page.getByLabel(`Další kontakt: ${name}`, { exact: true }),
   ).toBeEnabled();
   const note = page.getByLabel(`Poznámka: ${name}`, { exact: true });
-  await note.fill("Inline fixture note");
+  const multilineNote =
+    "Domluva partnera a podklady ".repeat(18) +
+    "\nDruhý odstavec: " +
+    "dlouhytextbezmezer".repeat(12);
+  await note.fill(multilineNote);
+  await expect
+    .poll(() =>
+      note.evaluate(
+        (el: HTMLTextAreaElement) => el.clientHeight >= el.scrollHeight,
+      ),
+    )
+    .toBe(true);
   await note.press("Tab");
   await expect(note).toBeEnabled();
   const email = page.getByLabel(`E-mail kontaktu: ${name}`, { exact: true });
@@ -44,7 +55,14 @@ test("inline fields persist, failed validation retains draft, and archive has no
   await expect(page.getByLabel(`Owner: ${name}`, { exact: true })).toHaveValue(
     "demo-owner",
   );
-  await expect(note).toHaveValue("Inline fixture note");
+  await expect(note).toHaveValue(multilineNote);
+  await expect
+    .poll(() =>
+      note.evaluate(
+        (el: HTMLTextAreaElement) => el.clientHeight >= el.scrollHeight,
+      ),
+    )
+    .toBe(true);
   await expect(email).toHaveValue("new@example.com");
   await expect(
     page.getByLabel(`Další kontakt: ${name}`, { exact: true }),

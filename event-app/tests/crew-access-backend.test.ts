@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { crewMessage } from "../src/lib/crew-model";
 let failureMessage = "PRIVATE SYNTHETIC DENIAL";
+let failureCode = "";
 let fail = "",
   status = 403,
   plain = false,
@@ -26,7 +27,11 @@ const server = createServer(async (req, res) => {
         ? "PRIVATE SYNTHETIC DENIAL"
         : JSON.stringify({
             message: failureMessage,
-            ...(sqlDenied ? { code: "42501" } : {}),
+            ...(sqlDenied
+              ? { code: "42501" }
+              : failureCode
+                ? { code: failureCode }
+                : {}),
           }),
     );
     return;
@@ -60,6 +65,7 @@ after(
 );
 function reset() {
   fail = "";
+  failureCode = "";
   failureMessage = "PRIVATE SYNTHETIC DENIAL";
   status = 403;
   plain = false;
@@ -161,5 +167,39 @@ test("named archive and administrator protections keep their safe message while4
   await assert.rejects(
     () => writeCrew("e1", "member", {}, "expired-session"),
     /CREW_ACCESS_DENIED/,
+  );
+});
+
+test("missing crew RPC/table reports setup pending, while denied access keeps priority", async () => {
+  for (const [name, code] of [
+    ["crew_role", "PGRST202"],
+    ["crew_roster", "PGRST205"],
+    ["crew_categories", "42P01"],
+    ["crew_finance", "42883"],
+  ]) {
+    reset();
+    fail = name;
+    failureCode = code;
+    status = 404;
+    await assert.rejects(
+      () => loadCrew("e1"),
+      (error) => {
+        assert.match(String(error), /CREW_SERVICE_NOT_READY/);
+        assert.match(crewMessage(error, "load"), /nastavení databáze/);
+        assert.ok(!crewMessage(error, "load").includes("PRIVATE SYNTHETIC"));
+        return true;
+      },
+    );
+    assert.equal(calls.at(-1), name);
+  }
+  status = 403;
+  await assert.rejects(() => loadCrew("e1"), /CREW_ACCESS_DENIED/);
+  assert.equal(
+    crewMessage(Error("private detail"), "load"),
+    "Crew se nepodařilo načíst. Zkus to znovu.",
+  );
+  assert.equal(
+    crewMessage(Error("private detail")),
+    "Změnu se nepodařilo uložit.",
   );
 });

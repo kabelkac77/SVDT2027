@@ -251,3 +251,7 @@ Stejný localhost4329/.next: browser sady postupně. Nový CI krok pouze s fikti
 ### Členství crew a ochrany správců (2026-11-29)
 
 [65](../event-app-zadani/65-CREW-CLENSTVI-A-OCHRANY-SPRAVCU.md): `npx playwright test -c playwright.crew-membership.config.ts` spouští21 CMB01–21 nad fiktivním Auth/HTTP. Nové/existující členství, finanční grant, bezpečné odmítnutí posledního/zděděného správce, archiv, konflikt/retry, dirty guard,501 členství, dvojí submit a ztráta přístupu. Samostatné3 regrese v `tests/crew-database.test.ts` provádějí původní SQL v PGlite; runtime a8 migrací beze změny. Sady spouštět postupně kvůli společné .next. Živé účty/JWT/RLS/OAuth a serverový souběh vyžadují31/45, nejsou modelovaným browserem prokázané.
+
+## Testovací web
+
+Testovací nasazení: https://svdtpribram.cz/aplikace-test/ . Pozor: sdílí dosavadní Supabase data a účty, není oddělenou testovací databází. Demo zůstává fiktivní. Nastavení, sestavení, omezení obnovy hesla a ruční kontroly: [68](../event-app-zadani/68-TESTOVACI-WEB.md).
