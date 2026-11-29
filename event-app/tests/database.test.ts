@@ -27,6 +27,15 @@ async function setup() {
   await db.exec(sql);
   await db.exec(historySql);
   await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/migrations/202611291318_partner_write_scope.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  await db.exec(
     `insert into auth.users values('${user}'),('${viewer}'),('${outsider}');insert into events(id,name) values('${event}','Test');insert into editions(id,event_id,year,name) values('${e1}','${event}',2027,'2027'),('${e2}','${event}',2028,'2028');insert into edition_members values('${e1}','${user}','Admin','admin'),('${e1}','${viewer}','Viewer','viewer'),('${e2}','${user}','Admin','admin');`,
   );
   return db;
@@ -311,6 +320,110 @@ test("uncontacted prospects and historical evidence stay separate; history is re
     await assert.rejects(
       () => save(db, { ...p, version: 3 }),
       /EDITION_ARCHIVED/,
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test("partner edits in two editions keep profile and edition versions independent", async () => {
+  const db = await setup();
+  try {
+    await as(db, user);
+    const first = await save(db, input());
+    const firstForm = await editInput(db, first);
+    const second = await save(
+      db,
+      {
+        ...input(),
+        organization_id: firstForm.organization_id,
+        organization_version: firstForm.organization_version,
+      },
+      e2,
+    );
+    const a = await editInput(db, first);
+    const b = await editInput(db, second);
+    const yearEdit = (form: typeof a, note: string) => ({
+      scope: "edition",
+      id: form.id,
+      organization_id: form.organization_id,
+      version: form.version,
+      status: "potvrzen",
+      owner_id: user,
+      next_contact_on: "2027-03-01",
+      internal_note: note,
+    });
+    const profile = {
+      scope: "profile",
+      id: first,
+      organization_id: a.organization_id,
+      organization_version: a.organization_version,
+      name: a.name,
+      country_code: a.country_code,
+      registration_id: a.registration_id,
+      website: a.website,
+      contact_name: "Aktuální kontakt",
+      contact_email: "",
+      contact_phone: "",
+    };
+    await save(db, yearEdit(a, "První ročník"));
+    await save(db, profile);
+    await save(db, yearEdit(b, "Druhý ročník"), e2);
+    await assert.rejects(
+      () => save(db, yearEdit(a, "Zastaralá poznámka")),
+      /VERSION_CONFLICT/,
+    );
+    await assert.rejects(
+      () => save(db, { ...profile, contact_name: "Zastaralý kontakt" }),
+      /VERSION_CONFLICT/,
+    );
+    const full = await editInput(db, first);
+    await assert.rejects(
+      () => save(db, { ...full, contact_name: "Vrácená změna", owner_id: viewer }),
+      /INVALID_OWNER/,
+    );
+    const rows = (
+      await db.query<{ id: string; internal_note: string; version: number }>(
+        "select id,internal_note,version from partner_prospects",
+      )
+    ).rows;
+    assert.deepEqual(
+      rows.find((row) => row.id === first),
+      { id: first, internal_note: "První ročník", version: a.version + 1 },
+    );
+    assert.deepEqual(
+      rows.find((row) => row.id === second),
+      { id: second, internal_note: "Druhý ročník", version: b.version + 1 },
+    );
+    assert.deepEqual((await db.query("select name from people")).rows, [
+      { name: "Aktuální kontakt" },
+    ]);
+    assert.deepEqual(
+      (await db.query("select version from organizations")).rows,
+      [{ version: a.organization_version + 1 }],
+    );
+    assert.equal(
+      (await db.query("select id from edition_partnerships")).rows.length,
+      2,
+    );
+    const audit = (
+      await db.query<{ new_data: Record<string, unknown> }>(
+        "select new_data from audit_log where action='updated'",
+      )
+    ).rows;
+    assert.deepEqual(
+      audit.map((row) => Object.keys(row.new_data).sort().join(",")).sort(),
+      ["contact,organization", "prospect", "prospect"],
+    );
+    await as(db, viewer);
+    await assert.rejects(
+      () => save(db, yearEdit(a, "Cizí zápis")),
+      /ACCESS_DENIED/,
+    );
+    await as(db, user);
+    await assert.rejects(
+      () => save(db, yearEdit(a, "Jiný ročník"), e2),
+      /ACCESS_DENIED/,
     );
   } finally {
     await db.close();

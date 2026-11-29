@@ -1,5 +1,9 @@
 # Stav implementace
 
+## 2026-11-29 — Partneři a ročníkové zápisy
+
+Lokálně implementováno oddělené ukládání ročníku a společného profilu v tabulce, detailním formuláři, demu a databázové funkci. Prošlo 312 aplikačních a databázových testů, 15 partnerských scénářů v prohlížeči, kontrola TypeScriptu a statický export včetně průchodu na šířce 390 px. Ve dvou souběžných transakcích v izolovaném PostgreSQL prošly zápisy stejné firmy v různých ročnících. Migrační stav skutečného cíle zůstává neověřený. [Architektura a akceptace](69-ARCHITEKTURA-A-AKCEPTACE.md).
+
 ## 2026-11-29 — testovací web68
 
 Na výslovný pokyn uživatele nasazeno rozhraní na **https://svdtpribram.cz/aplikace-test/**, odděleně od veřejného WordPressu. Statický export, označení testu, HTTPS a zákaz indexace ověřené; lokální i vzdálený anonymní browser průchod prošel. **Backend a účty jsou společné s místní aplikací, zápisy mění stejná data**, upozornění je viditelné na všech stránkách. Žádný skutečný import, DDL/grant, změna DNS/tarifu, automatická záloha ani merge. [68](68-TESTOVACI-WEB.md). Později: vlastní přihlášení/role, návrat z obnovovacího e-mailu na novou cestu, crew aktivace31/45 a případná izolovaná testovací DB; Finance jsou stále demo. Střídavé pozadí tabulek a crew osob doplněné bez změny dat.

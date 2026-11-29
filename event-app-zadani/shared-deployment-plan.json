@@ -88,6 +88,15 @@
         "202611120001_crew_history.sql"
       ],
       "autoApply": false
+    },
+    {
+      "name": "202611291318_partner_write_scope.sql",
+      "sha256": "f57892437f9a7528fe5c248bcf6df4f6981d006fe6f83605b38b9c7d3971b92d",
+      "dependsOn": [
+        "202609280001_partners.sql",
+        "202609290001_partner_history.sql"
+      ],
+      "autoApply": false
     }
   ],
   "requiredBeforeDdl": [

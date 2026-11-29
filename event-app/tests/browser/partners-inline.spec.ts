@@ -140,9 +140,9 @@ test("pending RPC locks all row editors; version conflict preserves draft until 
   const pending = new Promise<void>((resolve) => {
     release = resolve;
   });
-  let writes = 0;
+  const writes: Record<string, unknown>[] = [];
   await page.route("**/rest/v1/rpc/save_partner", async (r) => {
-    writes++;
+    writes.push(r.request().postDataJSON().payload);
     await pending;
     await r.fulfill({
       status: 409,
@@ -161,7 +161,13 @@ test("pending RPC locks all row editors; version conflict preserves draft until 
     "Záznam mezitím upravil někdo jiný",
   );
   await expect(note).toHaveValue("Retain failed draft");
-  expect(writes).toBe(1);
+  expect(writes).toHaveLength(1);
+  expect(writes[0]).toMatchObject({
+    scope: "edition",
+    internal_note: "Retain failed draft",
+  });
+  expect(writes[0]).not.toHaveProperty("organization_version");
+  expect(writes[0]).not.toHaveProperty("contact_name");
   await page
     .getByRole("button", { name: "Načíst aktuální data a zahodit úpravy" })
     .click();
@@ -180,4 +186,39 @@ test("viewer sees history with unknown amount and cannot edit rows", async ({
   await page.getByRole("button", { name }).click();
   await expect(page.getByText("Částka: neuvedena")).toBeVisible();
   await expect(page.getByText("Plnění: Fixture evidence")).toBeVisible();
+});
+
+test("detail form saves annual work and shared contact independently", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  await page.getByRole("button", { name }).click();
+  await page.getByRole("button", { name: "Upravit partnera" }).click();
+  await page
+    .getByRole("textbox", { name: "Interní poznámka", exact: true })
+    .fill("Ročníková dohoda");
+  await page.getByRole("button", { name: "Uložit partnera" }).click();
+  await expect(
+    page.getByRole("button", { name: "Upravit partnera" }),
+  ).toBeVisible();
+  const versions = () =>
+    page.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem("svdt-partners-demo-v1")!);
+      const org = saved.organizations.find(
+        (value: { id: string }) => value.id === "o1",
+      );
+      const prospect = saved.prospects.find(
+        (value: { organization_id: string; edition_id: string }) =>
+          value.organization_id === org.id && value.edition_id === "2027",
+      );
+      return { profile: org.version, year: prospect.version };
+    });
+  expect(await versions()).toEqual({ profile: 1, year: 2 });
+  await page.getByRole("button", { name: "Upravit partnera" }).click();
+  await page.getByLabel("Telefon", { exact: true }).fill("123456789");
+  await page.getByRole("button", { name: "Uložit partnera" }).click();
+  await expect(
+    page.getByRole("button", { name: "Upravit partnera" }),
+  ).toBeVisible();
+  expect(await versions()).toEqual({ profile: 2, year: 2 });
 });

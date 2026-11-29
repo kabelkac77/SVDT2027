@@ -9,6 +9,8 @@ import {
   Edition,
   fulfillmentStatuses,
   PartnerInput,
+  type PartnerWriteScope,
+  partnerWriteScope,
   Prospect,
   dateLabel,
   emptyPartner,
@@ -216,10 +218,16 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
     const { error } = await supabase()!.auth.signOut();
     if (error) setError(message(error));
   }
-  async function savedPartner(input: PartnerInput) {
-    const id = demo
-      ? writeDemoPartner(editionId, input)
-      : await savePartner(editionId, input);
+  async function persistPartner(input: PartnerInput, scope: PartnerWriteScope) {
+    return demo
+      ? writeDemoPartner(editionId, input, scope)
+      : savePartner(editionId, input, scope);
+  }
+  async function savedPartner(
+    input: PartnerInput,
+    scope: PartnerWriteScope | null,
+  ) {
+    const id = scope ? await persistPartner(input, scope) : input.id!;
     setDraft(null);
     setSelected(id);
     setNotice("Partner byl uložen.");
@@ -252,9 +260,10 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
     setError("");
     setNotice("");
     try {
-      const input = { ...partnerInput(data, prospect), ...next };
-      if (demo) writeDemoPartner(editionId, input);
-      else await savePartner(editionId, input);
+      const base = partnerInput(data, prospect);
+      const input = { ...base, ...next };
+      const scope = partnerWriteScope(base, input);
+      if (scope) await persistPartner(input, scope);
       setInlineEdits((edits) => {
         const { [prospect.id]: _, ...rest } = edits;
         return rest;
@@ -906,6 +915,7 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                                       <InlineTextarea
                                         className="cell-control"
                                         aria-label={`Jméno kontaktu: ${o.name}`}
+                                        aria-describedby="partner-contact-scope"
                                         value={
                                           edit.contact_name ?? c?.name ?? ""
                                         }
@@ -928,6 +938,7 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                                       <input
                                         className="cell-control"
                                         aria-label={`Telefon kontaktu: ${o.name}`}
+                                        aria-describedby="partner-contact-scope"
                                         value={
                                           edit.contact_phone ?? c?.phone ?? ""
                                         }
@@ -950,6 +961,7 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                                       <input
                                         className="cell-control"
                                         aria-label={`E-mail kontaktu: ${o.name}`}
+                                        aria-describedby="partner-contact-scope"
                                         value={
                                           edit.contact_email ?? c?.email ?? ""
                                         }
@@ -1041,8 +1053,9 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                   )}
                   <footer className="list-footer">
                     {records.length} z {prospects.length} záznamů{" "}
-                    <span>
-                      Organizace napříč ročníky · spolupráce pro {edition.year}
+                    <span id="partner-contact-scope">
+                      Kontakt firmy je společný pro všechny ročníky. Poznámka,
+                      stav, owner a termín patří k roku {edition.year}.
                     </span>
                   </footer>
                 </section>
@@ -1135,7 +1148,7 @@ function PartnerForm({
   initial: PartnerInput;
   data: Data;
   edition: Edition;
-  onSave: (p: PartnerInput) => Promise<void>;
+  onSave: (p: PartnerInput, scope: PartnerWriteScope | null) => Promise<void>;
   onCancel: () => void;
   onReload: () => Promise<void>;
 }) {
@@ -1149,10 +1162,11 @@ function PartnerForm({
     setBusy(true);
     setError("");
     try {
-      await onSave({
+      const input = {
         ...base,
         ...Object.fromEntries(f.entries()),
-      } as PartnerInput);
+      } as PartnerInput;
+      await onSave(input, partnerWriteScope(base, input));
     } catch (e) {
       setError(message(e));
     } finally {
@@ -1456,7 +1470,7 @@ function PartnerDetail({
         <div className="detail-grid">
           <aside>
             <section className="panel">
-              <h2>Kontakt</h2>
+              <h2>Aktuální kontakt firmy</h2>
               <p>{c?.name || "Kontakt zatím nedoplněn"}</p>
               {c?.email && (
                 <p>

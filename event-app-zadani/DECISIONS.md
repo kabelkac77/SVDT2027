@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-11-29 — Partneři a ročníkové zápisy
+
+Implementační rozhodnutí. Ročníkové úpravy Partnerů kontrolují verzi oslovení, společný kontakt a firma verzi organizace. Úprava obou částí zůstává jednou transakcí. Stávající úplný vstup save_partner zůstává podporovaný. Přijato, Uzavřeno a Vlastův finanční rozsah jsou otevřené produktové volby. [Architektura a akceptace](69-ARCHITEKTURA-A-AKCEPTACE.md).
+
 ## 2026-11-29 — opravné kroky při společné kontrole webu
 
 Na požadavek uživatele se dlouhý text v Partnerech zalamuje, poznámka i jméno kontaktu používají rostoucí textarea se zachovaným uložením při blur. Zalomení při zobrazení nevkládá nové znaky do hodnoty; explicitní odstavce se ukládají doslova. Číselné částky zůstávají pohromadě. Změna žádná skutečná data sama nezapisuje.

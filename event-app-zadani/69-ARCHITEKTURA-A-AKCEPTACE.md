@@ -1,0 +1,67 @@
+# SVDT 2027 — cílová architektura a přejímka
+
+## Potvrzené zadání
+
+Partneři, Crew a Rozpočet jsou v tomto pořadí hlavními moduly. Vývoj provádí přímo Codex. Aplikace používá společný ročník, české pracovní tabulky, Exo a stávající barvy SVDT. Provozní moduly a rozpracované veřejné registrace mají vlastní návaznosti. Před zápisem zkontrolovat obě pracovní kopie a u překryvů koordinovat konkrétní soubory.
+
+## Doporučená architektura
+
+| Část | Vlastník údajů a odpovědnost |
+| --- | --- |
+| Jádro | Událost, ročník, archiv, identita účtu, osoby a organizace. Osoba může být evidovaná bez účtu. Rozsah čtení, zápisu i auditu kontroluje databáze. |
+| Partneři | Globální profil firmy a kontakt. Každý ročník má vlastní oslovení, poznámku, ownera, stav a termín. Potvrzené partnerství nese plnění a důkazy. |
+| Crew | Kategorie, potřeba práce pro termín, přidělení a samostatné dohody o odměně. Konkrétní potvrzená osoba obsadí místo. Jedna osoba může mít více prací. |
+| Finance | Ročníková položka, plán, dohoda, doklad, skutečný peněžní pohyb, osobní výdaj a jeho proplacení. CZK v celých haléřích. Neznámá částka zůstává prázdná. Partnerský seznam má zobrazit výsledek finanční evidence v rozsahu oprávnění. |
+| Registrace | Společným bodem je přihláška jezdce a ročník. Objednávka může zahrnovat více jezdců a položek merche. Registrační služba vlastní rezervace a rozdělení platby. Budoucí napojení na rozpočet musí rozpoznat jeden příjem i při opakovaném doručení. |
+
+Statický web může zůstat na Active24/Websupportu. Návrh pro správu účtů používá jednu Supabase Edge Function pro ověření správce a odeslání pozvánky. Ostatní zápisy provádějí databázové RPC v kontextu uživatele. Členství v Crew nebo právo zadat výdaj se nesmí získávat plošným přidáním do partnerských členství. Správa uživatelů má zobrazit účinná i zděděná oprávnění a chránit posledního správce. Projektová metadata, klíče a konfigurace pro nasazení patří do neveřejného provozního prostředí.
+
+Web pod /aplikace-test/ dnes používá stejné účty a databázi jako místní aplikace. Pro změny schématu použít nejprve izolované prostředí. Před živým DDL ověřit projekt, katalog, rozsah aktivace a obnovitelnou zálohu. Denní vzdálený balíček má zahrnout PostgreSQL/Auth, bajty a vazby Storage, konfiguraci, sestavení a místní zdroje včetně aktuální SQLite, dokud v ní probíhají zápisy. Převzetí vyžaduje nezávislé stažení, izolovanou obnovu a kontrolu přístupů. Podrobnosti jsou v dokumentech 29, 31, 34 a 45.
+
+### Oprávnění v ročníku
+
+Každá buňka uvádí doporučený výchozí rozsah. Přidělení konkrétních lidí vyžaduje samostatné rozhodnutí.
+
+| Přístup | Partneři | Crew | Finance | Správa lidí |
+| --- | --- | --- | --- | --- |
+| Přihlášený účet bez členství | Žádný | Žádný | Žádný | Žádná |
+| Čtenář nebo editor Partnerů | Číst nebo také měnit spolupráci a profil v dostupném ročníku | Jen se zvláštním členstvím | Jen s finančním oprávněním, včetně částek v partnerském seznamu | Žádná |
+| Člen Crew | Podle samostatného přidělení | Vlastní přidělená práce | Žádný přístup k odměnám ostatních | Žádná |
+| Koordinátor Crew | Podle samostatného přidělení | Obsazení a domluvy ve svěřeném ročníku | Odměny jen s příslušným finančním oprávněním | Žádná |
+| Finanční editor | Podle samostatného přidělení | Podle samostatného přidělení | Výdaj, úhrada a doklad v povolené oblasti | Žádná |
+| Správce přístupů | Podle účinných práv daného modulu | Podle účinných práv daného modulu | Rozsah musí být dohledatelný | Spravuje přidělený modul a ročník. Vidí původ zděděných práv. |
+
+Pozvánka eviduje příjemce a plánované členství. Po přijetí se sváže s ověřeným ID účtu. Opakované odeslání nesmí založit druhé členství. Při odebrání přístupu kontroluje databáze účinná práva při dalším požadavku, i s dosud platnou relací. Odebrání posledního správce se odmítne i při dvou souběžných žádostech. Zděděnou roli lze měnit jen v místě, které ji uděluje. Audit přístupů je omezený stejným rozsahem jako správa.
+
+### Registrace a rozpočet
+
+V původní pracovní kopii jsou samostatné registrační migrace `202611290001` až `202611290004`. Pokrývají objednávku a rezervace, pohyby a rozdělení úhrady, pokusy o platbu kartou a ruční vyřešení platby. Jezdec se váže přes `registration.riders.rider_id` a ročník na `operations_registrations`. Závodník, objednavatel a interní účet mohou být různé osoby. Vazba do rozpočtu má převzít každý finanční pohyb jednou, s odkazem na zdroj a režim. Rozdělení ceny mezi jezdce a merch nemá vytvářet další příjem. Před integrací porovnat aktuální práci v obou kopiích, hlavně registrační SQL, `web/registrace/`, partnerské UI, společný plán migrací a dokumenty se souběžnými změnami.
+
+## Pořadí funkčních dodávek
+
+1. Ověřit vývojový základ a CI. Pád V8 na 798a88d se ve druhém pokusu stejného workflow neopakoval. Příčina zůstává otevřená.
+2. Oddělit zápis ročníkové spolupráce od profilu firmy. Rozsah prvního místního kroku je níže.
+3. Dokončit Partnery včetně použitelných stavů a minimálního finančního zápisu. Odhad musí jít založit už při oslovení, částečná úhrada patří k existující položce.
+4. Aktivovat vymezenou Crew pro ruční práci, ověřit ji více účty. Převod skutečné místní evidence až po samostatném výslovném pokynu, náhledu rozdílů a ověřené obnově.
+5. Sjednotit správu účtů a oprávnění. Dodat celý rozpočet, doklady, vypořádání a souhrny v povoleném rozsahu. Dokončit pravidelnou vzdálenou obnovu a provozní přejímku.
+
+## První změna Partnerů
+
+Seznam i úplný formulář u existujícího partnera určují, které údaje editor změnil. Ročníkový zápis kontroluje verzi oslovení. Zápis do společného profilu kontroluje verzi organizace. Při úpravě obou částí se kontrolují obě verze a změny se uloží společně. V obou případech se ověří ročník, právo editora a příslušnost partnera k organizaci. Zápis do auditu zachytí autora a změněnou část. Starší úplný formulář dál používá původní kontrakt save_partner.
+
+| Přejímací scénář | Očekávaný výsledek |
+| --- | --- |
+| Dva lidé mají otevřenou stejnou firmu v různých pracovních ročnících a uloží poznámku | Obě poznámky zůstanou u správných ročníků. Verze společného profilu se nezvýší. |
+| Dva lidé změní tentýž ročníkový záznam | První změna se zachová, druhý uvidí konflikt. Odmítnutý pokus nevytvoří další audit. |
+| Jeden člověk mění kontakt, druhý domluvu | Úprava kontaktu zachová ročníkovou verzi. Ročníková domluva zachová aktuální kontakt firmy. |
+| Editor změní ve formuláři kontakt i stav | Obě změny musí projít společně, včetně kontroly souběhu. |
+| Odmítnutý partner se vrátí | Původní partnerství a plnění zůstanou dohledatelné. Opětovné potvrzení nevytvoří druhé partnerství. |
+| Archiv, čtenář a cizí ročník | Provozní zápis je odmítnutý. Archiv rozlišuje ročníkovou spolupráci a aktuální kontakt firmy. |
+
+Migrace 202611291318 mění stávající funkci novým migračním souborem a zachovává její podpis i databázová oprávnění. Pro budoucí vydání nejdříve ověřit aktualizovanou funkci na cíli, potom vydat klienta. Tato lokální změna nezavádí doklad o úspěchu po ztrátě odpovědi. Nové finanční pohyby budou vyžadovat identitu požadavku a bezpečné opakování.
+
+## Otevřená rozhodnutí
+
+- Jak pojmenovat Kč real. Návrh „Přijato“ počítá skutečné peněžní úhrady po vratkách. Věcné ceny poskytnuté navíc evidovat u plnění. Barter započíst proti peněžní dohodě pouze při odpovídající dohodě.
+- Přesné podmínky ručního uzavření a znovuotevření. Otevřené plnění a finanční zůstatek mají zůstat viditelné.
+- Rozsah Vlastova přístupu k rozpočtu. Samostatná evidence vlastního výdaje a úhrady ve svěřeném rozsahu je potvrzená. Konkrétní granty, celý rozpočet a správa přístupů zůstávají k rozhodnutí.

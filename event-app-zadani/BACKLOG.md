@@ -1,5 +1,9 @@
 # MASTER BACKLOG
 
+## 2026-11-29 — Partneři a ročníkové zápisy
+
+První lokální celek odděluje zápisy ročníku a kontaktu firmy. Navazuje přejímka na izolovaném cíli a potvrzení finančních významů pro první použitelný partnerský finanční zápis. [Architektura a akceptace](69-ARCHITEKTURA-A-AKCEPTACE.md).
+
 ## 2026-11-29 — společná kontrola webového testu
 
 - [x] Dlouhé poznámky a jména kontaktů Partnerů se zalamují v automaticky rostoucím poli; textové buňky zachovávají odstavce a vejdou se do sloupce. Uložení při opuštění pole zachované. Ověřeno8 browser scénáři nad exportem včetně persistence/archivu,31 cílenými unit testy a statickým buildem.
