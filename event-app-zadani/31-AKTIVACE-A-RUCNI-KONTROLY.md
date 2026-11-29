@@ -1,5 +1,19 @@
 # Aktivace a odložené ruční kontroly
 
+## 2026-11-29 — obnova hesla66
+
+Doplněné Zapomenuté heslo v Partnerech i crew, žádost e-mailem, bezpečný kořenový recovery callback a formulář nového hesla s ověřenou relací, potvrzením a ochranou souběhů. Žádné vytváření účtu/grantu nebo rozšiřování návratových adres; stávající Site URL zůstává. [66](66-OBNOVA-HESLA.md). Přesné místní výsledky a hranice v66; živé odeslání/doručení/změna hesla odděleně v neveřejném záznamu. Přístupový krok se dokončuje před společnou kontrolou Partnerů. Nové priority Partneři → Crew → Rozpočet/finance platí.
+
+## 2026-11-29 — zahájená společná kontrola, přihlášení blokované pozastavením
+
+- [x] Uživatel otevřel místní vstup /crew; screenshot potvrzuje formulář a chybu načtení dalších možností přihlášení.
+- [x] Uživatel se přihlásil do Supabase dashboardu; UI přímo hlásí pozastavený stávající projekt a nabízí Resume project. Běžné kontrolní domény jsou dostupné, projektový endpoint se nedohledá.
+- [x] Uživatel zahájil Resume project u stávajícího projektu.
+- [x] Dokončení obnovy ověřené přímo stavem Healthy v dashboardu. Auth settings HTTP200, e-mail zapnutý; Google/Apple/Facebook vypnuté. Partneři otevření na místní kořenové adrese s formulářem pro přihlášení.
+- [ ] Uživatelské přihlášení a role ještě neověřené; uživatel zadá přihlašovací údaje přímo v aplikaci.
+- [ ] Poté ověřit přihlášení aplikace a dostupné ročníky; nepředpokládat nasazené migrace nebo udělené role jen z úspěšného Auth.
+- [ ] Dále společně po jednom bodu: Partneři → Personál / Crew → Rozpočet / finance. Finance jsou zatím demo/návrh skutečné implementace. Ostatní provozní rozšíření jsou vedlejší backlog.
+
 ## 2026-11-29 — členství a ochrany správců65, ruční kontrola později
 
 - [x]21 CMB browser scénářů a3 nové PGlite regrese připravené a ověřené; [65](65-CREW-CLENSTVI-A-OCHRANY-SPRAVCU.md). Posledního správce nenahrazuje vypnutý správce ani účet jiného ročníku; zděděná role nejde odebrat přes crew formulář. HTTP model není skutečný grant, PGlite neověřuje živou Auth infrastrukturu.
