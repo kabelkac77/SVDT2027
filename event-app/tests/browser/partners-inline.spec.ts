@@ -102,19 +102,16 @@ async function loginFixture(page: Page, role: "admin" | "viewer" = "admin") {
     partner_historical_records: data.partnerHistory,
     audit_log: [],
   };
-  await page.route("**/auth/v1/user", (r) =>
-    r.fulfill({
-      json: {
-        id,
-        aud: "authenticated",
-        role: "authenticated",
-        email: "fixture@example.com",
-        app_metadata: {},
-        user_metadata: {},
-        created_at: "2026-01-01T00:00:00Z",
-      },
-    }),
-  );
+  const user = {
+    id,
+    aud: "authenticated",
+    role: "authenticated",
+    email: "fixture@example.com",
+    app_metadata: {},
+    user_metadata: {},
+    created_at: "2026-01-01T00:00:00Z",
+  };
+  await page.route("**/auth/v1/user", (route) => route.fulfill({ json: user }));
   await page.route("**/rest/v1/*?*", (r) =>
     r.fulfill({
       json:
@@ -124,6 +121,20 @@ async function loginFixture(page: Page, role: "admin" | "viewer" = "admin") {
   const encode = (v: unknown) =>
     Buffer.from(JSON.stringify(v)).toString("base64url");
   const token = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: id, exp: Math.floor(Date.now() / 1000) + 3600, role: "authenticated", session_id: "fixture" })}.test`;
+  await page.route("**/auth/v1/logout*", (route) =>
+    route.fulfill({ status: 204 }),
+  );
+  await page.route("**/auth/v1/token?grant_type=password", (route) =>
+    route.fulfill({
+      json: {
+        access_token: token,
+        refresh_token: "fixture",
+        expires_in: 3600,
+        token_type: "bearer",
+        user,
+      },
+    }),
+  );
   await page.goto(
     `/#access_token=${token}&refresh_token=fixture&expires_in=3600&token_type=bearer&type=signup`,
   );
@@ -221,4 +232,20 @@ test("detail form saves annual work and shared contact independently", async ({
     page.getByRole("button", { name: "Upravit partnera" }),
   ).toBeVisible();
   expect(await versions()).toEqual({ profile: 2, year: 2 });
+});
+
+test("a new sign-in starts with saved partner fields", async ({ page }) => {
+  await loginFixture(page);
+  const email = page.getByLabel(`E-mail kontaktu: ${name}`, { exact: true });
+  await email.fill("nedopsano");
+  await email.press("Tab");
+  await expect(page.locator(".banners [role=alert]")).toContainText(
+    "platný e-mail",
+  );
+  await page.getByRole("button", { name: "Odhlásit se" }).click();
+  await page.locator('form input[name="email"]').fill("fixture@example.com");
+  await page.getByLabel("Heslo").fill(crypto.randomUUID());
+  await page.getByRole("button", { name: "Přihlásit se", exact: true }).click();
+  await expect(email).toHaveValue("partner@example.com");
+  await expect(page.locator(".banners [role=alert]")).toHaveCount(0);
 });

@@ -1,5 +1,9 @@
 # Stav implementace
 
+## 2026-11-29 — přihlášené účty a souběh v Partnerech
+
+Dva fiktivní účty prošly místním statickým webem přes Supabase Auth a PostgREST. Databáze potvrdila souběžné úpravy, odmítnutí zápisu čtenáře a autorství všech pěti uložených změn. Opravené ukončení partnerského pracovního pohledu při změně účtu zahodí rozepsané údaje. Prošlo 33 prohlížečových scénářů pro Partnery, přihlášení a obnovu hesla. Provozní nasazení čeká na samostatný krok. [Výsledky přejímky](69-ARCHITEKTURA-A-AKCEPTACE.md).
+
 ## 2026-11-29 — Partneři a ročníkové zápisy
 
 Lokálně implementováno oddělené ukládání ročníku a společného profilu v tabulce, detailním formuláři, demu a databázové funkci. Prošlo 312 aplikačních a databázových testů, 15 partnerských scénářů v prohlížeči, kontrola TypeScriptu a statický export včetně průchodu na šířce 390 px. Ve dvou souběžných transakcích v izolovaném PostgreSQL prošly zápisy stejné firmy v různých ročnících. Migrační stav skutečného cíle zůstává neověřený. [Architektura a akceptace](69-ARCHITEKTURA-A-AKCEPTACE.md).

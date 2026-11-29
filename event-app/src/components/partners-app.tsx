@@ -94,6 +94,67 @@ function Field({
 export function PartnersApp({ demo = false }: { demo?: boolean }) {
   const [user, setUser] = useState<string | null>(demo ? demoUser : null);
   const [checking, setChecking] = useState(!demo);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (demo) return;
+    if (routeRecoveryCallback()) return;
+    const callback = new URL(window.location.href);
+    const fragment = new URLSearchParams(callback.hash.slice(1));
+    if (callback.searchParams.has("error") || fragment.has("error")) {
+      setError(
+        "Přihlášení nebylo dokončeno. Zkus to znovu nebo použij jiný způsob přihlášení.",
+      );
+      for (const key of ["error", "error_code", "error_description"]) {
+        callback.searchParams.delete(key);
+        fragment.delete(key);
+      }
+      callback.hash = fragment.toString();
+      window.history.replaceState(
+        null,
+        "",
+        callback.pathname + callback.search + callback.hash,
+      );
+    }
+    const db = supabase();
+    if (!db) {
+      setChecking(false);
+      return;
+    }
+    let alive = true;
+    let sessionChanged = false;
+    db.auth.getUser().then(({ data, error }) => {
+      if (alive && !sessionChanged) {
+        setUser(data.user?.id || null);
+        setChecking(false);
+        if (error && error.name !== "AuthSessionMissingError")
+          setError("Přihlášení se nepodařilo ověřit. Přihlas se znovu.");
+      }
+    });
+    const { data: subscription } = db.auth.onAuthStateChange(
+      (event, session) => {
+        if (!alive || event === "INITIAL_SESSION") return;
+        sessionChanged = true;
+        setUser(session?.user.id || null);
+        setError("");
+        setChecking(false);
+      },
+    );
+    return () => {
+      alive = false;
+      subscription.subscription.unsubscribe();
+    };
+  }, [demo]);
+  if (checking)
+    return (
+      <main className="auth">
+        <p role="status">Ověřuji přihlášení…</p>
+      </main>
+    );
+  if (!user) return <Login error={error} />;
+  return <PartnersWorkspace key={user} demo={demo} user={user} />;
+}
+
+function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   const [data, setData] = useState<Data | null>(null);
   const [editionId, setEditionId] = useState("");
   const [error, setError] = useState("");
@@ -139,60 +200,8 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
     }
   }, [demo]);
   useEffect(() => {
-    if (demo) return;
-    if (routeRecoveryCallback()) return;
-    const callback = new URL(window.location.href);
-    const fragment = new URLSearchParams(callback.hash.slice(1));
-    if (callback.searchParams.has("error") || fragment.has("error")) {
-      setError(
-        "Přihlášení nebylo dokončeno. Zkus to znovu nebo použij jiný způsob přihlášení.",
-      );
-      for (const key of ["error", "error_code", "error_description"]) {
-        callback.searchParams.delete(key);
-        fragment.delete(key);
-      }
-      callback.hash = fragment.toString();
-      window.history.replaceState(
-        null,
-        "",
-        callback.pathname + callback.search + callback.hash,
-      );
-    }
-    const db = supabase();
-    if (!db) {
-      setChecking(false);
-      return;
-    }
-    let alive = true;
-    db.auth.getUser().then(({ data, error }) => {
-      if (alive) {
-        setUser(data.user?.id || null);
-        setChecking(false);
-        if (error && error.name !== "AuthSessionMissingError")
-          setError("Přihlášení se nepodařilo ověřit. Přihlas se znovu.");
-      }
-    });
-    const { data: subscription } = db.auth.onAuthStateChange(
-      (_event, session) => {
-        if (alive) {
-          setUser(session?.user.id || null);
-          if (!session) {
-            generation.current++;
-            setData(null);
-            setDraft(null);
-            setSelected(null);
-          }
-        }
-      },
-    );
-    return () => {
-      alive = false;
-      subscription.subscription.unsubscribe();
-    };
-  }, [demo]);
-  useEffect(() => {
-    if (user) void refresh();
-  }, [user, refresh]);
+    void refresh();
+  }, [refresh]);
   const edition = data?.editions.find((e) => e.id === editionId);
   const member = data?.members.find(
     (m) => m.edition_id === editionId && m.user_id === user,
@@ -289,13 +298,6 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
     setDue(null);
     setView("partners");
   }
-  if (checking)
-    return (
-      <main className="auth">
-        <p role="status">Ověřuji přihlášení…</p>
-      </main>
-    );
-  if (!user) return <Login error={error} />;
   return (
     <div className="app-shell">
       <a className="skip" href="#content">

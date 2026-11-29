@@ -60,6 +60,21 @@ Seznam i úplný formulář u existujícího partnera určují, které údaje ed
 
 Migrace 202611291318 mění stávající funkci novým migračním souborem a zachovává její podpis i databázová oprávnění. Pro budoucí vydání nejdříve ověřit aktualizovanou funkci na cíli, potom vydat klienta. Tato lokální změna nezavádí doklad o úspěchu po ztrátě odpovědi. Nové finanční pohyby budou vyžadovat identitu požadavku a bezpečné opakování.
 
+### Přejímka přes dvě přihlášení na místním cíli, 29. 11. 2026
+
+Statický export pod cestou `/aplikace-test/` komunikoval přes místní HTTP se Supabase Auth 2.199.0, PostgREST 13.0.7 a PostgreSQL 18.6. Použity byly tři partnerské migrace, dvě dočasná přihlášení heslem, tři fiktivní ročníky a jedna testovací organizace. Každý účet měl vlastní relaci v Chromu. Služby i dočasná databáze byly po běhu odstraněny.
+
+| Průchod | Ověřený výsledek |
+| --- | --- |
+| Oba editoři otevřeli stejnou firmu. Každý uložil poznámku ve svém ročníku. | Obě okna dostala potvrzení. Po novém načtení zůstaly obě poznámky ve správném ročníku. |
+| Jeden editor změnil telefon, druhý současně poznámku ve stejném ročníku. | Obě změny prošly. Nový telefon se zobrazil i ve druhém ročníku. |
+| Oba měli otevřenou tutéž verzi ročníkové poznámky a postupně uložili odlišný text. | Druhý dostal konflikt a viděl svůj koncept. Po vyžádaném zahození konceptu viděl první uloženou změnu. |
+| Editor přešel do ročníku, kde měl pouze čtení. Ke třetímu ročníku neměl členství. | Čtenář viděl partnera. Formulář nenabídl zápis a databáze odmítla i požadavek na uložení z téže relace (HTTP 403). Dotaz na třetí ročník vrátil prázdný výsledek. |
+| Uživatel odešel s rozepsaným neplatným kontaktem a ve stejné kartě se přihlásil druhý účet. | Druhý účet načetl uložený kontakt. Koncept, chybové hlášení a výběr předchozího uživatele jsou vázané na jeho pracovní pohled. |
+| Kontrola v databázi po dokončení | Pět úspěšných změn vytvořilo pět záznamů auditu se správným účtem i rozsahem. Konflikt ani odmítnutý zápis čtenáře další záznam nevytvořily. |
+
+Na sdíleném webu čeká samostatné schválení cíle a rozsahu, kontrola katalogu, obnovitelná záloha a řízené vydání. Doručení obnovovacího e-mailu, OAuth a práce s provozními účty se tímto průchodem neověřovaly.
+
 ## Otevřená rozhodnutí
 
 - Jak pojmenovat Kč real. Návrh „Přijato“ počítá skutečné peněžní úhrady po vratkách. Věcné ceny poskytnuté navíc evidovat u plnění. Barter započíst proti peněžní dohodě pouze při odpovídající dohodě.
