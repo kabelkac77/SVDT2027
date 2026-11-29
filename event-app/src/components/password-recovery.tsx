@@ -1,4 +1,6 @@
 "use client";
+import { appPath } from "@/lib/app-path";
+
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/backend";
 import {
@@ -27,7 +29,7 @@ export function ForgotPassword() {
       // Use the application's root callback, also supported by the existing Site URL.
       // Both login entry points forward recovery fragments before loading any data.
       const result = await db.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/`,
+        redirectTo: `${window.location.origin}${appPath("/")}`,
       });
       if (result.error) {
         setError(
@@ -50,7 +52,7 @@ export function ForgotPassword() {
   }
   return (
     <main className="auth">
-      <a className="wordmark" href="/">
+      <a className="wordmark" href={appPath("/")}>
         SVDT<span>ORGANIZACE</span>
       </a>
       <h1>Zapomenuté heslo</h1>
@@ -82,7 +84,7 @@ export function ForgotPassword() {
         </form>
       )}
       <div className="auth-links">
-        <a href="/">Zpět k přihlášení</a>
+        <a href={appPath("/")}>Zpět k přihlášení</a>
       </div>
     </main>
   );
@@ -217,7 +219,7 @@ export function ResetPassword() {
   }
   return (
     <main className="auth">
-      <a className="wordmark" href="/">
+      <a className="wordmark" href={appPath("/")}>
         SVDT<span>ORGANIZACE</span>
       </a>
       <h1>Nové heslo</h1>
@@ -230,7 +232,7 @@ export function ResetPassword() {
             Odkaz je neplatný nebo vypršel. Vyžádej si nový odkaz pro obnovu
             hesla.
           </p>
-          <a href="/zapomenute-heslo">Poslat nový odkaz</a>
+          <a href={appPath("/zapomenute-heslo")}>Poslat nový odkaz</a>
         </>
       )}
       {state === "ready" && (
@@ -274,12 +276,12 @@ export function ResetPassword() {
           <p role="status">
             Heslo bylo změněno. Pokračuj do aplikace s novým heslem.
           </p>
-          <a href="/">Pokračovat do Partnerů</a>
+          <a href={appPath("/")}>Pokračovat do Partnerů</a>
         </>
       )}
       {state !== "done" && (
         <div className="auth-links">
-          <a href="/">Zpět k přihlášení</a>
+          <a href={appPath("/")}>Zpět k přihlášení</a>
         </div>
       )}
     </main>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { appPath } from "@/lib/app-path";
 import { supabase } from "@/lib/backend";
 import { WhatsAppLogin } from "./whatsapp-login";
 
@@ -72,7 +73,7 @@ export function SocialLogin({ disabled, returnPath = "/", allowPhone = true }: {
       const { data, error } = await db.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `${window.location.origin}${returnPath === "/crew" ? "/crew" : "/"}`,
+          redirectTo: `${window.location.origin}${appPath(returnPath === "/crew" ? "/crew" : "/")}`,
           skipBrowserRedirect: true,
         },
       });

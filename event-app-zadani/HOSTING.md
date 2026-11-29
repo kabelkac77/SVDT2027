@@ -1,5 +1,9 @@
 # Hosting — návaznost na veřejný web
 
+## 2026-11-29 — testovací web68
+
+Na výslovný pokyn uživatele nasazeno rozhraní na **https://svdtpribram.cz/aplikace-test/**, odděleně od veřejného WordPressu. Statický export, označení testu, HTTPS a zákaz indexace ověřené; lokální i vzdálený anonymní browser průchod prošel. **Backend a účty jsou společné s místní aplikací, zápisy mění stejná data**, upozornění je viditelné na všech stránkách. Žádný skutečný import, DDL/grant, změna DNS/tarifu, automatická záloha ani merge. [68](68-TESTOVACI-WEB.md). Později: vlastní přihlášení/role, návrat z obnovovacího e-mailu na novou cestu, crew aktivace31/45 a případná izolovaná testovací DB; Finance jsou stále demo. Střídavé pozadí tabulek a crew osob doplněné bez změny dat.
+
 ## Stav připojení projektu
 
 Projekt `svdt-organizace` je vytvořený a klient je připojen přes ignorované `.env.local`. URL: `https://<project-ref>.supabase.co`; klíče se do dokumentace nezapisují. Uživatel potvrdil `Success` po spuštění partnerské migrace a `bootstrap-admin.sql`, potom potvrdil úspěšné přihlášení do aplikace.

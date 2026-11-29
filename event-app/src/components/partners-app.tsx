@@ -1,4 +1,6 @@
 "use client";
+import { appPath } from "@/lib/app-path";
+
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   Data,
@@ -290,14 +292,14 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
         Přejít na obsah
       </a>
       <aside className="sidebar">
-        <a className="wordmark" href={demo ? "/demo" : "/"}>
+        <a className="wordmark" href={appPath(demo ? "/demo" : "/")}>
           SVDT<span>ORGANIZACE</span>
         </a>
         <div className="side-label">Pracovní prostor</div>
         {!demo && (
           <a
             className="nav"
-            href="/crew"
+            href={appPath("/crew")}
             onClick={(event) => {
               if (
                 event.metaKey ||
@@ -416,7 +418,7 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                 >
                   Obnovit demo
                 </button>
-                <a href="/">Skutečná evidence ↗</a>
+                <a href={appPath("/")}>Skutečná evidence ↗</a>
               </div>
             )}
             {edition?.archived && (
@@ -1075,7 +1077,7 @@ function Login({ error: authError }: { error: string }) {
   }
   return (
     <main className="auth">
-      <a className="wordmark" href="/">
+      <a className="wordmark" href={appPath("/")}>
         SVDT<span>ORGANIZACE</span>
       </a>
       <p className="eyebrow">Interní management</p>
@@ -1102,7 +1104,7 @@ function Login({ error: authError }: { error: string }) {
               Přístup k jednotlivým částem aplikace přiděluje organizátor.
             </p>
           </form>
-          <a href="/zapomenute-heslo">Zapomenuté heslo</a>
+          <a href={appPath("/zapomenute-heslo")}>Zapomenuté heslo</a>
         </>
       ) : (
         <div className="panel">
@@ -1114,8 +1116,8 @@ function Login({ error: authError }: { error: string }) {
         </div>
       )}
       <div className="auth-links">
-        <a href="/demo">Otevřít demo ↗</a>
-        <a href="/podklady">Prohlédnout podklady ↗</a>
+        <a href={appPath("/demo")}>Otevřít demo ↗</a>
+        <a href={appPath("/podklady")}>Prohlédnout podklady ↗</a>
       </div>
     </main>
   );

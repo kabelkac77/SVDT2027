@@ -1,4 +1,6 @@
 "use client";
+import { appPath } from "@/lib/app-path";
+
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -185,7 +187,7 @@ export function CrewApp() {
           <button type="submit" disabled={signingIn}>
             Přihlásit se
           </button>
-        </form><a href="/zapomenute-heslo">Zapomenuté heslo</a></>
+        </form><a href={appPath("/zapomenute-heslo")}>Zapomenuté heslo</a></>
       )}
     </div>
   );

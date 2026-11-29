@@ -1,4 +1,6 @@
 "use client";
+import { appPath } from "@/lib/app-path";
+
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { CrewRosterView } from "./crew-roster-view";
@@ -379,7 +381,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
         <nav>
           <button type="button" className={`nav ${showCrew ? "active crew-nav-active" : ""}`} aria-pressed={showCrew} onClick={() => switchWorkspace("crew")} disabled={saving}>Lidi a crew</button>
           <button type="button" className={`nav ${!showCrew ? "active crew-nav-active" : ""}`} aria-pressed={!showCrew} onClick={() => switchWorkspace("operations")} disabled={saving}>Provoz závodu</button>
-          {role !== "member" && <a className="nav" href="/" onClick={handleRouteExit}>Partneři</a>}
+          {role !== "member" && <a className="nav" href={appPath("/")} onClick={handleRouteExit}>Partneři</a>}
         </nav>
         <div className="side-bottom crew-account">
           <span>Přihlášen jako {userEmail || "přihlášený účet"}</span>

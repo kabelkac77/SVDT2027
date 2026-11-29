@@ -7,3 +7,6 @@ playwright-report/
 *.tsbuildinfo
 __pycache__/
 *.py[cod]
+
+.next-export/
+out/

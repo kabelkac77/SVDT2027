@@ -2,19 +2,19 @@
 @import "./crew.css";
 @font-face {
   font-family: Exo;
-  src: url("/fonts/exo-500.ttf") format("truetype");
+  src: url("../../public/fonts/exo-500.ttf") format("truetype");
   font-weight: 500;
   font-display: swap;
 }
 @font-face {
   font-family: Exo;
-  src: url("/fonts/exo-700.ttf") format("truetype");
+  src: url("../../public/fonts/exo-700.ttf") format("truetype");
   font-weight: 700;
   font-display: swap;
 }
 @font-face {
   font-family: Exo;
-  src: url("/fonts/exo-900.ttf") format("truetype");
+  src: url("../../public/fonts/exo-900.ttf") format("truetype");
   font-weight: 900;
   font-display: swap;
 }
@@ -1135,3 +1135,20 @@ pre {
 .list-panel:has(.partner-filter[open]) {
   overflow: visible;
 }
+
+/* Alternation follows visible records; sticky cells share the same opaque surface. */
+table:not(.crew-sheet) > tbody > tr { --row-surface: var(--svdt-bg-card); }
+table:not(.crew-sheet) > tbody > tr:nth-child(even) { --row-surface: var(--svdt-bg-elevated); }
+table:not(.crew-sheet) > tbody > tr:hover,
+table:not(.crew-sheet) > tbody > tr:focus-within { --row-surface: #202c3a; }
+table:not(.crew-sheet) > tbody > tr > td,
+.partners-table > tbody > tr > td:first-child { background: var(--row-surface); }
+.crew-app .crew-sheet .crew-person-row { background: var(--svdt-bg-card); }
+.crew-app .crew-sheet .crew-person-row:nth-child(even of .crew-person-row) { background: var(--svdt-bg-elevated); }
+.crew-app .crew-sheet .crew-person-row:hover,
+.crew-app .crew-sheet .crew-person-row:focus-within { background: #202c3a; }
+.crew-app .ops-list > .ops-row:nth-child(odd) { background: var(--svdt-bg-card); }
+.crew-app .ops-list > .ops-row:nth-child(even) { background: var(--svdt-bg-elevated); }
+.crew-app .ops-list > .ops-row:hover,
+.crew-app .ops-list > .ops-row:focus-within { background: #202c3a; }
+.test-environment { padding: 8px 16px; background: #423214; color: #ffe9a3; text-align: center; font-size: 12px; }
