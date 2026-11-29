@@ -381,7 +381,8 @@ table {
   border-collapse: collapse;
   width: 100%;
   text-align: left;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 th {
   background: var(--svdt-bg-soft);
@@ -429,11 +430,12 @@ tr:hover td {
 }
 .partners-table {
   font-variant-numeric: tabular-nums;
-  min-width: 1880px;
+  min-width: 2050px;
+  table-layout: fixed;
 }
 .partners-table th:first-child,
 .partners-table td:first-child {
-  min-width: 190px;
+  width: 240px;
 }
 .partners-table th:nth-child(2),
 .partners-table td:nth-child(2) {
@@ -459,7 +461,7 @@ tr:hover td {
 }
 .partners-table th:nth-child(9),
 .partners-table td:nth-child(9) {
-  min-width: 180px;
+  width: 260px;
 }
 .partners-table th:nth-child(10),
 .partners-table td:nth-child(10) {
@@ -475,7 +477,7 @@ tr:hover td {
 }
 .partners-table th:nth-child(13),
 .partners-table td:nth-child(13) {
-  min-width: 200px;
+  width: 240px;
 }
 .partners-table th:nth-child(14),
 .partners-table td:nth-child(14) {
@@ -1152,3 +1154,11 @@ table:not(.crew-sheet) > tbody > tr > td,
 .crew-app .ops-list > .ops-row:hover,
 .crew-app .ops-list > .ops-row:focus-within { background: #202c3a; }
 .test-environment { padding: 8px 16px; background: #423214; color: #ffe9a3; text-align: center; font-size: 12px; }
+
+/* Long text stays inside its column and increases the row height. */
+.partners-table td { white-space: pre-wrap; overflow-wrap: anywhere; vertical-align: top; }
+.partners-table .partner-link { min-width: 0; width: 100%; overflow-wrap: anywhere; }
+.partners-table .partner-link span { flex-shrink: 0; }
+.partners-table .partner-column-heading { white-space: normal; overflow-wrap: anywhere; }
+.partners-table .partner-sort { flex-shrink: 0; }
+.partners-table textarea.cell-control { display: block; resize: none; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }

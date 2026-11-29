@@ -34,6 +34,7 @@ import {
   writeDemoPartner,
 } from "@/lib/demo";
 import { Intake } from "./intake";
+import { InlineTextarea } from "./inline-textarea";
 import { Finance } from "./finance";
 import { SocialLogin } from "./social-login";
 import { routeRecoveryCallback } from "@/lib/password-recovery";
@@ -838,7 +839,7 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                                 </td>
                                 <td>
                                   {canEdit ? (
-                                    <input
+                                    <InlineTextarea
                                       className="cell-control note-cell"
                                       aria-label={`Poznámka: ${o.name}`}
                                       value={
@@ -902,7 +903,7 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                                 <td>
                                   {canEdit ? (
                                     <div className="contact-cells">
-                                      <input
+                                      <InlineTextarea
                                         className="cell-control"
                                         aria-label={`Jméno kontaktu: ${o.name}`}
                                         value={

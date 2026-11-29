@@ -92,7 +92,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
       .catch((e) => {
         if (!liveRef.current || generation !== generationRef.current) return;
         setLoading(false);
-        setError(crewMessage(e));
+        setError(crewMessage(e, "load"));
       });
   }, []);
 
@@ -111,7 +111,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
       .catch((e) => {
         if (!liveRef.current || generation !== generationRef.current) return;
         setLoading(false);
-        setError(crewMessage(e));
+        setError(crewMessage(e, "load"));
       });
   }, []);
 

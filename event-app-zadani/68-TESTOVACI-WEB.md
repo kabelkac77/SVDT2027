@@ -36,3 +36,9 @@ Opakování anonymní prohlížečové kontroly: `node tools/check-test-web.mjs 
 5. Případně vytvořit oddělený testovací backend a později platnou subdoménu. Nezapínat další placenou službu automaticky.
 
 Podklady: [Next.js static export](https://nextjs.org/docs/app/guides/static-exports), [Websupport připojení](https://www.websupport.cz/podpora/kb/ftp-klienti-a-pripojeni/). Skutečná struktura cíle ověřená přes FTPS a jednorázový neosobní HTTPS kontrolní soubor, odstraněný po kontrole.
+
+## 2026-11-29 — opravy po uživatelské kontrole
+
+Dlouhé poznámky a jména kontaktů mají rostoucí víceřádkové pole; texty v buňkách se zalamují a zachovávají odstavce, sloupce a sticky název se neroztahují podle dlouhého slova. Ověřeno8 existujícími browser scénáři nad exportem (včetně rozšířené persistence víceřádkové poznámky),31 cílenými unit testy a buildem. Samostatný syntetický průchod opravami místně i na skutečném webu ověřil obsah hlášky Crew, zamčenou správu přístupů bez služby, uložení/obnovu poznámky a mobil390px; nepoužil skutečný účet ani provozní zápis.
+
+Skutečná dostupnost crew API zkontrolovaná bez čtení dat: crew_role404/PGRST202, crew_roster a crew_categories404/PGRST205. Na tomto cíli proto nelze slibovat správu crew přístupů. Nyní je to prioritní aktivační blokátor31/45, nikoli opravená/aktivovaná databáze. Finanční sloupce Partnerů stále bez vstupu a ukládání; backlog výslovně doplněný. Aktualizace webu zachovává dřívější soubory statických assetů pro již otevřené prohlížeče, nahrazuje jen vlastní aplikaci a eviduje nový soukromý manifest; WordPress ani DB nemění.

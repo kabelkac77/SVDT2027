@@ -1,5 +1,11 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-11-29 — opravné kroky při společné kontrole webu
+
+Na požadavek uživatele se dlouhý text v Partnerech zalamuje, poznámka i jméno kontaktu používají rostoucí textarea se zachovaným uložením při blur. Zalomení při zobrazení nevkládá nové znaky do hodnoty; explicitní odstavce se ukládají doslova. Číselné částky zůstávají pohromadě. Změna žádná skutečná data sama nezapisuje.
+
+Zjištěný rozdíl rozhraní / provoz: finanční sloupce Partnerů jsou stále zástupné a Crew nemá dostupné potřebné API objekty (crew_role404/PGRST202, roster/categories404/PGRST205). Nejde o dokončený finanční modul ani aktivovanou crew správu uživatelů. Vysvětlení uživateli opravené; stav a další kroky v BACKLOG. API dostupnost není úplný katalogový audit fyzické DB ani automatické povolení DDL/importu/grantů. Chyba chybějící služby má bezpečný vlastní text;401/403/42501 nadále mají přednost jako ztráta přístupu. Technické lokální a syntetické browser kontroly nenahrazují skutečné role nebo provozní akceptaci.
+
 ## 2026-11-29 — testovací web68
 
 Na výslovný pokyn uživatele nasazeno rozhraní na **https://svdtpribram.cz/aplikace-test/**, odděleně od veřejného WordPressu. Statický export, označení testu, HTTPS a zákaz indexace ověřené; lokální i vzdálený anonymní browser průchod prošel. **Backend a účty jsou společné s místní aplikací, zápisy mění stejná data**, upozornění je viditelné na všech stránkách. Žádný skutečný import, DDL/grant, změna DNS/tarifu, automatická záloha ani merge. [68](68-TESTOVACI-WEB.md). Později: vlastní přihlášení/role, návrat z obnovovacího e-mailu na novou cestu, crew aktivace31/45 a případná izolovaná testovací DB; Finance jsou stále demo. Střídavé pozadí tabulek a crew osob doplněné bez změny dat.

@@ -97,9 +97,15 @@ function crewFailure(error: unknown, status: number, write = false): unknown {
     ].includes(detail.message)
   )
     return Error(detail.message);
-  return status === 401 || status === 403 || code === "42501"
-    ? Error("CREW_ACCESS_DENIED")
-    : error;
+  if (status === 401 || status === 403 || code === "42501")
+    return Error("CREW_ACCESS_DENIED");
+  if (
+    (status === 404 && (code === "PGRST202" || code === "PGRST205")) ||
+    code === "42P01" ||
+    code === "42883"
+  )
+    return Error("CREW_SERVICE_NOT_READY");
+  return error;
 }
 
 async function loadAllEditions(client: SupabaseClient): Promise<Edition[]> {
