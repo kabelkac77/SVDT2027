@@ -62,4 +62,8 @@ jobs:
         run: npx playwright test -c playwright.password-recovery.config.ts
         env:
           PLAYWRIGHT_CHANNEL: chromium
+      - name: Ověřit řazení filtry a rozšíření prohlížeče
+        run: npx playwright test -c playwright.partner-list.config.ts
+        env:
+          PLAYWRIGHT_CHANNEL: chromium
       - run: npm run build

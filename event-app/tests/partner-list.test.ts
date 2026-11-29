@@ -1,0 +1,123 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { freshDemo } from "../src/lib/demo";
+import {
+  sortPartners,
+  toggleSelection,
+  matchesSelection,
+  contactTerm,
+  partnerColumns,
+} from "../src/lib/partner-list";
+test("multi filters distinguish all, none, and any selected value", () => {
+  assert.equal(matchesSelection(null, "x"), true);
+  assert.equal(matchesSelection([], "x"), false);
+  assert.equal(matchesSelection(["x", "y"], "y"), true);
+  assert.deepEqual(toggleSelection(null, "x", ["x", "y"]), ["y"]);
+  assert.equal(toggleSelection(["y"], "x", ["x", "y"]), null);
+  assert.deepEqual(toggleSelection(["x"], "x", ["x", "y"]), []);
+});
+test("contact filters classify past today future and inactive dates", () => {
+  const p = freshDemo().prospects[0];
+  assert.equal(
+    contactTerm(
+      { ...p, status: "osloven", next_contact_on: "2027-01-01" },
+      "2027-01-02",
+    ),
+    "overdue",
+  );
+  assert.equal(
+    contactTerm(
+      { ...p, status: "osloven", next_contact_on: "2027-01-02" },
+      "2027-01-02",
+    ),
+    "today",
+  );
+  assert.equal(
+    contactTerm(
+      { ...p, status: "osloven", next_contact_on: "2027-01-03" },
+      "2027-01-02",
+    ),
+    "upcoming",
+  );
+  assert.equal(
+    contactTerm(
+      { ...p, status: "zamítnut", next_contact_on: "2027-01-01" },
+      "2027-01-02",
+    ),
+    "none",
+  );
+});
+test("all14 columns sort without mutating source records and ties remain deterministic", () => {
+  const d = freshDemo();
+  d.prospects = d.prospects.filter((p) => p.edition_id === "2027");
+  const before = structuredClone(d.prospects);
+  for (const [column] of partnerColumns)
+    for (const direction of ["asc", "desc"] as const) {
+      const rows = sortPartners(d.prospects, d, { column, direction });
+      assert.equal(rows.length, before.length);
+      assert.deepEqual(d.prospects, before);
+    }
+  const asc = sortPartners(d.prospects, d, {
+      column: "name",
+      direction: "asc",
+    }),
+    desc = sortPartners(d.prospects, d, { column: "name", direction: "desc" });
+  assert.deepEqual(
+    desc.map((p) => p.id),
+    asc.map((p) => p.id).reverse(),
+  );
+});
+test("date sorting is chronological and unknown dates stay last in both directions", () => {
+  const d = freshDemo();
+  d.prospects = d.prospects.filter((p) => p.edition_id === "2027");
+  d.prospects[0].next_contact_on = "2027-02-01";
+  d.prospects[1].next_contact_on = "2027-01-01";
+  d.prospects[2].next_contact_on = null;
+  assert.deepEqual(
+    sortPartners(d.prospects, d, {
+      column: "next_contact",
+      direction: "asc",
+    }).map((p) => p.id),
+    [d.prospects[1].id, d.prospects[0].id, d.prospects[2].id],
+  );
+  assert.deepEqual(
+    sortPartners(d.prospects, d, {
+      column: "next_contact",
+      direction: "desc",
+    }).map((p) => p.id),
+    [d.prospects[0].id, d.prospects[1].id, d.prospects[2].id],
+  );
+});
+test("historical CZK sorts numerically and unknown is never zero", () => {
+  const d = freshDemo();
+  d.prospects = d.prospects.filter((p) => p.edition_id === "2027");
+  d.partnerHistory = d.prospects.map((p, i) => ({
+    id: p.id,
+    organization_id: p.organization_id,
+    event_name: "SVDT",
+    year: 2025,
+    cash_amount_czk: [20, 100, null][i],
+    fulfillment: "",
+    position: "",
+    source_ref: "synthetic",
+  }));
+  const sorted = () =>
+    sortPartners(d.prospects, d, { column: "history", direction: "asc" }).map(
+      (p) => p.id,
+    );
+  assert.deepEqual(
+    sorted(),
+    d.prospects.map((p) => p.id),
+  );
+  d.partnerHistory[0].cash_amount_czk = 0;
+  assert.deepEqual(
+    sorted(),
+    d.prospects.map((p) => p.id),
+  );
+  assert.deepEqual(
+    sortPartners(d.prospects, d, { column: "history", direction: "desc" }).map(
+      (p) => p.id,
+    ),
+    [d.prospects[1].id, d.prospects[0].id, d.prospects[2].id],
+  );
+});

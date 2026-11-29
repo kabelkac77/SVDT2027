@@ -8,7 +8,8 @@ export const metadata: Metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="cs">
-      <body>{children}</body>
+      {/* Browser extensions may add attributes to body before hydration. Descendant checks remain enabled. */}
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

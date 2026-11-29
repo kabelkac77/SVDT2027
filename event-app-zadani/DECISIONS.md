@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-11-29 — Partneři: řazení a vícečetné filtry67
+
+Podle aktuálního požadavku dokončené šipky ↑/↓ u všech14 sloupců a kompaktní zaškrtávací filtry Stav/Owner/Další kontakt s Vše/Nic, více hodnotami a resetem. První sloupec při posunu zůstává viditelný. Prázdné sloupce se nedoplňují smyšlenými financemi. Současně ošetřená chyba body atributů rozšíření prohlížeče; vnořené chyby se dál hlásí. [67](67-PARTNERI-RAZENI-A-FILTRY.md). Prošlo14 browser,310 app/DB, typecheck/build; živá společná kontrola a účty dále31. Bez skutečných zápisů/importu/DDL/grant/merge/deploy.
+
 ## 2026-11-29 — obnova hesla66
 
 Doplněné Zapomenuté heslo v Partnerech i crew, žádost e-mailem, bezpečný kořenový recovery callback a formulář nového hesla s ověřenou relací, potvrzením a ochranou souběhů. Žádné vytváření účtu/grantu nebo rozšiřování návratových adres; stávající Site URL zůstává. [66](66-OBNOVA-HESLA.md). Přesné místní výsledky a hranice v66; živé odeslání/doručení/změna hesla odděleně v neveřejném záznamu. Přístupový krok se dokončuje před společnou kontrolou Partnerů. Nové priority Partneři → Crew → Rozpočet/finance platí.
