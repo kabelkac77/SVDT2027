@@ -35,6 +35,16 @@ import { Intake } from "./intake";
 import { Finance } from "./finance";
 import { SocialLogin } from "./social-login";
 import { routeRecoveryCallback } from "@/lib/password-recovery";
+import { PartnerMultiFilter } from "./partner-list-controls";
+import {
+  partnerColumns,
+  sortPartners,
+  matchesSelection,
+  toggleSelection,
+  contactTerm,
+  type MultiSelection,
+  type PartnerSort,
+} from "@/lib/partner-list";
 import { financeKey } from "@/lib/finance";
 
 function Badge({ value }: { value: string }) {
@@ -91,9 +101,13 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
     "partners",
   );
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("all");
-  const [owner, setOwner] = useState("all");
-  const [due, setDue] = useState("all");
+  const [status, setStatus] = useState<MultiSelection>(null);
+  const [owner, setOwner] = useState<MultiSelection>(null);
+  const [due, setDue] = useState<MultiSelection>(null);
+  const [sort, setSort] = useState<PartnerSort>({
+    column: "name",
+    direction: "asc",
+  });
   const [inlineEdits, setInlineEdits] = useState<
     Record<string, Partial<PartnerInput>>
   >({});
@@ -182,32 +196,19 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
   const prospects =
     data?.prospects.filter((p) => p.edition_id === editionId) || [];
   const p = prospects.find((p) => p.id === selected);
-  const records = prospects
-    .filter((p) => {
-      const o = data!.organizations.find((o) => o.id === p.organization_id);
-      const c = data!.people.find((c) => c.id === o?.primary_contact_id);
-      return (
-        normalized(
-          [o?.name, o?.registration_id, c?.name, c?.email].join(" "),
-        ).includes(normalized(search)) &&
-        (status === "all" || p.status === status) &&
-        (owner === "all" || p.owner_id === owner) &&
-        (due === "all" ||
-          (p.status !== "zamítnut" &&
-            p.next_contact_on &&
-            (due === "today"
-              ? p.next_contact_on === todayPrague()
-              : p.next_contact_on < todayPrague())))
-      );
-    })
-    .sort((a, b) =>
-      data!.organizations
-        .find((o) => o.id === a.organization_id)!
-        .name.localeCompare(
-          data!.organizations.find((o) => o.id === b.organization_id)!.name,
-          "cs",
-        ),
+  const records = prospects.filter((p) => {
+    const o = data!.organizations.find((o) => o.id === p.organization_id);
+    const c = data!.people.find((c) => c.id === o?.primary_contact_id);
+    return (
+      normalized(
+        [o?.name, o?.registration_id, c?.name, c?.email].join(" "),
+      ).includes(normalized(search)) &&
+      matchesSelection(status, p.status) &&
+      matchesSelection(owner, p.owner_id) &&
+      matchesSelection(due, contactTerm(p, todayPrague()))
     );
+  });
+  const sortedRecords = data ? sortPartners(records, data, sort) : records;
   async function logout() {
     const { error } = await supabase()!.auth.signOut();
     if (error) setError(message(error));
@@ -271,9 +272,9 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
     setDraft(null);
     setNotice("");
     setSearch("");
-    setStatus("all");
-    setOwner("all");
-    setDue("all");
+    setStatus(null);
+    setOwner(null);
+    setDue(null);
     setView("partners");
   }
   if (checking)
@@ -293,10 +294,31 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
           SVDT<span>ORGANIZACE</span>
         </a>
         <div className="side-label">Pracovní prostor</div>
-        {!demo && <a className="nav" href="/crew" onClick={(event) => {
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-          if ((draft || Object.keys(inlineEdits).length > 0) && !window.confirm("Opustit rozepsané údaje partnerů a přejít do crew?")) event.preventDefault();
-        }}>Lidi a crew <span>↗</span></a>}
+        {!demo && (
+          <a
+            className="nav"
+            href="/crew"
+            onClick={(event) => {
+              if (
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey ||
+                event.button !== 0
+              )
+                return;
+              if (
+                (draft || Object.keys(inlineEdits).length > 0) &&
+                !window.confirm(
+                  "Opustit rozepsané údaje partnerů a přejít do crew?",
+                )
+              )
+                event.preventDefault();
+            }}
+          >
+            Lidi a crew <span>↗</span>
+          </a>
+        )}
         <button
           className={view === "partners" ? "nav active" : "nav"}
           onClick={() => {
@@ -533,9 +555,30 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                     })),
                   ].map((s) => (
                     <button
-                      className={status === s.value ? "stat selected" : "stat"}
+                      className={
+                        (
+                          s.value === "all"
+                            ? status === null
+                            : status?.includes(s.value)
+                        )
+                          ? "stat selected"
+                          : "stat"
+                      }
+                      aria-pressed={
+                        s.value === "all"
+                          ? status === null
+                          : Boolean(status?.includes(s.value))
+                      }
                       key={s.value}
-                      onClick={() => setStatus(s.value)}
+                      onClick={() =>
+                        setStatus(
+                          s.value === "all"
+                            ? null
+                            : status === null
+                              ? [s.value]
+                              : toggleSelection(status, s.value, [...statuses]),
+                        )
+                      }
                     >
                       <span>{s.label}</span>
                       <strong>
@@ -570,69 +613,113 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                         placeholder="Název, IČO nebo kontakt…"
                       />
                     </label>
-                    <label>
-                      Stav
-                      <select
-                        value={status}
-                        onChange={(e) => setStatus(e.target.value)}
+                    <PartnerMultiFilter
+                      label="Stav"
+                      selected={status}
+                      onChange={setStatus}
+                      disabled={!!inlineSaving || loading}
+                      options={statuses.map((value) => ({
+                        value,
+                        label: value,
+                      }))}
+                    />
+                    <PartnerMultiFilter
+                      label="Owner"
+                      selected={owner}
+                      onChange={setOwner}
+                      disabled={!!inlineSaving || loading}
+                      options={data.members
+                        .filter((m) => m.edition_id === editionId)
+                        .map((m) => ({
+                          value: m.user_id,
+                          label: m.display_name,
+                        }))}
+                    />
+                    <PartnerMultiFilter
+                      label="Další kontakt"
+                      selected={due}
+                      onChange={setDue}
+                      disabled={!!inlineSaving || loading}
+                      options={[
+                        { value: "overdue", label: "Po termínu" },
+                        { value: "today", label: "Dnes" },
+                        { value: "upcoming", label: "Později" },
+                        { value: "none", label: "Bez aktivního termínu" },
+                      ]}
+                    />
+                    {(search ||
+                      status !== null ||
+                      owner !== null ||
+                      due !== null) && (
+                      <button
+                        className="partner-clear"
+                        onClick={() => {
+                          setSearch("");
+                          setStatus(null);
+                          setOwner(null);
+                          setDue(null);
+                        }}
                       >
-                        <option value="all">Všechny stavy</option>
-                        {statuses.map((s) => (
-                          <option key={s}>{s}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Owner
-                      <select
-                        value={owner}
-                        onChange={(e) => setOwner(e.target.value)}
-                      >
-                        <option value="all">Všichni owneři</option>
-                        {data.members
-                          .filter((m) => m.edition_id === editionId)
-                          .map((m) => (
-                            <option key={m.user_id} value={m.user_id}>
-                              {m.display_name}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
-                    <label>
-                      Další kontakt
-                      <select
-                        value={due}
-                        onChange={(e) => setDue(e.target.value)}
-                      >
-                        <option value="all">Všechny termíny</option>
-                        <option value="overdue">Po termínu</option>
-                        <option value="today">Dnes</option>
-                      </select>
-                    </label>
+                        Zrušit filtry
+                      </button>
+                    )}
                   </div>
                   {records.length ? (
                     <div className="table-scroll">
                       <table className="partners-table">
                         <thead>
                           <tr>
-                            <th>Partner</th>
-                            <th>Úkol</th>
-                            <th>Stav</th>
-                            <th>Fakturace</th>
-                            <th>Kč potvrzené</th>
-                            <th>Kč odhad</th>
-                            <th>Kč real</th>
-                            <th>Kč z 2025</th>
-                            <th>Poznámka</th>
-                            <th>Logo / podklady</th>
-                            <th>Druh partnerství</th>
-                            <th>Owner</th>
-                            <th>Kontakt</th>
-                            <th>Plnění</th>
+                            {partnerColumns.map(([column, label]) => (
+                              <th
+                                key={column}
+                                scope="col"
+                                aria-sort={
+                                  sort.column === column
+                                    ? sort.direction === "asc"
+                                      ? "ascending"
+                                      : "descending"
+                                    : "none"
+                                }
+                              >
+                                <span className="partner-column-heading">
+                                  {label}
+                                  <span className="partner-sort">
+                                    <button
+                                      type="button"
+                                      aria-label={`${label}: vzestupně`}
+                                      aria-pressed={
+                                        sort.column === column &&
+                                        sort.direction === "asc"
+                                      }
+                                      disabled={!!inlineSaving || loading}
+                                      onClick={() =>
+                                        setSort({ column, direction: "asc" })
+                                      }
+                                    >
+                                      ↑
+                                    </button>
+                                    <button
+                                      type="button"
+                                      aria-label={`${label}: sestupně`}
+                                      aria-pressed={
+                                        sort.column === column &&
+                                        sort.direction === "desc"
+                                      }
+                                      disabled={!!inlineSaving || loading}
+                                      onClick={() =>
+                                        setSort({ column, direction: "desc" })
+                                      }
+                                    >
+                                      ↓
+                                    </button>
+                                  </span>
+                                </span>
+                              </th>
+                            ))}
                           </tr>
                         </thead>
                         <tbody>
-                          {records.map((p) => {
+                          {sortedRecords.map((p) => {
                             const o = data.organizations.find(
                               (o) => o.id === p.organization_id,
                             )!;
@@ -930,12 +1017,12 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                         <button
                           onClick={() => {
                             setSearch("");
-                            setStatus("all");
-                            setOwner("all");
-                            setDue("all");
+                            setStatus(null);
+                            setOwner(null);
+                            setDue(null);
                           }}
                         >
-                          Zrušit filtry
+                          Zobrazit všechny partnery
                         </button>
                       ) : (
                         canEdit && (
