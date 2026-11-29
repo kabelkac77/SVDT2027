@@ -379,7 +379,8 @@ test("partner edits in two editions keep profile and edition versions independen
     );
     const full = await editInput(db, first);
     await assert.rejects(
-      () => save(db, { ...full, contact_name: "Vrácená změna", owner_id: viewer }),
+      () =>
+        save(db, { ...full, contact_name: "Vrácená změna", owner_id: viewer }),
       /INVALID_OWNER/,
     );
     const rows = (
@@ -424,6 +425,150 @@ test("partner edits in two editions keep profile and edition versions independen
     await assert.rejects(
       () => save(db, yearEdit(a, "Jiný ročník"), e2),
       /ACCESS_DENIED/,
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test("partner budget amounts require a scoped grant, preserve unknowns and commit one audit per request", async () => {
+  const db = await setup();
+  try {
+    await db.exec(
+      await readFile(
+        new URL(
+          "../supabase/migrations/202611291950_partner_amounts.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    await as(db, user);
+    const p = await save(db, input());
+    const read = (year = e1) =>
+      db.query<{
+        planned_minor: number | null;
+        confirmed_minor: number | null;
+        version: number;
+        can_write: boolean;
+      }>(
+        "select planned_minor::int,confirmed_minor::int,version,can_write from partner_amounts($1)",
+        [year],
+      );
+    const write = (
+      field: string,
+      amount: number | null,
+      version: number,
+      request = crypto.randomUUID(),
+    ) =>
+      db.query<{ saved: number }>(
+        "select save_partner_amount($1,$2,$3,$4,$5,$6) saved",
+        [e1, p, field, amount, version, request],
+      );
+    assert.deepEqual((await read()).rows, []);
+    await assert.rejects(() => write("planned_minor", 0, 0), /ACCESS_DENIED/);
+    await db.exec("reset role");
+    await db.query(
+      "insert into svdt_finance.partner_grants values ($1,$2,'owned','write'),($1,$3,'all_partners','read')",
+      [e1, user, viewer],
+    );
+    await as(db, user);
+    assert.deepEqual((await read()).rows, [
+      {
+        planned_minor: null,
+        confirmed_minor: null,
+        version: 0,
+        can_write: true,
+      },
+    ]);
+    const request = crypto.randomUUID();
+    assert.equal(
+      (await write("planned_minor", 150050, 0, request)).rows[0].saved,
+      1,
+    );
+    await write("confirmed_minor", 0, 1);
+    assert.equal(
+      (await write("planned_minor", 150050, 0, request)).rows[0].saved,
+      1,
+    );
+    await assert.rejects(
+      () => write("planned_minor", 1, 0, request),
+      /REQUEST_REUSED/,
+    );
+    await assert.rejects(
+      () => write("confirmed_minor", 10000, 1),
+      /VERSION_CONFLICT/,
+    );
+    await assert.rejects(
+      () => write("planned_minor", -1, 2),
+      /INVALID_AMOUNT_CHANGE/,
+    );
+    assert.deepEqual((await read()).rows, [
+      {
+        planned_minor: 150050,
+        confirmed_minor: 0,
+        version: 2,
+        can_write: true,
+      },
+    ]);
+    await write("confirmed_minor", null, 2);
+    await as(db, viewer);
+    assert.deepEqual((await read()).rows, [
+      {
+        planned_minor: 150050,
+        confirmed_minor: null,
+        version: 3,
+        can_write: false,
+      },
+    ]);
+    await assert.rejects(() => write("confirmed_minor", 0, 3), /ACCESS_DENIED/);
+    await assert.rejects(
+      () => db.query("select * from svdt_finance.partner_amount_changes"),
+      /permission denied/,
+    );
+    await db.exec("reset role");
+    await db.query("update public.editions set archived=true where id=$1", [
+      e1,
+    ]);
+    await as(db, user);
+    assert.equal((await read()).rows[0].can_write, false);
+    await assert.rejects(
+      () => write("planned_minor", 1, 3),
+      /EDITION_ARCHIVED/,
+    );
+    assert.deepEqual((await read(e2)).rows, []);
+    await db.exec("reset role");
+    await db.query(
+      "update public.partner_prospects set owner_id=$1 where id=$2",
+      [viewer, p],
+    );
+    await as(db, user);
+    assert.deepEqual((await read()).rows, []);
+    await assert.rejects(
+      () => write("planned_minor", 150050, 0, request),
+      /ACCESS_DENIED/,
+    );
+    await db.exec("reset role");
+    assert.deepEqual(
+      (
+        await db.query(
+          "select actor_id,old_minor::int,new_minor::int from svdt_finance.partner_amount_changes order by saved_version",
+        )
+      ).rows,
+      [
+        { actor_id: user, old_minor: null, new_minor: 150050 },
+        { actor_id: user, old_minor: null, new_minor: 0 },
+        { actor_id: user, old_minor: 0, new_minor: null },
+      ],
+    );
+    assert.equal((await db.query("select id from audit_log")).rows.length, 1);
+    assert.equal(
+      (
+        await db.query<{ version: number }>(
+          "select version from partner_prospects",
+        )
+      ).rows[0].version,
+      1,
     );
   } finally {
     await db.close();

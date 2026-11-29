@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-11-29 — finanční částky Partnerů
+
+Implementační rozhodnutí. Odhad a potvrzená částka jsou hodnoty jedné příjmové položky svázané s oslovením v ročníku. Čtení i zápis vyžadují zvláštní finanční oprávnění pro odpovídající partnery. Konkrétní účty a rozsahy zůstávají otevřené. [Přejímka a hranice dodávky](70-PARTNERSKE-CASTKY.md).
+
 ## 2026-11-29 — Partneři a ročníkové zápisy
 
 Implementační rozhodnutí. Ročníkové úpravy Partnerů kontrolují verzi oslovení, společný kontakt a firma verzi organizace. Úprava obou částí zůstává jednou transakcí. Stávající úplný vstup save_partner zůstává podporovaný. Přijato, Uzavřeno a Vlastův finanční rozsah jsou otevřené produktové volby. [Architektura a akceptace](69-ARCHITEKTURA-A-AKCEPTACE.md).

@@ -1,4 +1,5 @@
 import { historicalAmount, type Data, type Prospect } from "./model";
+import type { AmountIndex } from "./partner-amounts";
 export const partnerColumns = [
   ["name", "Partner"],
   ["next_contact", "Úkol"],
@@ -56,6 +57,7 @@ export function sortPartners(
   records: Prospect[],
   data: Data,
   sort: PartnerSort,
+  amounts?: AmountIndex | null,
 ): Prospect[] {
   function value(
     p: Prospect,
@@ -71,6 +73,10 @@ export function sortPartners(
         return p.next_contact_on;
       case "status":
         return p.status;
+      case "estimate":
+        return amounts?.[p.id]?.planned_minor ?? null;
+      case "confirmed":
+        return amounts?.[p.id]?.confirmed_minor ?? null;
       case "history":
         return historicalAmount(
           data.partnerHistory.filter(

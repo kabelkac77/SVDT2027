@@ -71,7 +71,11 @@ test("inline fields persist, failed validation retains draft, and archive has no
   await expect(page.locator(".cell-control")).toHaveCount(0);
 });
 
-async function loginFixture(page: Page, role: "admin" | "viewer" = "admin") {
+async function loginFixture(
+  page: Page,
+  role: "admin" | "viewer" = "admin",
+  amounts: () => unknown[] = () => [],
+) {
   const id = "00000000-0000-4000-8000-000000000001";
   const data = freshDemo();
   data.members = data.members.map((m) => ({
@@ -117,6 +121,9 @@ async function loginFixture(page: Page, role: "admin" | "viewer" = "admin") {
       json:
         tables[new URL(r.request().url()).pathname.split("/").at(-1)!] ?? [],
     }),
+  );
+  await page.route("**/rest/v1/rpc/partner_amounts*", (r) =>
+    r.fulfill({ json: amounts() }),
   );
   const encode = (v: unknown) =>
     Buffer.from(JSON.stringify(v)).toString("base64url");
@@ -192,9 +199,11 @@ test("viewer sees history with unknown amount and cannot edit rows", async ({
   await expect(page.locator(".cell-control")).toHaveCount(0);
   const row = page
     .getByRole("row")
-    .filter({ has: page.getByRole("button", { name }) });
+    .filter({
+      has: page.getByRole("button", { name: name + " ↗", exact: true }),
+    });
   await expect(row.locator("td").nth(7)).toHaveText("—");
-  await page.getByRole("button", { name }).click();
+  await page.getByRole("button", { name: name + " ↗", exact: true }).click();
   await expect(page.getByText("Částka: neuvedena")).toBeVisible();
   await expect(page.getByText("Plnění: Fixture evidence")).toBeVisible();
 });
@@ -203,7 +212,7 @@ test("detail form saves annual work and shared contact independently", async ({
   page,
 }) => {
   await page.goto("/demo");
-  await page.getByRole("button", { name }).click();
+  await page.getByRole("button", { name: name + " ↗", exact: true }).click();
   await page.getByRole("button", { name: "Upravit partnera" }).click();
   await page
     .getByRole("textbox", { name: "Interní poznámka", exact: true })
@@ -248,4 +257,58 @@ test("a new sign-in starts with saved partner fields", async ({ page }) => {
   await page.getByRole("button", { name: "Přihlásit se", exact: true }).click();
   await expect(email).toHaveValue("partner@example.com");
   await expect(page.locator(".banners [role=alert]")).toHaveCount(0);
+});
+
+test("uncertain financial write keeps its request and a missing finance backend leaves partners usable", async ({
+  page,
+}) => {
+  let saved: number | null = null;
+  const requests: Record<string, unknown>[] = [];
+  await loginFixture(page, "admin", () => [
+    {
+      prospect_id: "p1",
+      planned_minor: saved,
+      confirmed_minor: null,
+      version: saved === null ? 0 : 1,
+      can_write: true,
+    },
+  ]);
+  await page.route("**/rest/v1/rpc/save_partner_amount", async (route) => {
+    const change = route.request().postDataJSON();
+    requests.push(change);
+    saved = change.p_minor;
+    if (requests.length === 1) return route.abort("failed");
+    await route.fulfill({ json: 1 });
+  });
+  const label = "Kč odhad: " + name;
+  const amount = page.getByRole("button", { name: label, exact: true });
+  await amount.click();
+  await page
+    .getByRole("textbox", { name: label, exact: true })
+    .fill("1 234,56");
+  const save = page.getByRole("button", { name: "Uložit", exact: true });
+  await save.click();
+  await expect(page.locator(".partner-amount-form [role=alert]")).toContainText(
+    "nepodařilo ověřit",
+  );
+  await save.click();
+  await expect(amount).toHaveText(/1\s234,56/);
+  expect(requests).toHaveLength(2);
+  expect(requests[0]).toMatchObject({
+    p_field: "planned_minor",
+    p_minor: 123456,
+    p_version: 0,
+  });
+  expect(requests[1]).toEqual(requests[0]);
+  await page.route("**/rest/v1/rpc/partner_amounts*", (route) =>
+    route.fulfill({ status: 404, json: { code: "PGRST202" } }),
+  );
+  await page.reload();
+  await expect(
+    page.getByText("Partnerské částky se nepodařilo načíst.", { exact: false }),
+  ).toBeVisible();
+  await expect(amount).toHaveCount(0);
+  await expect(
+    page.getByLabel(`Poznámka: ${name}`, { exact: true }),
+  ).toBeEditable();
 });

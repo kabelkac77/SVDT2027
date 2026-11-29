@@ -520,6 +520,18 @@ tr:hover td {
   text-align: right;
   white-space: nowrap;
 }
+.partner-amount-form {
+  min-width: 8rem;
+  text-align: left;
+}
+.partner-amount-form .cell-control {
+  border-color: var(--svdt-line-strong);
+  text-align: right;
+}
+.partner-amount-form [role="alert"] {
+  max-width: 13rem;
+  white-space: normal;
+}
 .partners-table .note-cell {
   min-width: 170px;
 }

@@ -1,5 +1,9 @@
 # MASTER BACKLOG
 
+## 2026-11-29 — finanční částky Partnerů
+
+Odhad a potvrzená částka jsou připravené pro místní práci s explicitním finančním přístupem. Navazují fakturační údaje a evidence úhrad, včetně rozhodnutí o významu „Kč real“. [Přejímka a hranice dodávky](70-PARTNERSKE-CASTKY.md).
+
 ## 2026-11-29 — Partneři a ročníkové zápisy
 
 První lokální celek odděluje zápisy ročníku a kontaktu firmy. Navazuje přejímka na izolovaném cíli a potvrzení finančních významů pro první použitelný partnerský finanční zápis. [Architektura a akceptace](69-ARCHITEKTURA-A-AKCEPTACE.md).

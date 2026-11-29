@@ -50,6 +50,13 @@ import {
   type MultiSelection,
   type PartnerSort,
 } from "@/lib/partner-list";
+import { PartnerAmountCells } from "./partner-amount-cells";
+import {
+  demoPartnerAmounts,
+  readPartnerAmounts,
+  writePartnerAmount,
+  type AmountIndex,
+} from "@/lib/partner-amounts";
 import { financeKey } from "@/lib/finance";
 
 function Badge({ value }: { value: string }) {
@@ -166,6 +173,33 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   const [view, setView] = useState<"partners" | "intake" | "finance">(
     "partners",
   );
+  const [amounts, setAmounts] = useState<AmountIndex | null>();
+  const [amountRevision, setAmountRevision] = useState(0);
+  function reloadAmounts(notice?: string) {
+    if (notice) setNotice(notice);
+    setAmounts(undefined);
+    setAmountRevision((n) => n + 1);
+  }
+  useEffect(() => {
+    let current = true;
+    setAmounts(undefined);
+    if (data && editionId && view === "partners") {
+      async function loadAmounts(snapshot: Data) {
+        try {
+          const next = demo
+            ? demoPartnerAmounts(snapshot)
+            : await readPartnerAmounts(supabase()!, editionId);
+          if (current) setAmounts(next);
+        } catch {
+          if (current) setAmounts(null);
+        }
+      }
+      void loadAmounts(data);
+    }
+    return () => {
+      current = false;
+    };
+  }, [data, demo, editionId, view, amountRevision]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<MultiSelection>(null);
   const [owner, setOwner] = useState<MultiSelection>(null);
@@ -222,7 +256,9 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       matchesSelection(due, contactTerm(p, todayPrague()))
     );
   });
-  const sortedRecords = data ? sortPartners(records, data, sort) : records;
+  const sortedRecords = data
+    ? sortPartners(records, data, sort, amounts)
+    : records;
   async function logout() {
     const { error } = await supabase()!.auth.signOut();
     if (error) setError(message(error));
@@ -678,6 +714,18 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                       </button>
                     )}
                   </div>
+                  {amounts === null && (
+                    <p role="status" className="muted small">
+                      Partnerské částky se nepodařilo načíst.{" "}
+                      <button
+                        type="button"
+                        className="quiet"
+                        onClick={() => reloadAmounts()}
+                      >
+                        Zkusit znovu
+                      </button>
+                    </p>
+                  )}
                   {records.length ? (
                     <div className="table-scroll">
                       <table className="partners-table">
@@ -836,8 +884,35 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                   )}
                                 </td>
                                 <td className="empty-cell">—</td>
-                                <td className="amount-cell">—</td>
-                                <td className="amount-cell">—</td>
+                                <PartnerAmountCells
+                                  row={amounts?.[p.id]}
+                                  edition={editionId}
+                                  name={o.name}
+                                  readHint={
+                                    amounts === null
+                                      ? "Částky se nepodařilo načíst"
+                                      : amounts === undefined
+                                        ? "Načítám částky"
+                                        : undefined
+                                  }
+                                  disabled={!!inlineSaving || loading}
+                                  onReload={reloadAmounts}
+                                  onDemoEdit={
+                                    demo && amounts?.[p.id] && !edition.archived
+                                      ? () => {
+                                          setFinanceOrganization(o.id);
+                                          setView("finance");
+                                        }
+                                      : undefined
+                                  }
+                                  onSave={async (change) => {
+                                    await writePartnerAmount(
+                                      supabase()!,
+                                      change,
+                                    );
+                                    reloadAmounts();
+                                  }}
+                                />
                                 <td className="amount-cell">—</td>
                                 <td className="amount-cell">
                                   {amount2025 !== null

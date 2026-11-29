@@ -1,5 +1,9 @@
 # Stav implementace
 
+## 2026-11-29 — finanční částky Partnerů
+
+Lokálně lze zadat, změnit a vyprázdnit odhad i potvrzenou částku. Přihlášený průchod statickým exportem ověřil uložení, konflikt a bezpečné opakování po ztrátě odpovědi. Izolovaná obnova zachovala finanční hodnoty, granty a audit. Nasazení na sdílený cíl čeká. [Přejímka a hranice dodávky](70-PARTNERSKE-CASTKY.md).
+
 ## 2026-11-29 — přihlášené účty a souběh v Partnerech
 
 Dva fiktivní účty prošly místním statickým webem přes Supabase Auth a PostgREST. Databáze potvrdila souběžné úpravy, odmítnutí zápisu čtenáře a autorství všech pěti uložených změn. Opravené ukončení partnerského pracovního pohledu při změně účtu zahodí rozepsané údaje. Prošlo 33 prohlížečových scénářů pro Partnery, přihlášení a obnovu hesla. Provozní nasazení čeká na samostatný krok. [Výsledky přejímky](69-ARCHITEKTURA-A-AKCEPTACE.md).

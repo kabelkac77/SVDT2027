@@ -121,3 +121,44 @@ test("historical CZK sorts numerically and unknown is never zero", () => {
     [d.prospects[1].id, d.prospects[0].id, d.prospects[2].id],
   );
 });
+
+test("current amounts sort numerically and unavailable amounts stay last", () => {
+  const data = freshDemo();
+  const prospects = data.prospects.filter((p) => p.edition_id === "2027");
+  const [first, second, hidden] = prospects;
+  const amounts = Object.fromEntries(
+    [first, second].map((p, i) => [
+      p.id,
+      {
+        prospect_id: p.id,
+        planned_minor: i === 0 ? 0 : 110,
+        confirmed_minor: i === 0 ? 3200 : null,
+        version: 1,
+        can_write: false,
+      },
+    ]),
+  );
+  for (const direction of ["asc", "desc"] as const) {
+    const list = sortPartners(
+      prospects,
+      data,
+      { column: "estimate", direction },
+      amounts,
+    );
+    assert.deepEqual(
+      list.map((p) => p.id),
+      direction === "asc"
+        ? [first.id, second.id, hidden.id]
+        : [second.id, first.id, hidden.id],
+    );
+    assert.equal(
+      sortPartners(
+        prospects,
+        data,
+        { column: "confirmed", direction },
+        amounts,
+      )[0].id,
+      first.id,
+    );
+  }
+});

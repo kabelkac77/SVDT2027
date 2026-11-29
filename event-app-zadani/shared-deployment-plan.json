@@ -97,6 +97,14 @@
         "202609290001_partner_history.sql"
       ],
       "autoApply": false
+    },
+    {
+      "name": "202611291950_partner_amounts.sql",
+      "sha256": "959610a57b0ce2ee10b1929e38f0eaddc1f279f6673f1b76fbf06f401ccdfcae",
+      "dependsOn": [
+        "202609280001_partners.sql"
+      ],
+      "autoApply": false
     }
   ],
   "requiredBeforeDdl": [
