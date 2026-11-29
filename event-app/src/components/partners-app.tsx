@@ -34,6 +34,7 @@ import {
 import { Intake } from "./intake";
 import { Finance } from "./finance";
 import { SocialLogin } from "./social-login";
+import { routeRecoveryCallback } from "@/lib/password-recovery";
 import { financeKey } from "@/lib/finance";
 
 function Badge({ value }: { value: string }) {
@@ -120,6 +121,7 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
   }, [demo]);
   useEffect(() => {
     if (demo) return;
+    if (routeRecoveryCallback()) return;
     const callback = new URL(window.location.href);
     const fragment = new URLSearchParams(callback.hash.slice(1));
     if (callback.searchParams.has("error") || fragment.has("error")) {
@@ -1013,6 +1015,7 @@ function Login({ error: authError }: { error: string }) {
               Přístup k jednotlivým částem aplikace přiděluje organizátor.
             </p>
           </form>
+          <a href="/zapomenute-heslo">Zapomenuté heslo</a>
         </>
       ) : (
         <div className="panel">

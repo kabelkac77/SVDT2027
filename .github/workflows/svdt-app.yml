@@ -58,4 +58,8 @@ jobs:
         run: npx playwright test -c playwright.crew-membership.config.ts
         env:
           PLAYWRIGHT_CHANNEL: chromium
+      - name: Ověřit obnovu hesla na fiktivních účtech
+        run: npx playwright test -c playwright.password-recovery.config.ts
+        env:
+          PLAYWRIGHT_CHANNEL: chromium
       - run: npm run build

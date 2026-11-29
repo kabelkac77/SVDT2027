@@ -1,5 +1,9 @@
 # Přihlašování týmu a brigádníků
 
+## 2026-11-29 — obnova hesla66
+
+Doplněné Zapomenuté heslo v Partnerech i crew, žádost e-mailem, bezpečný kořenový recovery callback a formulář nového hesla s ověřenou relací, potvrzením a ochranou souběhů. Žádné vytváření účtu/grantu nebo rozšiřování návratových adres; stávající Site URL zůstává. [66](66-OBNOVA-HESLA.md). Přesné místní výsledky a hranice v66; živé odeslání/doručení/změna hesla odděleně v neveřejném záznamu. Přístupový krok se dokončuje před společnou kontrolou Partnerů. Nové priority Partneři → Crew → Rozpočet/finance platí.
+
 **Aktuální pokyn 2026-09-28:** WhatsApp/Twilio odloženy do backlogu. Připravený klientský kód ponechat vypnutý, žádná další konfigurace ani aktivace do nového pokynu uživatele. Níže uvedený postup a cenový podklad zůstávají pro pozdější návrat.
 
 ## Požadavek uživatele — 2026-09-28

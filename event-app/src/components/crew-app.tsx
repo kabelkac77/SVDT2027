@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { supabase } from '../lib/backend';
 import { CrewWorkspace } from './crew-workspace';
 import { SocialLogin } from './social-login';
+import { routeRecoveryCallback } from '../lib/password-recovery';
 
 const AUTH_ERROR = 'Přihlášení se nezdařilo. Zkontroluj e-mail a heslo.';
 const LOGOUT_ERROR = 'Odhlášení se nezdařilo. Zkus to znovu.';
@@ -47,6 +48,7 @@ export function CrewApp() {
 
   useEffect(() => {
     activeRef.current = true;
+    if (routeRecoveryCallback()) return;
     const callback = new URL(window.location.href);
     const fragment = new URLSearchParams(callback.hash.slice(1));
     if (callback.searchParams.has('error') || fragment.has('error')) {
@@ -183,7 +185,7 @@ export function CrewApp() {
           <button type="submit" disabled={signingIn}>
             Přihlásit se
           </button>
-        </form></>
+        </form><a href="/zapomenute-heslo">Zapomenuté heslo</a></>
       )}
     </div>
   );

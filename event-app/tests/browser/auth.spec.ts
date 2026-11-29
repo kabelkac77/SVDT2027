@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test("OAuth providers redirect through Supabase to this app only", async ({
   page,
+  baseURL,
 }) => {
   await page.route("**/auth/v1/settings", (route) =>
     route.fulfill({
@@ -27,7 +28,7 @@ test("OAuth providers redirect through Supabase to this app only", async ({
     const target = new URL(page.url());
     expect(target.searchParams.get("provider")).toBe(id);
     expect(target.searchParams.get("redirect_to")).toBe(
-      "http://127.0.0.1:3000/",
+      new URL("/", baseURL).href,
     );
   }
 });

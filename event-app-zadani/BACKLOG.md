@@ -1,5 +1,15 @@
 # MASTER BACKLOG
 
+## 2026-11-29 — obnova hesla66
+
+Doplněné Zapomenuté heslo v Partnerech i crew, žádost e-mailem, bezpečný kořenový recovery callback a formulář nového hesla s ověřenou relací, potvrzením a ochranou souběhů. Žádné vytváření účtu/grantu nebo rozšiřování návratových adres; stávající Site URL zůstává. [66](66-OBNOVA-HESLA.md). Přesné místní výsledky a hranice v66; živé odeslání/doručení/změna hesla odděleně v neveřejném záznamu. Přístupový krok se dokončuje před společnou kontrolou Partnerů. Nové priority Partneři → Crew → Rozpočet/finance platí.
+
+## 2026-11-29 — aktuální priority a společná ruční kontrola
+
+Výslovný aktuální pokyn uživatele určuje tři hlavní moduly: **1. Partneři, 2. Personál / Crew, 3. Rozpočet / finance**. Toto pořadí nahrazuje starší prioritu Crew → sdílení → ostatní provozní moduly jako výchozí plán další práce a společné kontroly. Úkoly/harmonogram, závodníci, zóny/mapa a další provozní rozšiřování jsou nyní vedlejší backlog; hotová práce se zachovává. Sdílené přihlášení, oprávnění, ochrana dat a zálohy jsou společné nutné závislosti tří modulů.
+
+Kontrola probíhá s uživatelem po jednom bodu. Lokální vstup aplikace /crew se zobrazuje, skutečné přihlášení dosud neověřené. Uživatel se přihlásil do Supabase dashboardu a zahájil obnovení pozastaveného projektu. Po přechodných stavech Coming up / Restoration in progress je nyní dokončení obnovy přímo v dashboardu ověřeno stavem Healthy; Auth settings vrací HTTP200 (e-mail zapnutý, Google/Apple/Facebook vypnuté). Partneři jsou otevření na místní kořenové adrese aplikace s přihlašovacím formulářem, bez chyby dostupnosti. Další krok: uživatel zadá vlastní přihlašovací údaje přímo v aplikaci, pak ověřit účet, dostupné ročníky a základní seznam Partnerů. Úspěšné uživatelské přihlášení, role, nasazené migrace a dostupnost samotných modulových dat dosud tímto krokem neověřené. Žádný grant, migrace, import nebo nasazení tímto záznamem neprovedené. Finance ve sdílené evidenci zůstávají návrhem k implementaci, zatím fungují pouze v demu; crew odměny nejsou celý rozpočtový modul.
+
 ## 2026-11-29 — členství a ochrany správců65
 
 - [x]21 CMB01–21: bezpečné výchozí členství, role/finance, poslední a zděděný správce, archiv, account lookup, verze/retry, dirty guard,501 členství, dvojí submit a ztráta přístupu. [65](65-CREW-CLENSTVI-A-OCHRANY-SPRAVCU.md).
