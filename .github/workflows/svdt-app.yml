@@ -54,4 +54,8 @@ jobs:
         run: npx playwright test -c playwright.crew-session.config.ts
         env:
           PLAYWRIGHT_CHANNEL: chromium
+      - name: Ověřit členství crew a ochrany správců
+        run: npx playwright test -c playwright.crew-membership.config.ts
+        env:
+          PLAYWRIGHT_CHANNEL: chromium
       - run: npm run build

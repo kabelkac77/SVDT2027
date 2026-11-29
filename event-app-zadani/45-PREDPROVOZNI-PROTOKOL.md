@@ -1,5 +1,13 @@
 # Předprovozní protokol a evidence důkazů
 
+## 2026-11-29 — členství a ochrany správců65, ruční kontrola později
+
+- [x]21 CMB browser scénářů a3 nové PGlite regrese připravené a ověřené; [65](65-CREW-CLENSTVI-A-OCHRANY-SPRAVCU.md). Posledního správce nenahrazuje vypnutý správce ani účet jiného ročníku; zděděná role nejde odebrat přes crew formulář. HTTP model není skutečný grant, PGlite neověřuje živou Auth infrastrukturu.
+- [ ] Později potvrdit cílový projekt/HTTPS a skutečně oddělené účty; přihlášení samo neuděluje členství. Ověřit správce/koordinátora s a bez financí/člena a viditelnost adresáře, skutečnou revokaci a cache po odebrání role. G04/G06/G07 zůstávají živě NEPROVEDENO.
+- [ ] Společně projít texty posledního a zděděného správce, přenos správy na povoleného nástupce, finanční scope Vlasty, obnovu po nejasném výsledku a správu přístupů archivu. Vyzkoušet Safari/iPhone/VoiceOver; zvážit zobrazení původu/účinných práv v adresáři. Žádné nové oprávnění nebo produktové pravidlo nyní nepotvrzeno.
+- [ ] Reálný souběh dvou správců na potvrzeném serveru, běžící transakce versus odvolání přístupu, expirace/refresh JWT a výpadek sítě vyžadují samostatné živé ověření. Dosavadní modelované/sekvenční zkoušky to nenahrazují.
+- [ ] Přístupy, migrace, Storage/backup klíč/úplná vzdálená obnova a aktivace stále na později bez dotazů. Bez skutečných účtů/grantů/importu/DDL/merge/deploy.
+
 ## 2026-11-28 —64: syntetické formulářové souběhy pro G04/G06/G07
 
 15 CFS01–15 prošlo po opravě falešného selhání dvojího submitu3 async formulářů. Modelovaná verze/cache a receipt člena nevytváří skutečný grant; callback stejného userId není ověřený reálný token refresh. Pozdní receipt/denial, nový pending zápis a logout prošly v lokálním Chrome. Úplné výsledky64/evidence. **Živé G04/G06/G07 nadále NEPROVEDENO**, skutečné účty/JWT/RLS/finanční scope/expirace a provozní obnova/aktivace zůstávají31 na později bez dotazů. SQL/8 migrací neměněné.

@@ -40,3 +40,55 @@ test('only admins can expose account emails or change which account receives a r
 test('archive freezes business data while administrators can still revoke historical access',async()=>{const db=await setup();try{const {row}=await seed(db);await db.exec("reset role;update editions set archived=true where id='"+e1+"'");await as(db,actor.admin);await write(db,'member',{user_id:actor.coord,version:1,role:'coordinator',enabled:false,can_finance:false});await assert.rejects(()=>write(db,'compensation',{id:row.id,version:0,agreed:1}),/CREW_EDITION_ARCHIVED/);assert.equal((await db.query<any>('select version from crew_roster where id=$1',[row.id])).rows[0].version,1);await as(db,actor.coord);assert.equal(await count(db,'crew_roster'),0);}finally{await db.close();}});
 test('revoking only finance keeps coordination but denies old cached compensation responses',async()=>{const db=await setup();try{const {row}=await seed(db);await as(db,actor.finance);const request=randomUUID(),payload={id:row.id,version:0,estimate:null,agreed:123400,total:null,paid:0,barter:'Synthetic',merch:''};await write(db,'compensation',payload,e1,request);await as(db,actor.admin);await write(db,'member',{user_id:actor.finance,version:1,role:'coordinator',enabled:true,can_finance:false});await as(db,actor.finance);assert.equal(await count(db,'crew_roster'),1);assert.equal(await count(db,'crew_compensation'),0);await assert.rejects(()=>write(db,'compensation',payload,e1,request),/CREW_ACCESS_DENIED/);await assert.rejects(()=>count(db,'crew_requests'),/permission denied/);}finally{await db.close();}});
 test('ambiguous authentication email never grants a randomly selected account',async()=>{const db=await setup();try{await db.query('insert into auth.users values($1,$2)',['00000000-0000-0000-0000-000000000007','outsider@example.invalid']);await as(db,actor.admin);const before=await count(db,'crew_members');await assert.rejects(()=>write(db,'member',{email:'outsider@example.invalid',version:0,role:'member',enabled:true,can_finance:false}),/CREW_ACCOUNT_AMBIGUOUS/);assert.equal(await count(db,'crew_members'),before);}finally{await db.close();}});
+
+test('last admin disable and demotion ignore disabled and other-edition successors',async()=>{
+ const db=await setup();try{
+  await db.exec(`insert into crew_members values('${e3}','${actor.coord}','admin',false,false,1),('${e2}','${actor.outsider}','admin',true,false,1)`);
+  await as(db,actor.admin);
+  const audit=await count(db,'crew_audit');
+  for(const patch of [{role:'admin',enabled:false},{role:'member',enabled:true},{role:'coordinator',enabled:false}]){
+   await assert.rejects(()=>write(db,'member',{user_id:actor.admin,version:1,can_finance:false,...patch},e3),/CREW_LAST_ADMIN/);
+   assert.equal((await db.query<any>('select version from crew_members where edition_id=$1 and user_id=$2',[e3,actor.admin])).rows[0].version,1);
+  }
+  assert.equal(await count(db,'crew_audit'),audit);
+  await db.exec(`reset role;update crew_members set enabled=true where edition_id='${e3}' and user_id='${actor.coord}'`);
+  await as(db,actor.admin);
+  const changed=await write(db,'member',{user_id:actor.admin,version:1,role:'coordinator',enabled:true,can_finance:false},e3);
+  assert.equal(changed.version,2);
+  assert.equal((await db.query<any>('select crew_role($1) role',[e3])).rows[0].role,'coordinator');
+  await assert.rejects(()=>write(db,'member',{user_id:actor.coord,version:1,role:'member',enabled:true,can_finance:false},e3),/CREW_ACCESS_DENIED/);
+ }finally{await db.close();}
+});
+
+test('inherited admin rejects disable and downgrade without audit or cached receipt, with and without explicit row',async()=>{
+ const db=await setup();try{
+  await as(db,actor.admin);
+  for(const version of [0,1]){
+   if(version===1) await write(db,'member',{user_id:actor.admin,version:0,role:'admin',enabled:true,can_finance:false});
+   const audit=await count(db,'crew_audit');
+   await db.exec('reset role');
+   const before=(await db.query<any>('select count(*)::int n from crew_requests')).rows[0].n;
+   await as(db,actor.admin);
+   for(const patch of [{role:'member',enabled:true},{role:'admin',enabled:false},{role:'coordinator',enabled:false}])
+    await assert.rejects(()=>write(db,'member',{email:'ADMIN@example.invalid',version,can_finance:false,...patch}),/CREW_INHERITED_ADMIN/);
+   assert.equal(await count(db,'crew_audit'),audit);
+   assert.deepEqual((await db.query<any>('select crew_role($1) role,crew_finance($1) finance',[e1])).rows[0],{role:'admin',finance:true});
+   await db.exec('reset role');
+   assert.equal((await db.query<any>('select count(*)::int n from crew_requests')).rows[0].n,before);
+   await as(db,actor.admin);
+  }
+ }finally{await db.close();}
+});
+
+test('inherited successor permits explicit self revocation; finance coordinator still cannot manage membership',async()=>{
+ const db=await setup();try{
+  await as(db,actor.admin);
+  const explicit=await write(db,'member',{user_id:actor.outsider,version:0,role:'admin',enabled:true,can_finance:false});
+  await as(db,actor.outsider);
+  await write(db,'member',{user_id:actor.outsider,version:explicit.version,role:'member',enabled:false,can_finance:false});
+  assert.equal((await db.query<any>('select crew_role($1) role',[e1])).rows[0].role,null);
+  await as(db,actor.finance);
+  await assert.rejects(()=>db.query('select * from crew_member_directory($1)',[e1]),/CREW_ACCESS_DENIED/);
+  await assert.rejects(()=>write(db,'member',{user_id:actor.member,version:1,role:'admin',enabled:true,can_finance:false}),/CREW_ACCESS_DENIED/);
+ }finally{await db.close();}
+});

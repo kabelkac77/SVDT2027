@@ -1,0 +1,205 @@
+{
+  "date": "2026-11-29",
+  "baseHead": "e606d00e6e64fd107225913056049e378d3b0d00",
+  "branch": "codex/crew-membership-browser",
+  "implementationBy": "Codex directly",
+  "scope": "existing crew membership management and last/inherited administrator protections",
+  "initialBrowserCases": 19,
+  "initialBrowserPassed": 16,
+  "initialFailuresWereTestExactTextAssertions": true,
+  "initialRuntimeFailures": 0,
+  "runtimeFilesChanged": [],
+  "newBrowserTestsPassed": 21,
+  "existingBrowserTestsPassed": 90,
+  "allBrowserTestsPassed": 111,
+  "newDatabaseRegressionTestsPassed": 3,
+  "crewDatabaseTestsPassed": 15,
+  "appDatabaseTestsPassed": 302,
+  "typecheckPassed": true,
+  "buildPassed": true,
+  "newTestConfigFormatCheckPassed": true,
+  "runtimePayloadRightsAndAllEightMigrationsUnchanged": true,
+  "databaseTestEngine": "PGlite executing original migration SQL with synthetic users",
+  "browserAuthAndHttpMocked": true,
+  "membershipReceiptsVersionsAndProtectionsModeledInBrowser": true,
+  "actualLastAndInheritedAdminSqlGuardsTestedInPGlite": true,
+  "inheritedAdminWithAndWithoutExplicitRowTested": true,
+  "disabledAndCrossEditionAdminsNotSuccessors": true,
+  "forbiddenInheritedChangeDoesNotCreateAuditOrReceipt": true,
+  "archiveRevocationAndSelfDemotionTested": true,
+  "financialCoordinatorCannotManageMembers": true,
+  "directory501PaginationScoped": true,
+  "lostReplyIdempotentRetry": true,
+  "sameTurnDuplicateSubmitGuardVerified": true,
+  "bareDeniedWriteClearsPrivateDirectoryAndDraft": true,
+  "browser": "local Chrome",
+  "syntheticDataOnly": true,
+  "ciMembershipBrowserConfigured": true,
+  "normalRunTracesVideosScreenshotsEnabled": false,
+  "whatsAppEnabled": false,
+  "actualIndependentLiveUsersTested": false,
+  "actualIphoneSafariVoiceOverTested": false,
+  "actualServerTransactionConcurrencyTested": false,
+  "liveJwtOauthRlsAcceptanceRun": false,
+  "authorityVerified": false,
+  "applyReady": false,
+  "cutoverReady": false,
+  "liveImportRun": false,
+  "liveDdlOrGrantRun": false,
+  "deployed": false,
+  "merged": false,
+  "claudeInvoked": false,
+  "sourceSqliteOrPrivatePersonnelRead": false,
+  "pythonAndRealPostgresRerun": false,
+  "priorEvidenceBaseline": "Python313 and real PostgreSQL/export/RX01/restore58/55, not new runs",
+  "browserCases": {
+    "CMB01": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB02": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB03": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB04": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB05": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB06": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB07": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB08": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB09": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB10": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB11": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB12": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB13": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB14": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB15": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB16": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB17": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB18": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB19": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB20": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    },
+    "CMB21": {
+      "syntheticBrowser": "passed",
+      "liveAcceptance": "not_run"
+    }
+  },
+  "checks": [
+    {
+      "name": "typecheck",
+      "code": 0,
+      "seconds": 0.3
+    },
+    {
+      "name": "unit",
+      "code": 0,
+      "seconds": 53.0
+    },
+    {
+      "name": "roster",
+      "code": 0,
+      "seconds": 19.8
+    },
+    {
+      "name": "session",
+      "code": 0,
+      "seconds": 11.0
+    },
+    {
+      "name": "operations",
+      "code": 0,
+      "seconds": 26.4
+    },
+    {
+      "name": "recovery",
+      "code": 0,
+      "seconds": 10.4
+    },
+    {
+      "name": "keyboard",
+      "code": 0,
+      "seconds": 7.9
+    },
+    {
+      "name": "history",
+      "code": 0,
+      "seconds": 9.1
+    },
+    {
+      "name": "build",
+      "code": 0,
+      "seconds": 2.1
+    }
+  ],
+  "migrationSha256": {
+    "202609290001_partner_history.sql": "26ffb68380b8d4cbc22fdfc2d4a8b5497a6c69acab69001548f42a27b15e9e18",
+    "202611020002_operations.sql": "8b73cac12d98faf8f4d3a97be3cebe7d9bfd3c62b93a8ede03f043428edf7d46",
+    "202611050002_crew_import.sql": "3193d56460ada463e7a888a3c2401e99d4f924909de6776392eb2c27d9dbc47c",
+    "202609280001_partners.sql": "81a9398c6732da3fb47d0b46601d315891c42861b22e3447d55172a6c1e97b22",
+    "202611050001_crew_transfer.sql": "3f34d5f5e7bb755843109b64bdb75eec678633b4a5a2ada39e569c90ee715a71",
+    "202611280001_crew_import_expiry_guard.sql": "213bb60170d4f1edb6aaddc637594c3491245a27948894e56af8cc407c2316b4",
+    "202611120001_crew_history.sql": "f6fa021e20d3eb63e3498666befc895981d32df5e83f51c2b9fa357567a91238",
+    "202611020001_crew.sql": "c71f68b0bdb2af14839bf82922c92cecc6cbff687353a1ffed44513c41b3770c"
+  },
+  "sourceSha256": {
+    ".github/workflows/svdt-app.yml": "14e631e7795e41f4362e4463489cf74668ae14ac5e0df3bfb94bb0f349d11edc",
+    "event-app/playwright.crew-membership.config.ts": "1cf5b335d63fa6c6e1e83c2193cc60af55ae0aa69d3dd01f7fad18170477220b",
+    "event-app/tests/browser/crew-membership.spec.ts": "2053781c360c7cb3e7706a70f922d2ff88874db2e8a060fc2364774b5a945ae3",
+    "event-app/tests/browser/fixtures/crew-membership.ts": "417df6ef6f82d07e0fb316b5f5e618abd8ac7302d8737e5990db6ba3daf9cae2",
+    "event-app/tests/crew-database.test.ts": "59f1928cd17935777df72821d88f9ece2eb955209bf70691163d4dd412e29a7c"
+  }
+}

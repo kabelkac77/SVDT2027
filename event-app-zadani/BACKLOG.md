@@ -1,5 +1,13 @@
 # MASTER BACKLOG
 
+## 2026-11-29 — členství a ochrany správců65
+
+- [x]21 CMB01–21: bezpečné výchozí členství, role/finance, poslední a zděděný správce, archiv, account lookup, verze/retry, dirty guard,501 členství, dvojí submit a ztráta přístupu. [65](65-CREW-CLENSTVI-A-OCHRANY-SPRAVCU.md).
+- [x] Tři nové regrese původního SQL v PGlite pro nástupnictví, dědičnost bez vedlejšího audit/receipt a oddělený finanční grant. Runtime/schema/práva nezměněné; úplné výsledky65/evidence.
+- [ ] **Další neblokovaná práce: klávesnice/fokus a mobilní čitelnost správy crew** (členství a kategorie), zachovat existující ovládání, práva a scope.
+- [ ]31/45 později: skutečně oddělené účty/JWT/RLS/OAuth/HTTPS, přenos/odvolání rolí a grantů včetně Vlastova finančního rozsahu, skutečný serverový souběh, Safari/iPhone/VoiceOver, UX kontrola zděděných/účinných práv. Změna adresáře/původu role zatím jen návrh, živé G04/G06/G07 neprovedené.
+- [ ] Review Draft55–65, přístupy/TLS/Storage/export/provider/aplikovaná8. migrace, úplná vzdálená záloha/klíč/obnova a aktivace,41/42 a dlouho otevřené pohledy. Bez dotazů nyní; skutečný import nespouštět.
+
 ## 2026-11-28 — crew formuláře a změny relace64
 
 - [x]15 CFS01–15: zámky více formulářů, stejnočasové dvojí odeslání, odměna/retry/konflikt, grant/revokace, starý receipt/denial proti nové práci/zápisu, externí logout a callback stejné identity. [64](64-CREW-SOUBEHY-FORMULARU-A-RELACE.md).

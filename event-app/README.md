@@ -246,3 +246,8 @@ Reprodukovaný bare403 ponechával kontakty/draft; crew adapter nyní401/403/425
 [64](../event-app-zadani/64-CREW-SOUBEHY-FORMULARU-A-RELACE.md): `npx playwright test -c playwright.crew-session.config.ts` spouští15 CFS01–15: zámky více formulářů, stejnočasové submit události, finanční konflikt/retry, změna identity/logout a pozdní receipt/denial. Tři async formuláře dostaly synchronní useRef zámek, protože druhý rodičem odmítnutý submit předčasně vytvářel falešnou chybu prvního. Validace/oprava/retry zůstávají možné. Payload/SQL/práva beze změny.
 
 Stejný localhost4329/.next: browser sady postupně. Nový CI krok pouze s fiktivním Auth/HTTP, WhatsApp vypnutý a bez screenshotů/trace/video. Modelované přijetí člena a syntetický callback stejné identity nejsou skutečný grant nebo token refresh; živé31/45 později.
+
+
+### Členství crew a ochrany správců (2026-11-29)
+
+[65](../event-app-zadani/65-CREW-CLENSTVI-A-OCHRANY-SPRAVCU.md): `npx playwright test -c playwright.crew-membership.config.ts` spouští21 CMB01–21 nad fiktivním Auth/HTTP. Nové/existující členství, finanční grant, bezpečné odmítnutí posledního/zděděného správce, archiv, konflikt/retry, dirty guard,501 členství, dvojí submit a ztráta přístupu. Samostatné3 regrese v `tests/crew-database.test.ts` provádějí původní SQL v PGlite; runtime a8 migrací beze změny. Sady spouštět postupně kvůli společné .next. Živé účty/JWT/RLS/OAuth a serverový souběh vyžadují31/45, nejsou modelovaným browserem prokázané.
