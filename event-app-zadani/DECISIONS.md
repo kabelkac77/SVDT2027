@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-11-30 — Vojta i Vlasta spravují pozvánky a práva pro rok 2027
+
+Oba mohou do interní aplikace přizvat člověka a nastavovat jeho přístup podle modulu a rozsahu v ročníku 2027. Ochrana posledního a zděděného správce platí pro oba. Zapsání člověka na směnu je samostatná akce. [Matice oprávnění](69-ARCHITEKTURA-A-AKCEPTACE.md) · [Přejímka správy uživatelů](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
 ## 2026-11-30 — kolegové na stejné směně
 
 Na úvodním mobilním přehledu člena Crew bude vlastní práce, čas, místo, pokyny a kontakt na vedoucího. Jména kolegů na stejné směně budou snadno dohledatelná v navazujícím pohledu. Navržený odkaz vede přímo z vlastní směny. [Mobilní přejímka](72-PRINCIPY-A-PREDANI-VYVOJE.md).

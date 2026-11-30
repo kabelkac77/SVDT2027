@@ -4,7 +4,7 @@ Pracovní vydání k 30. 11. 2026. Výchozí kód Partnerů je v místní větvi
 
 ## 1. Jak tým pracuje
 
-**Potvrzeno.** Hlavní pořadí je Partneři, Crew, Rozpočet. Vojta a Vlasta pracují celý rok, ostatní hlavně při přípravě a v den závodu. Základem je aktuální ročník. V roce 2027 Vojta i Vlasta vidí a upravují celý rozpočet. Každý může sám zapsat výdaj i jeho úhradu. Právo spravovat účty a přidělovat oprávnění se rozhoduje odděleně. Konkrétní provozní granty vyžadují samostatný krok.
+**Potvrzeno.** Hlavní pořadí je Partneři, Crew, Rozpočet. Vojta a Vlasta pracují celý rok, ostatní hlavně při přípravě a v den závodu. Základem je aktuální ročník. V roce 2027 Vojta i Vlasta vidí a upravují celý rozpočet. Každý může sám zapsat výdaj i jeho úhradu. Oba také mohou zvát lidi do interní aplikace a přidělovat, měnit či odebírat práva pro ročník 2027. Správa přístupů a práce s rozpočtem mají samostatná oprávnění. Konkrétní provozní granty vyžadují samostatný krok.
 
 **Návrh.** Aplikace má jeden vstup **Moje práce**. Na něm každý vidí dostupné oblasti, odpovědné lidi a akce, které může provést. Vlastovi otevře další kontakt, slíbené plnění a problém produkce. Vojtovi neobsazený termín, finanční výjimku a později problém registrace. Měsíc před závodem mají přednost termíny, zpoždění, blokace a rozhodnutí vedení. Je-li ohrožený termín, ukáže se i problém delegované oblasti. Položka vzniká z údaje příslušného modulu a otevírá původní záznam. Zdroj bez dat nebo s chybou má vlastní stav. Finanční přehled používá stejný rozsah jako detail v rozpočtu.
 
@@ -61,7 +61,7 @@ Návrh obrazovky **Nastavení → Uživatelé** zachová tři samostatné úkony
 
 | Společný průchod | Co se má rozhodnout | Co dostane následující vývojář |
 | --- | --- | --- |
-| Vojta a Vlasta plánují ročník | Kdo má který modul a rozsah, včetně vedení, koordinátora, konkrétního člena a správce. Kdo smí přizvat a odebrat uživatele. | Matice podle rolí, konkrétní příklady povoleného a odmítnutého požadavku. |
+| Vojta a Vlasta plánují ročník | Kdo má který modul a rozsah, včetně vedení, koordinátora, konkrétního člena a správce. Správa pozvánek a práv pro rok 2027 je potvrzená pro oba. Samostatně se určuje způsob obnovy přístupů v novém ročníku. | Matice podle rolí, konkrétní příklady povoleného a odmítnutého požadavku. |
 | Vlasta projde jednoho partnera od oslovení po uzavření | Potvrzené jsou dva sloupce Kč a Bartr, ruční uzavření i s otevřenými závazky a možnost později rozdělit jednu platbu mezi faktury. Zbývá projít mapování starších stavů. | Přechody stavů a výše uvedené příklady plnění, platby, vratky a pozdějšího přiřazení. |
 | Vedoucí obsazuje pátek a sobotu | Potvrzeno: vedoucí ve své oblasti může přidat člověka na směnu a po domluvě potvrdit jeho účast. Ve výchozím nastavení mají přehled všech odměn jen Vojta a Vlasta. Vedoucí smí číst odměny své oblasti po výslovném přidělení. Člen vidí vlastní práci a na vyžádání jména kolegů na stejné směně. Konkrétní způsob hlášení chybějících míst zůstává k projití. | Přejímka se dvěma oblastmi: vedoucí registrace smí obsadit a potvrdit sobotu na registraci, zápis do VIP musí databáze bez dalšího přidělení odmítnout. |
 | Vedení uzavírá rozpočet a přebírá aplikaci | Rozpočtové členění včetně afterparty, více dokladů a úhrad, přeplatek, osobní výdaj, výjimky registrací a oprava po archivaci. Odpovědnost za provoz, přijatelná ztráta údajů a čas obnovy. | Rozhraní mezi moduly, příklady součtů, pořadí vydání, postup návratu a akceptační seznam. |

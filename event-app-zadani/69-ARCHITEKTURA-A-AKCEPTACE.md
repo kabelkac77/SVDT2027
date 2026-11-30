@@ -30,7 +30,7 @@ Každá buňka uvádí doporučený výchozí rozsah. Přidělení konkrétních
 | Koordinátor Crew | Podle samostatného přidělení | Obsazení a domluvy ve svěřeném ročníku | Odměny jen s příslušným finančním oprávněním | Žádná |
 | Vedoucí oblasti Crew (cílová role) | Podle samostatného přidělení | Může přidělit člověka na konkrétní směnu ve své oblasti a po domluvě potvrdit jeho účast. | Čtení odměn lidí ve svěřené oblasti pouze po výslovném přidělení. Výchozí přehled všech odměn mají jen Vojta a Vlasta. | Samostatné oprávnění |
 | Finanční editor | Podle samostatného přidělení | Podle samostatného přidělení | Výdaj, úhrada a doklad v povolené oblasti | Žádná |
-| Správce přístupů | Podle účinných práv daného modulu | Podle účinných práv daného modulu | Rozsah musí být dohledatelný | Spravuje přidělený modul a ročník. Vidí původ zděděných práv. |
+| Správce přístupů (pro rok 2027 Vojta i Vlasta) | Podle účinných práv daného modulu | Podle účinných práv daného modulu | Rozsah musí být dohledatelný | Spravuje přidělený modul a ročník. Vidí původ zděděných práv. |
 
 Pozvánka eviduje příjemce a plánované členství. Po přijetí se sváže s ověřeným ID účtu. Opakované odeslání nesmí založit druhé členství. Při odebrání přístupu kontroluje databáze účinná práva při dalším požadavku, i s dosud platnou relací. Odebrání posledního správce se odmítne i při dvou souběžných žádostech. Zděděnou roli lze měnit jen v místě, které ji uděluje. Audit přístupů je omezený stejným rozsahem jako správa.
 
@@ -81,4 +81,4 @@ Na sdíleném webu čeká samostatné schválení cíle a rozsahu, kontrola kata
 - Potvrzeno 30. 11. 2026. Dnešní „Kč real“ nahradí dva samostatné sloupce **Kč** a **Bartr**. Kč ukáže přijaté peníze po vratkách. Bartr ukáže zvlášť hodnotu přijatého věcného plnění, pokud je oceněné.
 - Vlasta může spolupráci ručně uzavřít i znovu otevřít. Doplatek a nedodané plnění zůstanou v přehledu odpovědných lidí i po uzavření.
 - Platbu od partnera lze evidovat jednou a rozdělit ji mezi faktury hned nebo později. Peněžní příjem se započítá při zápisu platby. Pozdější přiřazení změní zůstatky dotčených dokladů.
-- Rozhodnuto 30. 11. 2026. Vojta i Vlasta vidí a upravují celý rozpočet 2027 a mohou samostatně zapsat vlastní výdaj a úhradu. Otevřená zůstává správa přístupů a přiřazení konkrétním účtům. [Aktuální principy a předání](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+- Rozhodnuto 30. 11. 2026. Vojta i Vlasta vidí a upravují celý rozpočet 2027 a mohou samostatně zapsat vlastní výdaj a úhradu. Vojta i Vlasta rovněž spravují pozvánky a oprávnění k interní aplikaci pro rok 2027. Přiřazení rolí skutečným účtům patří do samostatné aktivace. [Aktuální principy a předání](72-PRINCIPY-A-PREDANI-VYVOJE.md).
