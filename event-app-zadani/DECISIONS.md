@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-11-30 — výběr loňského týmu pro přístupy v novém ročníku
+
+Při založení dalšího ročníku aplikace nabídne loňský tým s původními rolemi. Správce vybere lidi, podle potřeby upraví jejich práva a potvrdí výběr najednou. Nový ročník zpřístupní jen vybraným účtům podle potvrzených oprávnění. [Pravidlo přechodu a přejímka](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
 ## 2026-11-30 — Vojta i Vlasta spravují pozvánky a práva pro rok 2027
 
 Oba mohou do interní aplikace přizvat člověka a nastavovat jeho přístup podle modulu a rozsahu v ročníku 2027. Ochrana posledního a zděděného správce platí pro oba. Zapsání člověka na směnu je samostatná akce. [Matice oprávnění](69-ARCHITEKTURA-A-AKCEPTACE.md) · [Přejímka správy uživatelů](72-PRINCIPY-A-PREDANI-VYVOJE.md).

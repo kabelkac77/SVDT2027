@@ -22,6 +22,8 @@ Desktop zachová stávající pracovní tabulky, barvy a Exo. Na první mobilní
 
 Při otevření dalšího ročníku se znovu použijí ověřené identity. V roce 2027 se nově zadávají stavy spolupráce, potvrzení lidí, směny, dohody a peníze. Historie 2026 i původ starších údajů zůstávají dohledatelné. Údaje o historických Kč 2025 mají vlastní jednotku a původ. Podobné jméno či e-mail může nabídnout kandidáta k ručnímu spojení.
 
+**Potvrzený přechod přístupů mezi ročníky.** Při založení ročníku aplikace nabídne tým předchozího ročníku s jeho tehdejšími rolemi a rozsahy. Správce vybere lidi, zkontroluje či upraví navržená práva a potvrdí celý výběr najednou. Práva v novém ročníku vzniknou až pro potvrzený výběr. Existující uživatel dál používá stejný účet. Tento krok se týká přístupů; o obsazení konkrétní směny pro nový ročník se rozhoduje samostatně.
+
 ## 3. Jak díly poběží společně
 
 - **Web a zápisy.** Zachovat statickou aplikaci Next.js na stávajícím hostingu a Supabase Auth/PostgreSQL. Seznam načítá potřebná data ročníku. Náročné nebo citlivé podrobnosti lze načíst až při otevření. Databáze u každého zápisu ověřuje účet, rozsah a stav ročníku. Zápis a audit autora proběhnou najednou. Souběžná změna stejného údaje zachová druhému editorovi koncept. U finančního pohybu opakování stejného požadavku po ztrátě odpovědi vrátí výsledek prvního zápisu. Obecné partnerské formuláře mají dnes jen část tohoto chování.
@@ -61,7 +63,7 @@ Návrh obrazovky **Nastavení → Uživatelé** zachová tři samostatné úkony
 
 | Společný průchod | Co se má rozhodnout | Co dostane následující vývojář |
 | --- | --- | --- |
-| Vojta a Vlasta plánují ročník | Kdo má který modul a rozsah, včetně vedení, koordinátora, konkrétního člena a správce. Správa pozvánek a práv pro rok 2027 je potvrzená pro oba. Samostatně se určuje způsob obnovy přístupů v novém ročníku. | Matice podle rolí, konkrétní příklady povoleného a odmítnutého požadavku. |
+| Vojta a Vlasta plánují ročník | V roce 2027 mohou oba spravovat pozvánky a práva. Pro nový ročník vyberou z loňského týmu lidi a po případných úpravách hromadně potvrdí jejich práva. | Přejímka na třech účtech: první si po potvrzení zachová roli, druhý dostane upravený rozsah a třetí, nevybraný, přístup z tohoto převodu nezíská. Opakování stejného potvrzení nevytvoří duplicitní členství a práva ve zdrojovém ročníku se zachovají. |
 | Vlasta projde jednoho partnera od oslovení po uzavření | Potvrzené jsou dva sloupce Kč a Bartr, ruční uzavření i s otevřenými závazky a možnost později rozdělit jednu platbu mezi faktury. Zbývá projít mapování starších stavů. | Přechody stavů a výše uvedené příklady plnění, platby, vratky a pozdějšího přiřazení. |
 | Vedoucí obsazuje pátek a sobotu | Potvrzeno: vedoucí ve své oblasti může přidat člověka na směnu a po domluvě potvrdit jeho účast. Ve výchozím nastavení mají přehled všech odměn jen Vojta a Vlasta. Vedoucí smí číst odměny své oblasti po výslovném přidělení. Člen vidí vlastní práci a na vyžádání jména kolegů na stejné směně. Konkrétní způsob hlášení chybějících míst zůstává k projití. | Přejímka se dvěma oblastmi: vedoucí registrace smí obsadit a potvrdit sobotu na registraci, zápis do VIP musí databáze bez dalšího přidělení odmítnout. |
 | Vedení uzavírá rozpočet a přebírá aplikaci | Rozpočtové členění včetně afterparty, více dokladů a úhrad, přeplatek, osobní výdaj, výjimky registrací a oprava po archivaci. Odpovědnost za provoz, přijatelná ztráta údajů a čas obnovy. | Rozhraní mezi moduly, příklady součtů, pořadí vydání, postup návratu a akceptační seznam. |
