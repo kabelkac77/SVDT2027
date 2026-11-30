@@ -75,8 +75,8 @@ Statický export pod cestou `/aplikace-test/` komunikoval přes místní HTTP se
 
 Na sdíleném webu čeká samostatné schválení cíle a rozsahu, kontrola katalogu, obnovitelná záloha a řízené vydání. Doručení obnovovacího e-mailu, OAuth a práce s provozními účty se tímto průchodem neověřovaly.
 
-## Otevřená rozhodnutí
+## Produktová rozhodnutí a otevřené body
 
-- Jak pojmenovat Kč real. Návrh „Přijato“ počítá skutečné peněžní úhrady po vratkách. Věcné ceny poskytnuté navíc evidovat u plnění. Barter započíst proti peněžní dohodě pouze při odpovídající dohodě.
+- Potvrzeno 30. 11. 2026. V dnešním sloupci „Kč real“ mají být přímo vedle sebe nebo pod sebou vidět skutečně přijaté peníze a barter, každé s vlastním popiskem. V příkladu se zobrazí peníze 12 000 Kč a barter 5 000 Kč. Navržené uspořádání pro úzkou buňku jsou dva řádky.
 - Přesné podmínky ručního uzavření a znovuotevření. Otevřené plnění a finanční zůstatek mají zůstat viditelné.
 - Rozhodnuto 30. 11. 2026. Vojta i Vlasta vidí a upravují celý rozpočet 2027 a mohou samostatně zapsat vlastní výdaj a úhradu. Otevřená zůstává správa přístupů a přiřazení konkrétním účtům. [Aktuální principy a předání](72-PRINCIPY-A-PREDANI-VYVOJE.md).

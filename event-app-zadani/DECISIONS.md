@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-11-30 — peníze i barter přímo v partnerské tabulce
+
+Vojta potvrdil, že v jednom sloupci mají být současně vidět dvě označené hodnoty, peníze a barter. Při platbě 12 000 Kč a samostatných věcných cenách za 5 000 Kč se obě hodnoty zobrazí v buňce přímo, bez otevření detailu. Pro úzkou buňku navrhujeme dva řádky. [Přejímací příklad](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
 ## 2026-11-30 — vedení rozpočtu 2027
 
 Produktově potvrzeno Vojtou. Vojta i Vlasta vidí a upravují celý rozpočet ročníku 2027. Každý může samostatně zadat výdaj a zaznamenat úhradu. Vlastův rozsah tedy zahrnuje také položky mimo jeho vlastní partnery a produkci. Správa finančních grantů a správa účtů mají samostatná oprávnění. Přiřazení účtů na skutečném cíli se řeší až při schválené aktivaci. Celý rozpočet vyžaduje širší ročníkový rozsah, než dnes poskytuje místní partnerský grant `all_partners`. [Pracovní architektura a předání](72-PRINCIPY-A-PREDANI-VYVOJE.md).

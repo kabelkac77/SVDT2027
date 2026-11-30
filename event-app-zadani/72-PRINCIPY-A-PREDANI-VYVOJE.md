@@ -35,7 +35,7 @@ Při otevření dalšího ročníku se znovu použijí ověřené identity. V ro
 
 | Fiktivní situace | Očekávaný výsledek |
 | --- | --- |
-| Partner potvrdí 30 000 Kč, zaplatí 12 000 Kč a věnuje věcné ceny za 5 000 Kč navíc. | Přijaté peníze jsou 12 000 Kč, zbývá 18 000 Kč. Ceny jsou samostatné plnění. Po vrácení 2 000 Kč z platby činí čistý peněžní příjem 10 000 Kč. Při stejné dohodě zbývá 20 000 Kč. |
+| Partner potvrdí 30 000 Kč, zaplatí 12 000 Kč a věnuje věcné ceny za 5 000 Kč navíc. | Potvrzené zobrazení přímo v jedné buňce dnešního sloupce „Kč real“ má dvě označené hodnoty **Peníze 12 000 Kč** a **Barter 5 000 Kč**. Peněžní doplatek je 18 000 Kč. Po vrácení 2 000 Kč z úhrady se zobrazí peníze 10 000 Kč a barter 5 000 Kč. Při stejné dohodě zbývá 20 000 Kč. |
 | Organizátor zaplatí soukromě materiál za 1 600 Kč. Akce mu vrátí 1 000 Kč. | Náklad akce je 1 600 Kč, z prostředků pořadatele odešlo 1 000 Kč a člověku zbývá proplatit 600 Kč. |
 | Na sobotní registraci jsou potřeba dva lidé. Jeden účast potvrdil, druhý odpověděl jen na pátek. | Sobotní přehled ukáže jedno obsazené místo ze dvou. U vedoucího je vidět jedno chybějící místo i bez ruční eskalace. |
 | Jedna objednávka zahrnuje dvě startovná po 800 Kč a tričko za 400 Kč. Platba přijde dvakrát jako oznámení a pak se doloží vrácení 400 Kč za tričko. | V peněžním přehledu je jeden příjem 2 000 Kč a jedna vratka 400 Kč. V rozpadu zůstane po 800 Kč na jezdce. |
