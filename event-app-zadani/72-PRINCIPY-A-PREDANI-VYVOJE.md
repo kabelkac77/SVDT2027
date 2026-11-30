@@ -24,6 +24,12 @@ Při otevření dalšího ročníku se znovu použijí ověřené identity. V ro
 
 **Potvrzený přechod přístupů mezi ročníky.** Při založení ročníku aplikace nabídne tým předchozího ročníku s jeho tehdejšími rolemi a rozsahy. Správce vybere lidi, zkontroluje či upraví navržená práva a potvrdí celý výběr najednou. Práva v novém ročníku vzniknou až pro potvrzený výběr. Existující uživatel dál používá stejný účet. Tento krok se týká přístupů; o obsazení konkrétní směny pro nový ročník se rozhoduje samostatně.
 
+### Stejná firma ve dvou ročnících
+
+Firma i její aktuální kontakt mají společnou identitu. Zahájení další spolupráce potřebuje jen nový ročníkový záznam s odkazem na tutéž organizaci. Současná funkce `save_partner` při zakládání vyžaduje rozsah `both`. U existující organizace aktualizuje její profil a zvyšuje jeho verzi. Pro přidání známé firmy do dalšího ročníku navrhujeme samostatnou operaci, která zapíše pouze ročníkovou část. Ověří přístup ke zdrojové firmě, právo zápisu do cílového ročníku a způsobilost odpovědné osoby v tomto ročníku.
+
+**Přejímka.** Vlasta otevře loňskou firmu. Kolega mezitím opraví její telefon. Po zařazení do nového ročníku se zobrazí opravený kontakt a jeho verze se přidáním nezmění. Pokud už někdo firmu zařadil a přidal poznámku, další pokus zachová jediný záznam i tuto poznámku. Otevřená faktura a nedodané loňské plnění zůstávají dohledatelné u původní spolupráce. [Současný zápis Partnerů](../event-app/supabase/migrations/202611291318_partner_write_scope.sql).
+
 ## 3. Jak díly poběží společně
 
 - **Web a zápisy.** Zachovat statickou aplikaci Next.js na stávajícím hostingu a Supabase Auth/PostgreSQL. Seznam načítá potřebná data ročníku. Náročné nebo citlivé podrobnosti lze načíst až při otevření. Databáze u každého zápisu ověřuje účet, rozsah a stav ročníku. Zápis a audit autora proběhnou najednou. Souběžná změna stejného údaje zachová druhému editorovi koncept. U finančního pohybu opakování stejného požadavku po ztrátě odpovědi vrátí výsledek prvního zápisu. Obecné partnerské formuláře mají dnes jen část tohoto chování.
