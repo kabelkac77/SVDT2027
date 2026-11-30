@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-11-30 — vedení rozpočtu 2027
+
+Produktově potvrzeno Vojtou. Vojta i Vlasta vidí a upravují celý rozpočet ročníku 2027. Každý může samostatně zadat výdaj a zaznamenat úhradu. Vlastův rozsah tedy zahrnuje také položky mimo jeho vlastní partnery a produkci. Správa finančních grantů a správa účtů mají samostatná oprávnění. Přiřazení účtů na skutečném cíli se řeší až při schválené aktivaci. Celý rozpočet vyžaduje širší ročníkový rozsah, než dnes poskytuje místní partnerský grant `all_partners`. [Pracovní architektura a předání](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
 ## 2026-11-30 — fakturace Partnerů
 
 Implementační rozhodnutí. K jedné položce partnerské spolupráce lze evidovat více vystavených faktur. Povinné číslo a stav doplňují volitelná data a částka. Každý doklad má vlastní verzi a neveřejný audit. Storno uchová doklad i historii. Úhrada má vlastní záznam. Význam „Kč real“ zůstává otevřený. [Evidence a přejímka](71-PARTNERSKE-FAKTURY.md).

@@ -79,4 +79,4 @@ Na sdíleném webu čeká samostatné schválení cíle a rozsahu, kontrola kata
 
 - Jak pojmenovat Kč real. Návrh „Přijato“ počítá skutečné peněžní úhrady po vratkách. Věcné ceny poskytnuté navíc evidovat u plnění. Barter započíst proti peněžní dohodě pouze při odpovídající dohodě.
 - Přesné podmínky ručního uzavření a znovuotevření. Otevřené plnění a finanční zůstatek mají zůstat viditelné.
-- Rozsah Vlastova přístupu k rozpočtu. Samostatná evidence vlastního výdaje a úhrady ve svěřeném rozsahu je potvrzená. Konkrétní granty, celý rozpočet a správa přístupů zůstávají k rozhodnutí.
+- Rozhodnuto 30. 11. 2026. Vojta i Vlasta vidí a upravují celý rozpočet 2027 a mohou samostatně zapsat vlastní výdaj a úhradu. Otevřená zůstává správa přístupů a přiřazení konkrétním účtům. [Aktuální principy a předání](72-PRINCIPY-A-PREDANI-VYVOJE.md).
