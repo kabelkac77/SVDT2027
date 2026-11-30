@@ -26,8 +26,9 @@ Každá buňka uvádí doporučený výchozí rozsah. Přidělení konkrétních
 | --- | --- | --- | --- | --- |
 | Přihlášený účet bez členství | Žádný | Žádný | Žádný | Žádná |
 | Čtenář nebo editor Partnerů | Číst nebo také měnit spolupráci a profil v dostupném ročníku | Jen se zvláštním členstvím | Jen s finančním oprávněním, včetně částek v partnerském seznamu | Žádná |
-| Člen Crew | Podle samostatného přidělení | Vlastní přidělená práce | Žádný přístup k odměnám ostatních | Žádná |
+| Člen Crew | Podle samostatného přidělení | Na úvod vlastní přidělená práce a kontakt na vedoucího. Na vyžádání jména kolegů na stejné směně. | Žádný přístup k odměnám ostatních | Žádná |
 | Koordinátor Crew | Podle samostatného přidělení | Obsazení a domluvy ve svěřeném ročníku | Odměny jen s příslušným finančním oprávněním | Žádná |
+| Vedoucí oblasti Crew (cílová role) | Podle samostatného přidělení | Může přidělit člověka na konkrétní směnu ve své oblasti a po domluvě potvrdit jeho účast. | Čtení odměn lidí ve svěřené oblasti pouze po výslovném přidělení. Výchozí přehled všech odměn mají jen Vojta a Vlasta. | Samostatné oprávnění |
 | Finanční editor | Podle samostatného přidělení | Podle samostatného přidělení | Výdaj, úhrada a doklad v povolené oblasti | Žádná |
 | Správce přístupů | Podle účinných práv daného modulu | Podle účinných práv daného modulu | Rozsah musí být dohledatelný | Spravuje přidělený modul a ročník. Vidí původ zděděných práv. |
 

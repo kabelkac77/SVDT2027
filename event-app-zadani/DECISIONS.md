@@ -1,5 +1,17 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-11-30 — kolegové na stejné směně
+
+Na úvodním mobilním přehledu člena Crew bude vlastní práce, čas, místo, pokyny a kontakt na vedoucího. Jména kolegů na stejné směně budou snadno dohledatelná v navazujícím pohledu. Navržený odkaz vede přímo z vlastní směny. [Mobilní přejímka](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
+## 2026-11-30 — kdo uvidí odměny Crew
+
+Ve výchozím nastavení vidí všechny odměny Crew pouze Vojta a Vlasta. Vedoucímu oblasti lze výslovně přidělit čtení odměn lidí v jeho oblasti. Samotné obsazování směn toto právo neuděluje. Toto rozhodnutí upravuje viditelnost částek. [Rozsahy a přejímka](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
+## 2026-11-30 — obsazení směn ve svěřené oblasti
+
+Vedoucí oblasti může přidat konkrétního člověka na směnu ve své oblasti a po domluvě potvrdit jeho účast. Potvrzení se vztahuje k dané práci a termínu. Pro zavedení této role potřebuje Crew kontrolu rozsahu oblasti na serveru. [Matice oprávnění](69-ARCHITEKTURA-A-AKCEPTACE.md).
+
 ## 2026-11-30 — dva sloupce, uzavření partnera a přiřazení úhrad
 
 Vojta upřesnil, že původní sloupec „Kč real“ nahradí dva samostatné sloupce **Kč** a **Bartr**. První ukazuje skutečně přijaté peníze po vratkách, druhý hodnotu přijatého věcného plnění. Vlasta může spolupráci ručně uzavřít i znovu otevřít. Doplatek a nedodané plnění zůstanou v přehledu odpovědných lidí. Jednu přijatou platbu lze zaevidovat hned a rozdělit mezi faktury při zápisu nebo později. [Přejímací příklady](72-PRINCIPY-A-PREDANI-VYVOJE.md).
