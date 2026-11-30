@@ -77,6 +77,7 @@ Na sdíleném webu čeká samostatné schválení cíle a rozsahu, kontrola kata
 
 ## Produktová rozhodnutí a otevřené body
 
-- Potvrzeno 30. 11. 2026. V dnešním sloupci „Kč real“ mají být přímo vedle sebe nebo pod sebou vidět skutečně přijaté peníze a barter, každé s vlastním popiskem. V příkladu se zobrazí peníze 12 000 Kč a barter 5 000 Kč. Navržené uspořádání pro úzkou buňku jsou dva řádky.
-- Přesné podmínky ručního uzavření a znovuotevření. Otevřené plnění a finanční zůstatek mají zůstat viditelné.
+- Potvrzeno 30. 11. 2026. Dnešní „Kč real“ nahradí dva samostatné sloupce **Kč** a **Bartr**. Kč ukáže přijaté peníze po vratkách. Bartr ukáže zvlášť hodnotu přijatého věcného plnění, pokud je oceněné.
+- Vlasta může spolupráci ručně uzavřít i znovu otevřít. Doplatek a nedodané plnění zůstanou v přehledu odpovědných lidí i po uzavření.
+- Platbu od partnera lze evidovat jednou a rozdělit ji mezi faktury hned nebo později. Peněžní příjem se započítá při zápisu platby. Pozdější přiřazení změní zůstatky dotčených dokladů.
 - Rozhodnuto 30. 11. 2026. Vojta i Vlasta vidí a upravují celý rozpočet 2027 a mohou samostatně zapsat vlastní výdaj a úhradu. Otevřená zůstává správa přístupů a přiřazení konkrétním účtům. [Aktuální principy a předání](72-PRINCIPY-A-PREDANI-VYVOJE.md).

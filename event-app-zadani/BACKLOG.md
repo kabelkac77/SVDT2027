@@ -1,5 +1,9 @@
 # MASTER BACKLOG
 
+## 2026-11-30 — potvrzené zadání další práce na Partnerech
+
+Rozdělit „Kč real“ na dva sloupce Kč a Bartr. Umožnit ruční uzavření a znovuotevření spolupráce při zachování otevřených závazků v přehledu. Přijatý převod evidovat jednou a umožnit jeho pozdější rozdělení mezi faktury. Tyto body jsou produktové zadání pro vývoj. [Příklady k přejímce](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
 ## 2026-11-30 — fakturace Partnerů
 
 Místně dokončené ruční zaevidování, oprava a storno dokladů u partnera. Navazují částečné úhrady, vratky, zůstatky a jejich vazba na konkrétní doklad při více fakturách. Zobrazení ve sloupci „Kč real“ závisí na potvrzení jeho významu. Soukromé soubory dokladů mají vlastní pozdější dodávku. [Evidence a přejímka](71-PARTNERSKE-FAKTURY.md).

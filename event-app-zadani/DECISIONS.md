@@ -1,6 +1,10 @@
 # DECISIONS — potvrzená rozhodnutí
 
-## 2026-11-30 — peníze i barter přímo v partnerské tabulce
+## 2026-11-30 — dva sloupce, uzavření partnera a přiřazení úhrad
+
+Vojta upřesnil, že původní sloupec „Kč real“ nahradí dva samostatné sloupce **Kč** a **Bartr**. První ukazuje skutečně přijaté peníze po vratkách, druhý hodnotu přijatého věcného plnění. Vlasta může spolupráci ručně uzavřít i znovu otevřít. Doplatek a nedodané plnění zůstanou v přehledu odpovědných lidí. Jednu přijatou platbu lze zaevidovat hned a rozdělit mezi faktury při zápisu nebo později. [Přejímací příklady](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
+## 2026-11-30 — původní návrh jedné buňky, nahrazený rozhodnutím o dvou sloupcích
 
 Vojta potvrdil, že v jednom sloupci mají být současně vidět dvě označené hodnoty, peníze a barter. Při platbě 12 000 Kč a samostatných věcných cenách za 5 000 Kč se obě hodnoty zobrazí v buňce přímo, bez otevření detailu. Pro úzkou buňku navrhujeme dva řádky. [Přejímací příklad](72-PRINCIPY-A-PREDANI-VYVOJE.md).
 
