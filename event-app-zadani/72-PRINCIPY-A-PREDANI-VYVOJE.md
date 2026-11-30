@@ -47,6 +47,18 @@ Při otevření dalšího ročníku se znovu použijí ověřené identity. V ro
 
 ## 4. Co projít v tomto chatu
 
+### Správa přístupu v aplikaci
+
+Návrh obrazovky **Nastavení → Uživatelé** zachová tři samostatné úkony. Zápis osoby na směnu může skončit pouhým uložením směny. Oprávněný správce může samostatně přizvat nového člověka nebo přiřadit existujícímu účtu ročník, modul a rozsah. Před uložením uvidí výsledek lidskou řečí, například „2027 · Crew · vedoucí registrace · bez odměn“. Stav pozvánky musí být odlišitelný od aktivního přístupu.
+
+| Průchod pro přejímku | Výsledek |
+| --- | --- |
+| Vedoucí zapíše člověka na sobotní směnu. Správce ho později přizve jako člena Crew. | Původní přidělení zůstane zachované. Po přijetí pozvánky a ověřeném propojení účtu s přidělením člověk vidí svou směnu. Členství v Partnerech i finanční přístup vyžadují vlastní oprávnění. |
+| Správce odešle pozvánku, zopakuje požadavek po ztrátě odpovědi a poté čekající pozvánku odvolá. Příjemce otevře původní odkaz. | Správce dohledá stav jedné pozvánky. Odvolaná pozvánka neaktivuje členství ani po přihlášení příjemce. Opakované přijetí platné pozvánky má jeden výsledek. |
+| Jednomu uživateli je odebrán pouze přístup k odměnám registrace v roce 2027, zatímco má otevřený přehled směn. | Při dalším požadavku databáze odmítne chráněné údaje a klient dříve načtené odměny skryje. Oprávnění k obsazování směn a nezávislé přístupy do jiných ročníků zůstanou zachované. |
+
+### Pořadí společných průchodů
+
 | Společný průchod | Co se má rozhodnout | Co dostane následující vývojář |
 | --- | --- | --- |
 | Vojta a Vlasta plánují ročník | Kdo má který modul a rozsah, včetně vedení, koordinátora, konkrétního člena a správce. Kdo smí přizvat a odebrat uživatele. | Matice podle rolí, konkrétní příklady povoleného a odmítnutého požadavku. |
