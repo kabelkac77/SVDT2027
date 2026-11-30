@@ -1174,3 +1174,24 @@ table:not(.crew-sheet) > tbody > tr > td,
 .partners-table .partner-column-heading { white-space: normal; overflow-wrap: anywhere; }
 .partners-table .partner-sort { flex-shrink: 0; }
 .partners-table textarea.cell-control { display: block; resize: none; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+
+.partner-invoice-dialog {
+  width: min(30rem, calc(100% - 2rem));
+  max-height: 85dvh;
+  padding: 1.25rem;
+  overflow: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--svdt-text);
+  background: var(--svdt-bg-elevated);
+  border: 1px solid var(--svdt-line);
+  border-radius: .65rem;
+}
+.partner-invoice-dialog::backdrop { background: rgb(0 0 0 / 65%); }
+.partner-invoice-dialog header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.partner-invoice-dialog h2 { font-size: 1.15rem; margin: 0; }
+.partner-invoice-dialog fieldset { display: grid; gap: .65rem; min-width: 0; padding: .8rem 0; border: 0; }
+.partner-invoice-dialog input, .partner-invoice-dialog select { width: 100%; min-width: 0; }
+.partner-invoice-dialog ul { margin: .75rem 0; padding: 0; list-style: none; }
+.partner-invoice-dialog li { padding: .6rem 0; border-bottom: 1px solid var(--svdt-line); }
+.partner-invoice-dialog li small { display: block; }

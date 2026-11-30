@@ -75,6 +75,7 @@ async function loginFixture(
   page: Page,
   role: "admin" | "viewer" = "admin",
   amounts: () => unknown[] = () => [],
+  invoices: () => unknown[] = () => [],
 ) {
   const id = "00000000-0000-4000-8000-000000000001";
   const data = freshDemo();
@@ -124,6 +125,9 @@ async function loginFixture(
   );
   await page.route("**/rest/v1/rpc/partner_amounts*", (r) =>
     r.fulfill({ json: amounts() }),
+  );
+  await page.route("**/rest/v1/rpc/partner_invoices*", (r) =>
+    r.fulfill({ json: invoices() }),
   );
   const encode = (v: unknown) =>
     Buffer.from(JSON.stringify(v)).toString("base64url");
@@ -310,5 +314,71 @@ test("uncertain financial write keeps its request and a missing finance backend 
   await expect(amount).toHaveCount(0);
   await expect(
     page.getByLabel(`Poznámka: ${name}`, { exact: true }),
+  ).toBeEditable();
+});
+
+test("invoice entry remains usable on mobile and a missing invoice API leaves contacts editable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let row = {
+    prospect_id: "p1",
+    can_write: true,
+    invoice_id: null as string | null,
+    reference: "",
+    status: "issued",
+    issued_on: null,
+    due_on: null,
+    amount_minor: null,
+    version: 0,
+  };
+  await loginFixture(
+    page,
+    "admin",
+    () => [],
+    () => [row],
+  );
+  const cell = page.getByRole("button", {
+    name: "Fakturace: " + name,
+    exact: true,
+  });
+  const dialog = page.getByRole("dialog");
+  await cell.click();
+  await expect(dialog).toBeVisible();
+  const bounds = await dialog.boundingBox();
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
+  await dialog.getByLabel("Číslo faktury").fill("TEST-01");
+  await page.route("**/rpc/save_partner_invoice", async (r) => {
+    const change = r.request().postDataJSON();
+    expect(change).toMatchObject({
+      p_reference: "TEST-01",
+      p_amount_minor: null,
+      p_version: 0,
+    });
+    row = {
+      ...row,
+      invoice_id: change.p_invoice,
+      reference: change.p_reference,
+      version: 1,
+    };
+    await r.fulfill({ json: 1 });
+  });
+  await dialog.getByRole("button", { name: "Uložit fakturu" }).click();
+  await expect(cell).toHaveText("Vystavená · TEST-01");
+  await cell.click();
+  await expect(dialog).toContainText("Částka neuvedena");
+  await page.keyboard.press("Escape");
+  await expect(cell).toBeFocused();
+  await page.route("**/rest/v1/rpc/partner_invoices*", (r) =>
+    r.fulfill({ status: 404, json: { code: "PGRST202" } }),
+  );
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Načíst faktury znovu" }),
+  ).toBeVisible();
+  await expect(cell).toHaveCount(0);
+  await expect(
+    page.getByLabel("Poznámka: " + name, { exact: true }),
   ).toBeEditable();
 });

@@ -50,6 +50,12 @@ import {
   type MultiSelection,
   type PartnerSort,
 } from "@/lib/partner-list";
+import { PartnerInvoiceCell } from "./partner-invoice-cell";
+import {
+  readPartnerInvoices,
+  writePartnerInvoice,
+  type InvoiceIndex,
+} from "@/lib/partner-invoices";
 import { PartnerAmountCells } from "./partner-amount-cells";
 import {
   demoPartnerAmounts,
@@ -175,8 +181,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   );
   const [amounts, setAmounts] = useState<AmountIndex | null>();
   const [amountRevision, setAmountRevision] = useState(0);
-  function reloadAmounts(notice?: string) {
-    if (notice) setNotice(notice);
+  function reloadAmounts() {
     setAmounts(undefined);
     setAmountRevision((n) => n + 1);
   }
@@ -200,6 +205,34 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       current = false;
     };
   }, [data, demo, editionId, view, amountRevision]);
+  const [invoices, setInvoices] = useState<InvoiceIndex | null>();
+  const [invoiceRevision, setInvoiceRevision] = useState(0);
+  function reloadInvoices(message?: string) {
+    if (message) setNotice(message);
+    setInvoices(undefined);
+    setInvoiceRevision((n) => n + 1);
+  }
+  useEffect(() => {
+    let current = true;
+    setInvoices(undefined);
+    if (!demo && data && editionId && view === "partners") {
+      readPartnerInvoices(supabase()!, editionId).then(
+        (next) => {
+          if (current) setInvoices(next);
+        },
+        () => {
+          if (current) setInvoices(null);
+        },
+      );
+    }
+    return () => {
+      current = false;
+    };
+  }, [data, demo, editionId, view, invoiceRevision]);
+  function reloadFinancialAccess() {
+    reloadAmounts();
+    reloadInvoices("Finanční přístup nebo stav ročníku se změnil.");
+  }
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<MultiSelection>(null);
   const [owner, setOwner] = useState<MultiSelection>(null);
@@ -257,7 +290,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     );
   });
   const sortedRecords = data
-    ? sortPartners(records, data, sort, amounts)
+    ? sortPartners(records, data, sort, amounts, invoices)
     : records;
   async function logout() {
     const { error } = await supabase()!.auth.signOut();
@@ -714,6 +747,18 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                       </button>
                     )}
                   </div>
+                  {invoices === null && (
+                    <p role="status" className="muted small">
+                      Fakturaci se nepodařilo načíst.{" "}
+                      <button
+                        type="button"
+                        className="quiet"
+                        onClick={() => reloadInvoices()}
+                      >
+                        Načíst faktury znovu
+                      </button>
+                    </p>
+                  )}
                   {amounts === null && (
                     <p role="status" className="muted small">
                       Partnerské částky se nepodařilo načíst.{" "}
@@ -883,7 +928,26 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                     <Badge value={p.status} />
                                   )}
                                 </td>
-                                <td className="empty-cell">—</td>
+                                <PartnerInvoiceCell
+                                  edition={editionId}
+                                  prospect={p.id}
+                                  name={o.name}
+                                  group={invoices?.[p.id]}
+                                  hint={
+                                    demo
+                                      ? "Faktury se v demu neevidují"
+                                      : invoices === undefined
+                                        ? "Načítám faktury"
+                                        : invoices === null
+                                          ? "Fakturace není dostupná"
+                                          : undefined
+                                  }
+                                  onSave={(change) =>
+                                    writePartnerInvoice(supabase()!, change)
+                                  }
+                                  onReload={reloadInvoices}
+                                  onAccessChange={reloadFinancialAccess}
+                                />
                                 <PartnerAmountCells
                                   row={amounts?.[p.id]}
                                   edition={editionId}
@@ -897,6 +961,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                   }
                                   disabled={!!inlineSaving || loading}
                                   onReload={reloadAmounts}
+                                  onAccessChange={reloadFinancialAccess}
                                   onDemoEdit={
                                     demo && amounts?.[p.id] && !edition.archived
                                       ? () => {

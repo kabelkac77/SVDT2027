@@ -574,3 +574,153 @@ test("partner budget amounts require a scoped grant, preserve unknowns and commi
     await db.close();
   }
 });
+
+test("invoice-first partner income supports multiple documents, scoped access and independent amount versions", async () => {
+  const db = await setup();
+  try {
+    for (const migration of [
+      "202611291950_partner_amounts.sql",
+      "202611300930_partner_invoices.sql",
+    ]) {
+      await db.exec(
+        await readFile(
+          new URL("../supabase/migrations/" + migration, import.meta.url),
+          "utf8",
+        ),
+      );
+    }
+    await as(db, user);
+    const prospect = await save(db, input());
+    const invoice = crypto.randomUUID(),
+      second = crypto.randomUUID(),
+      request = crypto.randomUUID();
+    const write = (
+      id: string,
+      ref: string,
+      version = 0,
+      status = "issued",
+      amount: number | null = null,
+      key = crypto.randomUUID(),
+    ) =>
+      db.query<{ version: number }>(
+        "select save_partner_invoice($1,$2,$3,$4,'2027-01-01',null,$5,$6,$7,$8) as version",
+        [e1, prospect, id, ref, amount, status, version, key],
+      );
+    const read = (edition = e1) =>
+      db.query<{
+        reference: string;
+        amount_minor: number | null;
+        status: string;
+        version: number;
+        can_write: boolean;
+      }>(
+        "select reference,amount_minor::int,status,version,can_write from partner_invoices($1) order by reference",
+        [edition],
+      );
+    assert.deepEqual((await read()).rows, []);
+    await assert.rejects(() => write(invoice, "F-01"), /ACCESS_DENIED/);
+    await db.exec("reset role");
+    await db.query(
+      "insert into svdt_finance.partner_grants values ($1,$2,'owned','write'),($1,$3,'all_partners','read')",
+      [e1, user, viewer],
+    );
+    await as(db, user);
+    const firstWrite = () =>
+      write(invoice, " F-01 ", 0, "issued", null, request);
+    await firstWrite();
+    await write(second, "F-02", 0, "issued", 0);
+    await assert.rejects(
+      () => write(crypto.randomUUID(), "f-01"),
+      /INVOICE_DUPLICATE/,
+    );
+    await assert.rejects(
+      () => write(invoice, "F-01", 0, "issued", 1, request),
+      /REQUEST_REUSED/,
+    );
+    await assert.rejects(
+      () => write(second, "F-02", 1, "issued", -1),
+      /INVALID_INVOICE/,
+    );
+    assert.deepEqual(
+      (
+        await db.query(
+          "select planned_minor,confirmed_minor,version from partner_amounts($1)",
+          [e1],
+        )
+      ).rows,
+      [{ planned_minor: null, confirmed_minor: null, version: 0 }],
+    );
+    await db.query(
+      "select save_partner_amount($1,$2,'planned_minor',10000,0,$3)",
+      [e1, prospect, crypto.randomUUID()],
+    );
+    await write(invoice, "F-01", 1, "void");
+    assert.equal((await firstWrite()).rows[0].version, 1);
+    await assert.rejects(() => write(invoice, "F-01", 1), /VERSION_CONFLICT/);
+    await as(db, viewer);
+    assert.deepEqual((await read()).rows, [
+      {
+        reference: "F-01",
+        amount_minor: null,
+        status: "void",
+        version: 2,
+        can_write: false,
+      },
+      {
+        reference: "F-02",
+        amount_minor: 0,
+        status: "issued",
+        version: 1,
+        can_write: false,
+      },
+    ]);
+    assert.deepEqual((await read(e2)).rows, []);
+    await assert.rejects(() => write(invoice, "F-01", 2), /ACCESS_DENIED/);
+    await assert.rejects(
+      () => db.query("select * from svdt_finance.invoice_changes"),
+      /permission denied/,
+    );
+    await db.exec("reset role");
+    await db.query("update editions set archived=true where id=$1", [e1]);
+    await as(db, user);
+    assert.equal((await read()).rows[0].can_write, false);
+    await assert.rejects(() => write(invoice, "F-01", 2), /EDITION_ARCHIVED/);
+    await db.exec("reset role");
+    await db.query("update partner_prospects set owner_id=$1 where id=$2", [
+      viewer,
+      prospect,
+    ]);
+    await as(db, user);
+    assert.deepEqual((await read()).rows, []);
+    await assert.rejects(firstWrite, /ACCESS_DENIED/);
+    await db.exec("reset role");
+    assert.deepEqual(
+      (
+        await db.query(
+          "select actor_id,old_data->>'status' as before,new_data->>'status' as after from svdt_finance.invoice_changes where invoice_id=$1 order by (new_data->>'version')::int",
+          [invoice],
+        )
+      ).rows,
+      [
+        { actor_id: user, before: null, after: "issued" },
+        { actor_id: user, before: "issued", after: "void" },
+      ],
+    );
+    assert.deepEqual(
+      (
+        await db.query(
+          "select planned_minor::int,confirmed_minor,version from svdt_finance.items",
+        )
+      ).rows,
+      [{ planned_minor: 10000, confirmed_minor: null, version: 1 }],
+    );
+    assert.equal(
+      (await db.query("select 1 from svdt_finance.invoice_changes")).rows
+        .length,
+      3,
+    );
+    assert.equal((await db.query("select 1 from audit_log")).rows.length, 1);
+  } finally {
+    await db.close();
+  }
+});

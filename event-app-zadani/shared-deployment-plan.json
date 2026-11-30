@@ -105,6 +105,14 @@
         "202609280001_partners.sql"
       ],
       "autoApply": false
+    },
+    {
+      "name": "202611300930_partner_invoices.sql",
+      "sha256": "610e03115df91560bfd3e754f22814b55462b963fff8451aa7a5a9fa77f023fa",
+      "dependsOn": [
+        "202611291950_partner_amounts.sql"
+      ],
+      "autoApply": false
     }
   ],
   "requiredBeforeDdl": [

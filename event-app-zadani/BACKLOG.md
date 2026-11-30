@@ -1,5 +1,9 @@
 # MASTER BACKLOG
 
+## 2026-11-30 — fakturace Partnerů
+
+Místně dokončené ruční zaevidování, oprava a storno dokladů u partnera. Navazují částečné úhrady, vratky, zůstatky a jejich vazba na konkrétní doklad při více fakturách. Zobrazení ve sloupci „Kč real“ závisí na potvrzení jeho významu. Soukromé soubory dokladů mají vlastní pozdější dodávku. [Evidence a přejímka](71-PARTNERSKE-FAKTURY.md).
+
 ## 2026-11-29 — finanční částky Partnerů
 
 Odhad a potvrzená částka jsou připravené pro místní práci s explicitním finančním přístupem. Navazují fakturační údaje a evidence úhrad, včetně rozhodnutí o významu „Kč real“. [Přejímka a hranice dodávky](70-PARTNERSKE-CASTKY.md).

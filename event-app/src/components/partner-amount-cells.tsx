@@ -28,6 +28,7 @@ export function PartnerAmountCells({
   readHint,
   onSave,
   onReload,
+  onAccessChange,
   onDemoEdit,
 }: {
   row?: PartnerAmounts;
@@ -36,7 +37,8 @@ export function PartnerAmountCells({
   disabled: boolean;
   readHint?: string;
   onSave: (change: AmountChange) => Promise<void>;
-  onReload: (notice?: string) => void;
+  onReload: () => void;
+  onAccessChange: () => void;
   onDemoEdit?: () => void;
 }) {
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -96,9 +98,7 @@ export function PartnerAmountCells({
       const failure = cause as { code?: string; message?: string };
       if (failure.code === "42501") {
         cancel();
-        onReload(
-          "Finanční přístup nebo stav ročníku se změnil. Částky se načítají znovu.",
-        );
+        onAccessChange();
       } else if (failure.message === "VERSION_CONFLICT") {
         setError("Částka se mezitím změnila. Načti uloženou hodnotu.");
       } else {

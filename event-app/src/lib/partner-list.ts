@@ -1,5 +1,6 @@
 import { historicalAmount, type Data, type Prospect } from "./model";
 import type { AmountIndex } from "./partner-amounts";
+import { invoiceSummary, type InvoiceIndex } from "./partner-invoices";
 export const partnerColumns = [
   ["name", "Partner"],
   ["next_contact", "Úkol"],
@@ -58,6 +59,7 @@ export function sortPartners(
   data: Data,
   sort: PartnerSort,
   amounts?: AmountIndex | null,
+  invoices?: InvoiceIndex | null,
 ): Prospect[] {
   function value(
     p: Prospect,
@@ -73,6 +75,8 @@ export function sortPartners(
         return p.next_contact_on;
       case "status":
         return p.status;
+      case "invoice":
+        return invoiceSummary(invoices?.[p.id]);
       case "estimate":
         return amounts?.[p.id]?.planned_minor ?? null;
       case "confirmed":
@@ -116,7 +120,7 @@ export function sortPartners(
           : null;
       }
       default:
-        return null; // These visible columns have no stored value yet. Never invent money or invoice state.
+        return null; // These visible columns have no stored value yet. Keep missing values last.
     }
   }
   return records.toSorted((a, b) => {

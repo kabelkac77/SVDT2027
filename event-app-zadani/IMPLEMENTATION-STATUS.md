@@ -1,5 +1,9 @@
 # Stav implementace
 
+## 2026-11-30 — fakturace Partnerů
+
+Místní verze eviduje faktury přímo v tabulce Partnerů. Dva přihlášené testovací účty ověřily vytvoření, storno, konflikt, bezpečné opakování po ztrátě odpovědi a čtení podle ročníku. Proběhla místní obnova včetně obou dokladů a jejich auditu. Aktivace na sdíleném cíli čeká. [Evidence a přejímka](71-PARTNERSKE-FAKTURY.md).
+
 ## 2026-11-29 — finanční částky Partnerů
 
 Lokálně lze zadat, změnit a vyprázdnit odhad i potvrzenou částku. Přihlášený průchod statickým exportem ověřil uložení, konflikt a bezpečné opakování po ztrátě odpovědi. Izolovaná obnova zachovala finanční hodnoty, granty a audit. Nasazení na sdílený cíl čeká. [Přejímka a hranice dodávky](70-PARTNERSKE-CASTKY.md).

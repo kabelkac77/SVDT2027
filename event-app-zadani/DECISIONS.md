@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-11-30 — fakturace Partnerů
+
+Implementační rozhodnutí. K jedné položce partnerské spolupráce lze evidovat více vystavených faktur. Povinné číslo a stav doplňují volitelná data a částka. Každý doklad má vlastní verzi a neveřejný audit. Storno uchová doklad i historii. Úhrada má vlastní záznam. Význam „Kč real“ zůstává otevřený. [Evidence a přejímka](71-PARTNERSKE-FAKTURY.md).
+
 ## 2026-11-29 — finanční částky Partnerů
 
 Implementační rozhodnutí. Odhad a potvrzená částka jsou hodnoty jedné příjmové položky svázané s oslovením v ročníku. Čtení i zápis vyžadují zvláštní finanční oprávnění pro odpovídající partnery. Konkrétní účty a rozsahy zůstávají otevřené. [Přejímka a hranice dodávky](70-PARTNERSKE-CASTKY.md).
