@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-12-01 — odpovědná osoba převzaté firmy
+
+Firmu převzatou do nového ročníku dál řeší stejný člověk jako loni, pokud má v novém ročníku právo upravovat Partnery. Jinak ji převezme Vlasta. [Pravidlo a příklad přejímky](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
 ## 2026-12-01 — automatický seznam kandidátů z předchozího ročníku
 
 Vojta vybral automatické zařazení všech firem z loňského partnerského seznamu. Při založení roku 2028 vznikne pro každou takovou firmu kandidatura s vazbou na stávající organizaci. Stav loňské spolupráce, její dohody, peníze a plnění zůstávají u roku 2027. [Pravidlo a příklad přejímky](72-PRINCIPY-A-PREDANI-VYVOJE.md).

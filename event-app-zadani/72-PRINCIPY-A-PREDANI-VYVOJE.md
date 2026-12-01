@@ -28,9 +28,11 @@ Při otevření dalšího ročníku se znovu použijí ověřené identity. V ro
 
 **Potvrzeno 1. 12. 2026.** Při založení nového ročníku se všechny firmy z partnerského seznamu předchozího ročníku automaticky objeví jako kandidáti. Vlasta může s připraveným seznamem rovnou pracovat. Každý nový kandidát používá stávající profil firmy a aktuální kontakt. Loňské dohody, doklady, platby a plnění zůstávají u původní spolupráce.
 
+**Kdo firmu osloví.** Odpovědnost zůstane člověku, který firmu řešil v předchozím ročníku, pokud má v novém ročníku potvrzené právo upravovat Partnery. V ostatních případech ji převezme Vlasta. Při přípravě ročníku se proto přiřazení vyhodnotí podle potvrzených přístupů v cílovém ročníku. Stejná kontrola platí pro Vlastův účet. Přiřazení firmy samo žádná práva neuděluje.
+
 Firma i její aktuální kontakt mají společnou identitu. Zahájení další spolupráce potřebuje jen nový ročníkový záznam s odkazem na tutéž organizaci. Současná funkce `save_partner` při zakládání vyžaduje rozsah `both`. U existující organizace aktualizuje její profil a zvyšuje jeho verzi. Pro přidání známé firmy do dalšího ročníku navrhujeme samostatnou operaci, která zapíše pouze ročníkovou část. Ověří přístup ke zdrojové firmě, právo zápisu do cílového ročníku a způsobilost odpovědné osoby v tomto ročníku.
 
-**Přejímka.** V roce 2027 je jedna firma potvrzená, druhá odmítnutá. Po založení roku 2028 se obě objeví jako kandidáti a každá má právě jeden nový ročníkový záznam. Pokud Vlasta mezitím změní stav nebo doplní poznámku, opakování přípravy jeho úpravu zachová. Aktualizovaný telefon se u firmy zobrazí v obou ročnících. Otevřená faktura a nedodané loňské plnění jsou dohledatelné u spolupráce z roku 2027. [Současný zápis Partnerů](../event-app/supabase/migrations/202611291318_partner_write_scope.sql).
+**Přejímka.** V roce 2027 je jedna firma potvrzená, druhá odmítnutá. Po založení roku 2028 se obě objeví jako kandidáti a každá má právě jeden nový ročníkový záznam. U první zůstane původní odpovědná osoba s právem úprav. Druhou převezme Vlasta, protože její původní odpovědná osoba má pro rok 2028 pouze čtení. Totéž platí, pokud dotyčný letos přístup nedostal. Pokud Vlasta mezitím firmu přidělí někomu jinému, změní stav nebo doplní poznámku, opakování přípravy jeho úpravu zachová. Aktualizovaný telefon se u firmy zobrazí v obou ročnících. Otevřená faktura a nedodané loňské plnění jsou dohledatelné u spolupráce z roku 2027. [Současný zápis Partnerů](../event-app/supabase/migrations/202611291318_partner_write_scope.sql).
 
 ## 3. Jak díly poběží společně
 
