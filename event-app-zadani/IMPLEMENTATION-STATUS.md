@@ -1,5 +1,15 @@
 # Stav implementace
 
+## 2026-12-01 · stavy a mobilní seznam Partnerů
+
+Implementováno a ověřeno na fiktivních datech. Partneři mají šest stavů, výchozí filtr skrývá odmítnuté a telefon zobrazuje kompaktní seznam s přístupem k rozšířené tabulce. Ročníkový zápis má kontrolu verze a bezpečné opakování. Uzavřená spolupráce uchová domluvená plnění, doklady a částky. [Průchod, migrace a návrat webu](75-PREDANI-SOL-6-2.md#ověření-první-karty).
+
+Po review Draft PR #83 je opravené obnovení zakládání firmy po ztrátě odpovědi. Playwright s izolovaným PGlite po změně poznámky ověřil jednu firmu, jeden záznam v ročníku a poslední verzi poznámky. Mobilní sady ověřily výběr ve všech třech filtrech při 390, 480, 500 a 600 px a na 390 × 844 oba souhrny Financí i první firmu před posunem. Místní výsledek opravy je TypeScript, 9 databázových testů a 26 scénářů Playwright. [Opravy po review](75-PREDANI-SOL-6-2.md#opravy-po-review-pr-83).
+
+Doplněno opakování po ztraceném odmítnutí duplicitního IČO. Po potvrzeném odmítnutí při opakování klient uloží opravené IČO ze stejného formuláře. Izolované testy ověřily jedinou novou firmu s opraveným IČO a původní poznámkou i zachování jediného původního partnera při ztracené odpovědi o úspěchu. Prošly TypeScript, 9 databázových testů a 27 partnerských scénářů Playwright.
+
+Sdílený web a provozní databáze čekají na samostatnou přejímku a schválené vydání.
+
 ## 2026-12-01 · výchozí stav pro vývoj v Sol 6.2
 
 Větev `codex/partneri-rocnik` obsahuje místní dodávky ročníkových změn, částek a faktur. Doklady o ověření patří k příslušným verzím níže. U předchozího [Draft PR82](https://github.com/kabelkac77/SVDT2027/pull/82) byla 1. 12. na `798a88d` ověřena dokončená kontrola `app` s výsledkem SUCCESS. Dřívější běhy na tomto základu zaznamenaly nativní pád V8. Příčina zůstává otevřená. Novou kontrolu eviduj vždy u odpovídajícího SHA.

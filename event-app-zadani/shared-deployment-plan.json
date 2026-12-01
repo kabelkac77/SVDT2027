@@ -113,6 +113,14 @@
         "202611291950_partner_amounts.sql"
       ],
       "autoApply": false
+    },
+    {
+      "name": "202612011520_partner_statuses.sql",
+      "sha256": "5d60bd243d7b3d310d56db50c9b62e9d147a7b9ff8c39d98c011e84fc34f9f4a",
+      "dependsOn": [
+        "202611291318_partner_write_scope.sql"
+      ],
+      "autoApply": false
     }
   ],
   "requiredBeforeDdl": [

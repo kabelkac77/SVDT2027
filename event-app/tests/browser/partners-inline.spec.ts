@@ -1,5 +1,7 @@
 import { test, expect, Page } from "@playwright/test";
 import { freshDemo } from "../../src/lib/demo";
+import { readFile } from "node:fs/promises";
+import { PGlite } from "@electric-sql/pglite";
 
 const name = "Ukázka · Horský servis";
 
@@ -73,17 +75,20 @@ test("inline fields persist, failed validation retains draft, and archive has no
 
 async function loginFixture(
   page: Page,
-  role: "admin" | "viewer" = "admin",
+  role: "admin" | "manager" | "viewer" = "admin",
   amounts: () => unknown[] = () => [],
   invoices: () => unknown[] = () => [],
+  data = freshDemo(),
 ) {
   const id = "00000000-0000-4000-8000-000000000001";
-  const data = freshDemo();
   data.members = data.members.map((m) => ({
     ...m,
     user_id: m.user_id === "demo-admin" ? id : m.user_id,
     role: m.user_id === "demo-admin" ? role : m.role,
   }));
+  for (const prospect of data.prospects) {
+    if (prospect.owner_id === "demo-admin") prospect.owner_id = id;
+  }
   data.partnerHistory = [
     {
       id: "history-fixture",
@@ -105,7 +110,7 @@ async function loginFixture(
     edition_partnerships: data.partnerships,
     partner_deliverables: data.deliverables,
     partner_historical_records: data.partnerHistory,
-    audit_log: [],
+    audit_log: data.audit,
   };
   const user = {
     id,
@@ -152,6 +157,7 @@ async function loginFixture(
   await expect(
     page.getByRole("heading", { name: "Partneři", exact: true }),
   ).toBeVisible();
+  return { data, id };
 }
 
 test("pending RPC locks all row editors; version conflict preserves draft until explicit reload", async ({
@@ -201,11 +207,9 @@ test("viewer sees history with unknown amount and cannot edit rows", async ({
 }) => {
   await loginFixture(page, "viewer");
   await expect(page.locator(".cell-control")).toHaveCount(0);
-  const row = page
-    .getByRole("row")
-    .filter({
-      has: page.getByRole("button", { name: name + " ↗", exact: true }),
-    });
+  const row = page.getByRole("row").filter({
+    has: page.getByRole("button", { name: name + " ↗", exact: true }),
+  });
   await expect(row.locator("td").nth(7)).toHaveText("—");
   await page.getByRole("button", { name: name + " ↗", exact: true }).click();
   await expect(page.getByText("Částka: neuvedena")).toBeVisible();
@@ -338,6 +342,7 @@ test("invoice entry remains usable on mobile and a missing invoice API leaves co
     () => [],
     () => [row],
   );
+  await page.getByRole("button", { name: "Rozšířená tabulka" }).click();
   const cell = page.getByRole("button", {
     name: "Fakturace: " + name,
     exact: true,
@@ -374,6 +379,7 @@ test("invoice entry remains usable on mobile and a missing invoice API leaves co
     r.fulfill({ status: 404, json: { code: "PGRST202" } }),
   );
   await page.reload();
+  await page.getByRole("button", { name: "Rozšířená tabulka" }).click();
   await expect(
     page.getByRole("button", { name: "Načíst faktury znovu" }),
   ).toBeVisible();
@@ -382,3 +388,359 @@ test("invoice entry remains usable on mobile and a missing invoice API leaves co
     page.getByLabel("Poznámka: " + name, { exact: true }),
   ).toBeEditable();
 });
+
+test("signed-in mobile editor saves and repeats the same request after a lost response", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { data, id } = await loginFixture(page, "manager");
+  for (const rpc of ["partner_invoices", "partner_amounts"]) {
+    await page.route("**/rest/v1/rpc/" + rpc + "*", (route) =>
+      route.fulfill({ status: 404, json: { code: "PGRST202" } }),
+    );
+  }
+  await page.reload();
+  await expect(
+    page.getByRole("complementary", { name: "Testovací prostředí" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Partnerské částky se nepodařilo načíst.", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Fakturaci se nepodařilo načíst.", { exact: false }),
+  ).toBeVisible();
+  const first = page.locator(".partner-compact-list .partner-link").first();
+  await expect(first).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const noHorizontalScroll = () =>
+    page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    );
+  expect(await noHorizontalScroll()).toBe(true);
+  await page.getByLabel("Hledat partnera").fill("Horsky");
+  const link = page.getByRole("button", { name, exact: true });
+  await link.click();
+  await page.getByRole("button", { name: "Upravit partnera" }).click();
+  await page.getByRole("link", { name: "Přejít na stav a další krok" }).click();
+  await page.getByLabel("Stav spolupráce *").selectOption({ label: "Řeší se" });
+  await page.getByLabel("Další krok", { exact: true }).fill("Vyžádat podklady");
+  expect(await noHorizontalScroll()).toBe(true);
+  const requests: {
+    request_id: string;
+    status: "řeší se";
+    next_step: string;
+  }[] = [];
+  await page.route("**/rest/v1/rpc/save_partner", async (route) => {
+    const { e, payload } = route.request().postDataJSON();
+    expect(e).toBe("2027");
+    requests.push(payload);
+    if (requests.length === 1) {
+      const row = data.prospects.find((p) => p.id === "p1")!;
+      const before = { ...row };
+      Object.assign(row, {
+        status: payload.status,
+        next_step: payload.next_step,
+        version: 2,
+      });
+      data.audit.push({
+        id: "status-audit",
+        edition_id: e,
+        actor_id: id,
+        entity: "partner",
+        entity_id: row.id,
+        action: "updated",
+        old_data: { prospect: before },
+        new_data: { prospect: row },
+        created_at: "2027-01-01T10:00:00Z",
+      });
+      return route.abort("connectionreset");
+    }
+    await route.fulfill({ json: "p1" });
+  });
+  const save = page.getByRole("button", {
+    name: "Uložit partnera",
+    exact: true,
+  });
+  await save.click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await save.click();
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  expect(requests).toHaveLength(2);
+  expect(requests[0].request_id).toMatch(/^[a-f0-9-]{36}$/);
+  expect(requests[1]).toEqual(requests[0]);
+  await page.reload();
+  await expect(page.getByLabel("Ročník", { exact: true })).toHaveValue("2027");
+  await expect(link.locator("..")).toContainText("Řeší se");
+  await expect(link.locator("..")).toContainText("Vyžádat podklady");
+  await link.click();
+  await page.getByRole("button", { name: "Historie změn (1)" }).click();
+  await page.locator("details.audit summary").click();
+  await expect(page.locator(".audit-values")).toContainText("Potvrzeno");
+  await expect(page.locator(".audit-values")).toContainText("Řeší se");
+  await page.getByLabel("Ročník", { exact: true }).selectOption("2026");
+  await expect(link.locator("..")).toContainText("Potvrzeno");
+  await link.click();
+  await expect(
+    page.getByRole("button", { name: "Upravit partnera" }),
+  ).toHaveCount(0);
+});
+
+test("committed company without IČO is recovered when its open draft changes after a lost response", async ({
+  page,
+}) => {
+  await verifyCreationAfterLostResponse(page, "committed");
+});
+
+test("rejected duplicate IČO can be corrected after a lost response", async ({
+  page,
+}) => {
+  await verifyCreationAfterLostResponse(page, "rejected");
+});
+
+async function verifyCreationAfterLostResponse(
+  page: Page,
+  outcome: "committed" | "rejected",
+) {
+  const rejected = outcome === "rejected";
+  const name = "Fiktivní společnost";
+  const usedRegistration = "00000001";
+  const correctedRegistration = "00000002";
+  const editionId = "20000000-0000-4000-8000-000000000001";
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      create schema auth;
+      create table auth.users(id uuid primary key);
+      create role anon nologin;
+      create role authenticated nologin;
+      grant usage on schema public, auth to authenticated;
+      create function auth.uid() returns uuid language sql stable as $$
+    select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+      $$;
+    `);
+    for (const migration of [
+      "202609280001_partners.sql",
+      "202609290001_partner_history.sql",
+      "202611291318_partner_write_scope.sql",
+      "202612011520_partner_statuses.sql",
+    ]) {
+      await db.exec(
+        await readFile(
+          new URL(`../../supabase/migrations/${migration}`, import.meta.url),
+          "utf8",
+        ),
+      );
+    }
+    const fixture = freshDemo();
+    fixture.editions = [
+      { id: editionId, name: "Test 2027", year: 2027, archived: false },
+    ];
+    fixture.members = [
+      {
+        edition_id: editionId,
+        user_id: "demo-admin",
+        display_name: "Testovací editor",
+        role: "manager",
+      },
+    ];
+    fixture.prospects = [];
+    fixture.organizations = [];
+    fixture.people = [];
+    const { id } = await loginFixture(
+      page,
+      "manager",
+      undefined,
+      undefined,
+      fixture,
+    );
+    await db.query("insert into auth.users values ($1)", [id]);
+    await db.exec(
+      "insert into events values ('10000000-0000-0000-0000-000000000001', 'Test')",
+    );
+    await db.query(
+      `
+  insert into editions (id, event_id, year, name)
+  values ($1, '10000000-0000-0000-0000-000000000001', 2027, 'Test 2027')
+    `,
+      [editionId],
+    );
+    await db.query(
+      "insert into edition_members values ($1, $2, 'Testovací editor', 'manager')",
+      [editionId, id],
+    );
+    await db.query("select set_config('request.jwt.claim.sub', $1, false)", [
+      id,
+    ]);
+    await db.exec("set role authenticated");
+    const saveToDatabase = (edition: string, payload: object) =>
+      db.query<{ id: string }>("select save_partner($1, $2::jsonb) as id", [
+        edition,
+        JSON.stringify(payload),
+      ]);
+    if (rejected) {
+      await saveToDatabase(editionId, {
+        name: "Fiktivní držitel IČO",
+        country_code: "CZ",
+        registration_id: usedRegistration,
+        owner_id: id,
+        status: "neosloven",
+      });
+    }
+
+    for (const table of ["organizations", "partner_prospects", "audit_log"]) {
+      await page.route(`**/rest/v1/${table}?*`, async (route) => {
+        const params = new URL(route.request().url()).searchParams;
+        const idFilter = params.get("id")?.slice(3);
+        if (table === "partner_prospects" && idFilter) {
+          const { rows } = await db.query(
+            "select organization_id from partner_prospects where id=$1 and edition_id=$2",
+            [idFilter, params.get("edition_id")?.slice(3)],
+          );
+          return route.fulfill({ json: rows[0] });
+        }
+        const { rows } = await db.query(`select * from ${table} order by id`);
+        await route.fulfill({ json: rows });
+      });
+    }
+    const requests: Record<string, unknown>[] = [];
+    await page.route("**/rest/v1/rpc/save_partner", async (route) => {
+      const { e, payload } = route.request().postDataJSON();
+      requests.push(payload);
+      try {
+        const { rows } = await saveToDatabase(e, payload);
+        // Drop the reply only after the actual database transaction finishes.
+        if (requests.length === 1) return route.abort("connectionreset");
+        await route.fulfill({ json: rows[0].id });
+      } catch (error) {
+        const { code, message } = error as {
+          code?: string;
+          message: string;
+        };
+        if (code !== "23505") throw error;
+        expect(message).toContain(
+          "organizations_country_code_registration_id_key",
+        );
+        if (requests.length === 1) return route.abort("connectionreset");
+        await route.fulfill({ status: 409, json: { code, message } });
+      }
+    });
+    const readOrganization = () =>
+      db
+        .query<{ id: string; registration_id: string | null }>(
+          "select id, registration_id from organizations where name=$1",
+          [name],
+        )
+        .then(({ rows }) => rows);
+    const readPartner = () =>
+      db
+        .query<{
+          id: string;
+          organization_id: string;
+          internal_note: string;
+        }>(
+          `select p.id, p.organization_id, p.internal_note
+         from partner_prospects p join organizations o on o.id=p.organization_id
+         where p.edition_id=$1 and o.name=$2`,
+          [editionId, name],
+        )
+        .then(({ rows }) => rows);
+
+    const add = page.getByRole("button", {
+      name: "+ Přidat partnera",
+      exact: true,
+    });
+    const save = page.getByRole("button", {
+      name: "Uložit partnera",
+      exact: true,
+    });
+    const note = page.getByLabel("Interní poznámka", { exact: true });
+    async function fillNewPartner() {
+      await add.click();
+      await page.getByLabel("Název organizace").fill(name);
+      await page.getByLabel("Owner *").selectOption(id);
+      await page.getByLabel("Stav spolupráce *").selectOption("neosloven");
+    }
+    await fillNewPartner();
+    const registration = page.getByLabel("IČO / registrační číslo", {
+      exact: true,
+    });
+    if (rejected) await registration.fill(usedRegistration);
+    await note.fill("Původní poznámka");
+    await save.click();
+    await expect(page.locator("form [role=alert]")).toBeVisible();
+    if (rejected) {
+      expect(await readOrganization()).toEqual([]);
+      expect(await readPartner()).toEqual([]);
+      await expect(note).toHaveValue("Původní poznámka");
+      await registration.fill(correctedRegistration);
+      await save.click();
+      await expect(
+        page.getByRole("heading", { name, exact: true }),
+      ).toBeVisible();
+      const companies = await readOrganization();
+      expect(companies).toHaveLength(1);
+      expect(companies[0].registration_id).toBe(correctedRegistration);
+      expect(await readPartner()).toEqual([
+        {
+          id: expect.any(String),
+          organization_id: companies[0].id,
+          internal_note: "Původní poznámka",
+        },
+      ]);
+      const { rows } = await db.query(
+        "select registration_id from organizations order by registration_id",
+      );
+      expect(rows).toEqual([
+        { registration_id: usedRegistration },
+        { registration_id: correctedRegistration },
+      ]);
+      expect(requests).toHaveLength(3);
+      expect(requests[1]).toEqual(requests[0]);
+      expect(requests[2]).toMatchObject({
+        registration_id: correctedRegistration,
+        internal_note: "Původní poznámka",
+      });
+      expect(requests[2].id).toBeUndefined();
+      expect(requests[2].request_id).not.toBe(requests[0].request_id);
+      return;
+    }
+    const [company] = await readOrganization();
+    const [original] = await readPartner();
+    expect(company.registration_id).toBeNull();
+    expect(original.internal_note).toBe("Původní poznámka");
+
+    await note.fill("Opravená poznámka v otevřeném formuláři");
+    await save.click();
+    await expect(
+      page.getByRole("heading", { name, exact: true }),
+    ).toBeVisible();
+    expect(await readOrganization()).toEqual([company]);
+    expect(await readPartner()).toEqual([
+      {
+        id: original.id,
+        organization_id: company.id,
+        internal_note: "Opravená poznámka v otevřeném formuláři",
+      },
+    ]);
+    expect(requests[1]).toEqual(requests[0]);
+    expect(requests[2]).toMatchObject({
+      id: original.id,
+      organization_id: company.id,
+      scope: "edition",
+      version: 1,
+    });
+    expect(requests[2].request_id).not.toBe(requests[0].request_id);
+
+    // An independently opened form may deliberately create a namesake.
+    await page.getByRole("button", { name: "← Všichni partneři" }).click();
+    await fillNewPartner();
+    await save.click();
+    await expect(
+      page.getByRole("heading", { name, exact: true }),
+    ).toBeVisible();
+    expect(await readOrganization()).toHaveLength(2);
+    expect(await readPartner()).toHaveLength(2);
+  } finally {
+    await db.close();
+  }
+}

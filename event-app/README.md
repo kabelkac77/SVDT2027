@@ -29,7 +29,7 @@ npm run dev
 
 ## Připojení skutečné evidence
 
-1. V izolovaném testovacím prostředí aplikovat partnerské migrace v pořadí: `supabase/migrations/202609280001_partners.sql`, potom `202609290001_partner_history.sql` (stav `neosloven` a pouze čitelná historie organizace). Před změnou existujícího prostředí ověřit jeho migrační historii; již použitou migraci neopakovat. Produkční aplikace migrací vyžaduje výslovný pokyn uživatele. Migrace je pro prázdné tabulky tohoto modulu, není opakovatelný reset. Produkční projekt ani hosting nebyly tímto commitem vytvořeny.
+1. Pro partnerský průchod použij samostatnou databázi, fiktivní účty a tyto migrace v pořadí: `202609280001_partners.sql`, `202609290001_partner_history.sql`, `202611291318_partner_write_scope.sql`, `202611291950_partner_amounts.sql`, `202611300930_partner_invoices.sql`, `202612011520_partner_statuses.sql`. U existujícího cíle ověř migrační historii a vyber pouze zbývající schválené kroky podle [kontrolního plánu](../event-app-zadani/shared-deployment-plan.json).
 2. Zkopírovat `.env.example` do `.env.local`, vyplnit project URL a veřejný publishable key. Nikdy nepoužívat service_role/secret key v `NEXT_PUBLIC_*` ani v Git.
 3. Připravit přihlašování dle `../event-app-zadani/PRIHLASOVANI.md`: Google, Apple, Facebook přes Supabase OAuth; e-mail/heslo zůstává záloha pro připravené účty. Tlačítka se zobrazí po aktivaci v Supabase. Pro první sociální přihlášení nových uživatelů musí Auth dovolovat vytvoření účtu; tento účet nezískává členství. Crew samoobsluha ani zvání z UI zatím nejsou implementované.
 4. Přidat Event, Edition a členství v SQL editoru jako správce. Příklad níže používá placeholder pro UUID **existujícího Auth uživatele**; nejprve jej nahraď.
@@ -70,7 +70,18 @@ npm run build
 npm run test:e2e
 ```
 
-DB testy aplikují obě migrace a používají PostgreSQL engine PGlite: RLS, RPC transakce, izolace ročníků, potvrzení, konflikty verzí, rollback, audit, archiv a plnění. Playwright kontroluje i úpravy řádků, chybu/verzi, historii a mobilní viewport. Spouští vlastní lokální server na portu 3000 s fiktivní Supabase URL/klíčem a mock Auth/Data API; port musí být volný. Nepřebírá běžící server a nepotřebuje produkční `.env.local`; výchozí je nainstalovaný Google Chrome. Pro samostatný Chromium použij `npx playwright install chromium` a `PLAYWRIGHT_CHANNEL=chromium npm run test:e2e`.
+DB testy ověřují migrace pomocí PGlite včetně ročníkových práv, konfliktů, opakování požadavku, plnění a auditu. [Přejímka stavů a mobilního seznamu](../event-app-zadani/75-PREDANI-SOL-6-2.md) popisuje i přihlášený průchod přes místní Auth, PostgREST a PostgreSQL.
+
+Partnerskou sadu a statický export lze spustit v čisté pracovní kopii bez provozní konfigurace:
+
+```sh
+npx playwright test -c playwright.partner-list.config.ts
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 \
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_test_fixture \
+npm run build:test-web
+```
+
+Playwright používá vlastní server na portu 4328 a fiktivní odpovědi Auth a Data API. Výchozí prohlížeč je nainstalovaný Chrome. Pro Chromium nejprve spusť `npx playwright install chromium` a při testu nastav `PLAYWRIGHT_CHANNEL=chromium`. Statický build použije zadané klientské nastavení, přihlášení funguje při připojení připravené izolované služby.
 
 ## Technické poznámky
 

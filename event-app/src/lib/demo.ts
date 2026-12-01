@@ -267,6 +267,7 @@ export function writeDemoPartner(
       status: input.status as Status,
       internal_note: input.internal_note,
       next_contact_on: input.next_contact_on || null,
+      next_step: input.next_step?.trim() ?? old?.next_step ?? "",
       version: (old?.version || 0) + 1,
     };
     d.prospects = d.prospects.filter((x) => x.id !== prospectId).concat(p);
@@ -302,18 +303,20 @@ export function writeDemoDeliverable(e: string, input: DeliverableInput) {
   const s = d.partnerships.find(
     (x) => x.id === input.partnership_id && x.edition_id === e,
   );
-  if (
-    !s ||
-    d.prospects.find((p) => p.id === s.prospect_id)?.status !== "potvrzen"
-  )
+  const status = d.prospects.find((p) => p.id === s?.prospect_id)?.status;
+  if (!s || (status !== "potvrzen" && status !== "uzavřeno"))
     throw Error("PARTNERSHIP_NOT_CONFIRMED");
+  if (status === "uzavřeno" && !input.id) throw Error("PARTNERSHIP_CLOSED");
   const old = d.deliverables.find(
     (x) => x.id === input.id && x.partnership_id === s.id && x.edition_id === e,
   );
   if (input.id && !old) throw Error("ACCESS_DENIED");
   if (old && old.version !== input.version) throw Error("VERSION_CONFLICT");
+  if (status === "uzavřeno" && old?.title.trim() !== input.title.trim())
+    throw Error("PARTNERSHIP_CLOSED");
   const row = {
     ...input,
+    title: status === "uzavřeno" ? old!.title : input.title.trim(),
     id: old?.id || crypto.randomUUID(),
     edition_id: e,
     due_on: input.due_on || null,
