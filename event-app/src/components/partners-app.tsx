@@ -11,6 +11,8 @@ import {
   PartnerInput,
   type PartnerWriteScope,
   partnerWriteScope,
+  partnerPayload,
+  partnerAuditSnapshot,
   Prospect,
   dateLabel,
   emptyPartner,
@@ -18,6 +20,7 @@ import {
   normalized,
   partnerInput,
   statuses,
+  statusLabel,
   todayPrague,
   isHttpUrl,
   historicalAmount,
@@ -47,6 +50,7 @@ import {
   matchesSelection,
   toggleSelection,
   contactTerm,
+  defaultPartnerStatuses,
   type MultiSelection,
   type PartnerSort,
 } from "@/lib/partner-list";
@@ -70,7 +74,7 @@ function Badge({ value }: { value: string }) {
     <span
       className={`badge ${value === "potvrzen" || value === "splněno" ? "positive" : value === "zamítnut" ? "negative" : ""}`}
     >
-      {value}
+      {statusLabel(value)}
     </span>
   );
 }
@@ -81,6 +85,7 @@ function Field({
   defaultValue = "",
   required = false,
   maxLength,
+  readOnly,
 }: {
   label: string;
   name: string;
@@ -88,6 +93,7 @@ function Field({
   defaultValue?: string;
   required?: boolean;
   maxLength?: number;
+  readOnly?: boolean;
 }) {
   return (
     <label>
@@ -99,6 +105,7 @@ function Field({
         defaultValue={defaultValue}
         required={required}
         maxLength={maxLength}
+        readOnly={readOnly}
       />
     </label>
   );
@@ -234,7 +241,12 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     reloadInvoices("Finanční přístup nebo stav ročníku se změnil.");
   }
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<MultiSelection>(null);
+  const [status, setStatus] = useState<MultiSelection>(defaultPartnerStatuses);
+  const [showFullTable, setShowFullTable] = useState(false);
+  const defaultStatusSelected =
+    status?.length === defaultPartnerStatuses.length &&
+    status.every((s) => s !== "zamítnut");
+  const pendingWrite = useRef<{ fingerprint: string; id: string } | null>(null);
   const [owner, setOwner] = useState<MultiSelection>(null);
   const [due, setDue] = useState<MultiSelection>(null);
   const [sort, setSort] = useState<PartnerSort>({
@@ -255,10 +267,11 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       const d = demo ? readDemo() : await loadData();
       if (ticket !== generation.current) return;
       setData(d);
+      const byYear = d.editions.toSorted((a, b) => b.year - a.year);
       setEditionId((id) =>
         d.editions.some((e) => e.id === id)
           ? id
-          : d.editions.toSorted((a, b) => b.year - a.year)[0]?.id || "",
+          : byYear.find((e) => !e.archived)?.id || byYear[0]?.id || "",
       );
     } catch (e) {
       if (ticket === generation.current) setError(message(e));
@@ -297,9 +310,17 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     if (error) setError(message(error));
   }
   async function persistPartner(input: PartnerInput, scope: PartnerWriteScope) {
-    return demo
-      ? writeDemoPartner(editionId, input, scope)
-      : savePartner(editionId, input, scope);
+    if (demo) return writeDemoPartner(editionId, input, scope);
+    const fingerprint = JSON.stringify([
+      editionId,
+      partnerPayload(input, scope),
+    ]);
+    if (pendingWrite.current?.fingerprint !== fingerprint)
+      pendingWrite.current = { fingerprint, id: crypto.randomUUID() };
+    const request = pendingWrite.current;
+    const id = await savePartner(editionId, input, scope, request.id);
+    if (pendingWrite.current === request) pendingWrite.current = null;
+    return id;
   }
   async function savedPartner(
     input: PartnerInput,
@@ -355,20 +376,28 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       setInlineSaving(null);
     }
   }
+  function openPartner(id: string) {
+    setSelected(id);
+    setNotice("");
+  }
+  function resetFilters() {
+    setSearch("");
+    setStatus(defaultPartnerStatuses);
+    setOwner(null);
+    setDue(null);
+  }
   function changeEdition(id: string) {
     setInlineEdits({});
     setEditionId(id);
     setSelected(null);
     setDraft(null);
     setNotice("");
-    setSearch("");
-    setStatus(null);
-    setOwner(null);
-    setDue(null);
+    resetFilters();
+    setShowFullTable(false);
     setView("partners");
   }
   return (
-    <div className="app-shell">
+    <div className="app-shell partners-shell">
       <a className="skip" href="#content">
         Přejít na obsah
       </a>
@@ -600,7 +629,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
               </>
             ) : (
               <>
-                <div className="section-heading">
+                <div className="section-heading partners-list-heading">
                   <div>
                     <p className="eyebrow">
                       Vztahy a spolupráce / {edition.year}
@@ -626,14 +655,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   {[
                     { label: "Celkem partnerů", value: "all" },
                     ...statuses.map((s) => ({
-                      label:
-                        s === "neosloven"
-                          ? "Neoslovení"
-                          : s === "osloven"
-                            ? "Oslovení"
-                            : s === "potvrzen"
-                              ? "Potvrzení"
-                              : "Zamítnutí",
+                      label: statusLabel(s),
                       value: s,
                     })),
                   ].map((s) => (
@@ -642,7 +664,8 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                         (
                           s.value === "all"
                             ? status === null
-                            : status?.includes(s.value)
+                            : !defaultStatusSelected &&
+                              status?.includes(s.value)
                         )
                           ? "stat selected"
                           : "stat"
@@ -650,14 +673,15 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                       aria-pressed={
                         s.value === "all"
                           ? status === null
-                          : Boolean(status?.includes(s.value))
+                          : !defaultStatusSelected &&
+                            Boolean(status?.includes(s.value))
                       }
                       key={s.value}
                       onClick={() =>
                         setStatus(
                           s.value === "all"
                             ? null
-                            : status === null
+                            : status === null || defaultStatusSelected
                               ? [s.value]
                               : toggleSelection(status, s.value, [...statuses]),
                         )
@@ -672,17 +696,6 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                               .length.toString()
                               .padStart(2, "0")}
                       </strong>
-                      <small>
-                        {s.value === "neosloven"
-                          ? "Připraveno k oslovení"
-                          : s.value === "potvrzen"
-                            ? "Aktivní spolupráce"
-                            : s.value === "osloven"
-                              ? "Čekáme na domluvu"
-                              : s.value === "zamítnut"
-                                ? "Historie zůstává"
-                                : "V tomto ročníku"}
-                      </small>
                     </button>
                   ))}
                 </div>
@@ -703,7 +716,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                       disabled={!!inlineSaving || loading}
                       options={statuses.map((value) => ({
                         value,
-                        label: value,
+                        label: statusLabel(value),
                       }))}
                     />
                     <PartnerMultiFilter
@@ -731,48 +744,61 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                       ]}
                     />
                     {(search ||
-                      status !== null ||
+                      !defaultStatusSelected ||
                       owner !== null ||
                       due !== null) && (
-                      <button
-                        className="partner-clear"
-                        onClick={() => {
-                          setSearch("");
-                          setStatus(null);
-                          setOwner(null);
-                          setDue(null);
-                        }}
-                      >
+                      <button className="partner-clear" onClick={resetFilters}>
                         Zrušit filtry
                       </button>
                     )}
                   </div>
-                  {invoices === null && (
-                    <p role="status" className="muted small">
-                      Fakturaci se nepodařilo načíst.{" "}
-                      <button
-                        type="button"
-                        className="quiet"
-                        onClick={() => reloadInvoices()}
-                      >
-                        Načíst faktury znovu
-                      </button>
-                    </p>
-                  )}
-                  {amounts === null && (
-                    <p role="status" className="muted small">
-                      Partnerské částky se nepodařilo načíst.{" "}
-                      <button
-                        type="button"
-                        className="quiet"
-                        onClick={() => reloadAmounts()}
-                      >
-                        Zkusit znovu
-                      </button>
-                    </p>
+                  <button
+                    className="partner-table-toggle quiet"
+                    type="button"
+                    aria-expanded={showFullTable}
+                    onClick={() => setShowFullTable((shown) => !shown)}
+                  >
+                    {showFullTable ? "Kompaktní seznam" : "Rozšířená tabulka"}
+                  </button>
+                  {records.length > 0 && !showFullTable && (
+                    <ul className="partner-compact-list">
+                      {sortedRecords.map((record) => {
+                        const organization = data.organizations.find(
+                          (o) => o.id === record.organization_id,
+                        )!;
+                        return (
+                          <li key={record.id}>
+                            <button
+                              className="partner-link"
+                              onClick={() => openPartner(record.id)}
+                            >
+                              {organization.name}
+                              <span aria-hidden="true">↗</span>
+                            </button>
+                            <div className="partner-compact-meta">
+                              <Badge value={record.status} />
+                              {record.next_contact_on && (
+                                <span className="small">
+                                  {dateLabel(record.next_contact_on)}
+                                </span>
+                              )}
+                            </div>
+                            {record.next_step && (
+                              <p className="small">{record.next_step}</p>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
                   )}
                   {records.length ? (
-                    <div className="table-scroll">
+                    <div
+                      className={
+                        showFullTable
+                          ? "table-scroll"
+                          : "table-scroll partner-wide-table"
+                      }
+                    >
                       <table className="partners-table">
                         <thead>
                           <tr>
@@ -852,10 +878,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                 <td>
                                   <button
                                     className="partner-link"
-                                    onClick={() => {
-                                      setSelected(p.id);
-                                      setNotice("");
-                                    }}
+                                    onClick={() => openPartner(p.id)}
                                   >
                                     {o.name}
                                     <span>↗</span>
@@ -875,9 +898,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                 </td>
                                 <td
                                   className={
-                                    p.status !== "zamítnut" &&
-                                    p.next_contact_on &&
-                                    p.next_contact_on < todayPrague()
+                                    contactTerm(p, todayPrague()) === "overdue"
                                       ? "overdue"
                                       : ""
                                   }
@@ -902,7 +923,9 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                   ) : (
                                     dateLabel(p.next_contact_on)
                                   )}
-                                  <small>další kontakt</small>
+                                  <small>
+                                    {p.next_step || "další kontakt"}
+                                  </small>
                                 </td>
                                 <td>
                                   {canEdit ? (
@@ -920,7 +943,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                     >
                                       {statuses.map((value) => (
                                         <option key={value} value={value}>
-                                          {value}
+                                          {statusLabel(value)}
                                         </option>
                                       ))}
                                     </select>
@@ -1173,10 +1196,8 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                       {prospects.length ? (
                         <button
                           onClick={() => {
-                            setSearch("");
+                            resetFilters();
                             setStatus(null);
-                            setOwner(null);
-                            setDue(null);
                           }}
                         >
                           Zobrazit všechny partnery
@@ -1192,6 +1213,36 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                         )
                       )}
                     </div>
+                  )}
+                  {invoices === null && (
+                    <p
+                      role="status"
+                      className="partner-finance-notice muted small"
+                    >
+                      Fakturaci se nepodařilo načíst.{" "}
+                      <button
+                        type="button"
+                        className="quiet"
+                        onClick={() => reloadInvoices()}
+                      >
+                        Načíst faktury znovu
+                      </button>
+                    </p>
+                  )}
+                  {amounts === null && (
+                    <p
+                      role="status"
+                      className="partner-finance-notice muted small"
+                    >
+                      Partnerské částky se nepodařilo načíst.{" "}
+                      <button
+                        type="button"
+                        className="quiet"
+                        onClick={() => reloadAmounts()}
+                      >
+                        Zkusit znovu
+                      </button>
+                    </p>
                   )}
                   <footer className="list-footer">
                     {records.length} z {prospects.length} záznamů{" "}
@@ -1376,7 +1427,12 @@ function PartnerForm({
       )}
       <form key={formKey} onSubmit={submit}>
         <fieldset disabled={busy}>
-          <div className="form-columns">
+          {initial.id && (
+            <a className="partner-form-jump" href="#partner-edition-fields">
+              Přejít na stav a další krok
+            </a>
+          )}
+          <div className="form-columns partner-form-columns">
             <section className="panel">
               <p className="eyebrow">01 / Společný profil</p>
               <h2>Organizace a kontakt</h2>
@@ -1434,7 +1490,11 @@ function PartnerForm({
                 maxLength={80}
               />
             </section>
-            <section className="panel">
+            <section
+              id="partner-edition-fields"
+              tabIndex={-1}
+              className="panel"
+            >
               <p className="eyebrow">02 / {edition.year}</p>
               <h2>Spolupráce v ročníku</h2>
               <label>
@@ -1457,7 +1517,9 @@ function PartnerForm({
                 <select name="status" defaultValue={base.status} required>
                   <option value="">Vyber stav pro {edition.year}</option>
                   {statuses.map((s) => (
-                    <option key={s}>{s}</option>
+                    <option key={s} value={s}>
+                      {statusLabel(s)}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -1465,6 +1527,12 @@ function PartnerForm({
                 Potvrzením se zpřístupní evidence plnění. Historické poznámky
                 samy o sobě spolupráci nepotvrzují.
               </p>
+              <Field
+                label="Další krok"
+                name="next_step"
+                defaultValue={base.next_step}
+                maxLength={300}
+              />
               <Field
                 label="Datum dalšího kontaktu"
                 name="next_contact_on"
@@ -1545,7 +1613,8 @@ function PartnerDetail({
         (a.entity_id === p.id || ds.some((d) => d.id === a.entity_id)),
     )
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const editable = canEdit && p.status === "potvrzen";
+  const closed = p.status === "uzavřeno";
+  const editable = canEdit && (p.status === "potvrzen" || closed);
   const edit = (d: Deliverable) => setDraft({ ...d, due_on: d.due_on || "" });
   return (
     <section>
@@ -1598,11 +1667,11 @@ function PartnerDetail({
               <div className="audit-values">
                 <div>
                   <h3>Před změnou</h3>
-                  <pre>{JSON.stringify(a.old_data, null, 2)}</pre>
+                  <pre>{partnerAuditSnapshot(a.old_data)}</pre>
                 </div>
                 <div>
                   <h3>Po změně</h3>
-                  <pre>{JSON.stringify(a.new_data, null, 2)}</pre>
+                  <pre>{partnerAuditSnapshot(a.new_data)}</pre>
                 </div>
               </div>
             </details>
@@ -1631,6 +1700,12 @@ function PartnerDetail({
                   <dt>Owner</dt>
                   <dd>{owner?.display_name}</dd>
                 </div>
+                {p.next_step && (
+                  <div>
+                    <dt>Další krok</dt>
+                    <dd>{p.next_step}</dd>
+                  </div>
+                )}
                 <div>
                   <dt>Další kontakt</dt>
                   <dd>{dateLabel(p.next_contact_on)}</dd>
@@ -1687,7 +1762,7 @@ function PartnerDetail({
                     {ds.length} splněno
                   </p>
                 </div>
-                {editable && s && !draft && (
+                {editable && !closed && s && !draft && (
                   <button
                     onClick={() =>
                       setDraft({
@@ -1703,16 +1778,22 @@ function PartnerDetail({
                   </button>
                 )}
               </div>
-              {p.status !== "potvrzen" && (
+              {closed && canEdit && (
                 <div className="notice">
-                  Plnění lze upravovat až po potvrzení spolupráce. Dřívější
-                  záznamy zůstávají zachované.
+                  Domluvená plnění lze dokončit. Pro nový závazek změň stav na
+                  Potvrzeno.
                 </div>
               )}
-              {draft && editable ? (
+              {!closed && p.status !== "potvrzen" && (
+                <div className="notice">
+                  Plnění lze upravovat po potvrzení spolupráce.
+                </div>
+              )}
+              {draft && editable && (!closed || draft.id) ? (
                 <DeliverableForm
                   key={draft.id || "new"}
                   initial={draft}
+                  closed={closed}
                   onCancel={() => setDraft(null)}
                   onSave={async (d) => {
                     await onSave(d);
@@ -1774,11 +1855,13 @@ function PartnerDetail({
 }
 function DeliverableForm({
   initial,
+  closed,
   onSave,
   onCancel,
   onReload,
 }: {
   initial: DeliverableInput;
+  closed: boolean;
   onSave: (d: DeliverableInput) => Promise<void>;
   onCancel: () => void;
   onReload: () => Promise<void>;
@@ -1811,6 +1894,7 @@ function DeliverableForm({
           defaultValue={initial.title}
           required
           maxLength={300}
+          readOnly={closed}
         />
         <div className="field-row">
           <label>

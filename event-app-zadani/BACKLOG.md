@@ -2,7 +2,8 @@
 
 ## První vydání pro organizaci a ekonomiku ročníku
 
-**První samostatná dodávka** je [převod stavů Partnerů, výchozí filtr a mobilní seznam](75-PREDANI-SOL-6-2.md). Dokument uvádí kritéria pro převzetí i požadované ověření.
+- [x] Implementace a izolované ověření [stavů Partnerů, výchozího filtru a mobilního seznamu](75-PREDANI-SOL-6-2.md).
+- [ ] Nezávislé review této dodávky a přejímka na schváleném cíli.
 
 - [ ] Partneři s rychlým ručním zápisem, stavy, plněním a mobilním detailem.
 - [ ] Personál v kategoriích s ruční domluvou, časy a omezeným přístupem k odměnám.
@@ -13,7 +14,7 @@
 
 ## 2026-11-30 — potvrzené zadání další práce na Partnerech
 
-Rozdělit „Kč real“ na dva sloupce Kč a Bartr. Umožnit ruční uzavření a znovuotevření spolupráce při zachování otevřených závazků v přehledu. Přijatý převod evidovat jednou a umožnit jeho pozdější rozdělení mezi faktury. Tyto body jsou produktové zadání pro vývoj. [Příklady k přejímce](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+Ruční uzavření a znovuotevření spolupráce včetně dokončení sjednaného plnění je v první kartě. Zbývá rozdělit „Kč real“ na dva sloupce Kč a Bartr, ukázat otevřená plnění a doplatky v pracovním přehledu a přijatý převod evidovat jednou a umožnit jeho pozdější rozdělení mezi faktury. Tyto body jsou produktové zadání pro vývoj. [Příklady k přejímce](72-PRINCIPY-A-PREDANI-VYVOJE.md).
 
 ## 2026-11-30 — fakturace Partnerů
 

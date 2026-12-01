@@ -1195,3 +1195,117 @@ table:not(.crew-sheet) > tbody > tr > td,
 .partner-invoice-dialog ul { margin: .75rem 0; padding: 0; list-style: none; }
 .partner-invoice-dialog li { padding: .6rem 0; border-bottom: 1px solid var(--svdt-line); }
 .partner-invoice-dialog li small { display: block; }
+
+.partners-shell .stats {
+  grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+}
+.partner-compact-list,
+.partner-table-toggle,
+.partner-form-jump {
+  display: none;
+}
+.partner-finance-notice {
+  padding: 8px 12px;
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .partners-shell .sidebar {
+    gap: 6px;
+    padding: 8px 12px;
+  }
+  .partners-shell .nav {
+    min-height: 40px;
+    align-items: center;
+  }
+  .partners-shell .topbar {
+    min-height: 0;
+    padding: 8px 16px;
+  }
+  .partners-shell main#content {
+    padding: 12px 12px 32px;
+  }
+  .partners-shell .banners > * {
+    margin-bottom: 8px;
+  }
+  .partners-shell .partners-list-heading {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 12px;
+  }
+  .partners-list-heading h1 {
+    font-size: 30px;
+    margin: 0;
+  }
+  .partners-list-heading p,
+  .partners-shell .stats,
+  .partner-wide-table {
+    display: none;
+  }
+  .partners-list-heading button.primary {
+    padding: 8px 12px;
+    min-height: 44px;
+  }
+  .partners-shell .filters {
+    padding: 8px;
+    gap: 6px;
+  }
+  .partners-shell .partner-filter {
+    flex: 1 1 132px;
+    min-width: 0;
+  }
+  .partners-shell .partner-filter-options {
+    left: 0;
+    right: auto;
+  }
+  .partners-shell .partner-filter:nth-of-type(even) .partner-filter-options {
+    left: auto;
+    right: 0;
+  }
+  .partners-shell .partner-table-toggle,
+  .partners-shell .partner-form-jump {
+    display: inline-block;
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+  .partner-compact-list {
+    display: block;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+  .partner-compact-list li {
+    padding: 6px 12px 10px;
+    border-top: 1px solid var(--svdt-border);
+    overflow-wrap: anywhere;
+  }
+  .partner-compact-list .partner-link {
+    width: 100%;
+    min-height: 44px;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .partner-compact-list .partner-link span {
+    flex-shrink: 0;
+  }
+  .partner-compact-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .partner-compact-list p {
+    margin: 4px 0 0;
+  }
+  .partner-form-columns,
+  .partners-shell .detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+  }
+  .partners-shell fieldset,
+  .partners-shell .deliverable,
+  .partners-shell .deliverable-actions {
+    min-width: 0;
+  }
+}

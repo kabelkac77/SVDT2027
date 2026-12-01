@@ -13,6 +13,7 @@ export default defineConfig({
     command: "npm run dev",
     env: {
       NEXT_PUBLIC_WHATSAPP_ENABLED: "true",
+      NEXT_PUBLIC_APP_STAGE: "test",
       NEXT_PUBLIC_SUPABASE_URL: "https://svdt-test.supabase.co",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_fixture",
     },

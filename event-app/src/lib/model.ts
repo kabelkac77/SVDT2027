@@ -1,7 +1,9 @@
 export const statuses = [
   "neosloven",
   "osloven",
+  "řeší se",
   "potvrzen",
+  "uzavřeno",
   "zamítnut",
 ] as const;
 export const fulfillmentStatuses = [
@@ -10,6 +12,30 @@ export const fulfillmentStatuses = [
   "splněno",
 ] as const;
 export type Status = (typeof statuses)[number];
+export const statusLabels: Record<Status, string> = {
+  neosloven: "Kandidát",
+  osloven: "Oslovený",
+  "řeší se": "Řeší se",
+  potvrzen: "Potvrzeno",
+  uzavřeno: "Uzavřeno",
+  zamítnut: "Odmítnutý",
+};
+export function statusLabel(value: string) {
+  return Object.hasOwn(statusLabels, value)
+    ? statusLabels[value as Status]
+    : value;
+}
+export function partnerAuditSnapshot(data: unknown) {
+  // The original audit includes nested prospect snapshots. Keep the stored values intact.
+  return JSON.stringify(
+    data,
+    (key, value) =>
+      key === "status" && typeof value === "string"
+        ? statusLabel(value)
+        : value,
+    2,
+  );
+}
 export type FulfillmentStatus = (typeof fulfillmentStatuses)[number];
 export type Edition = {
   id: string;
@@ -41,6 +67,7 @@ export type Prospect = {
   status: Status;
   internal_note: string;
   next_contact_on: string | null;
+  next_step?: string;
   version: number;
 };
 export type Partnership = {
@@ -107,6 +134,7 @@ export type PartnerInput = {
   status: Status | "";
   internal_note: string;
   next_contact_on: string;
+  next_step?: string;
 };
 const profileFields = [
   "name",
@@ -122,6 +150,7 @@ const editionFields = [
   "status",
   "internal_note",
   "next_contact_on",
+  "next_step",
 ] as const;
 export type PartnerWriteScope = "edition" | "profile" | "both";
 
@@ -171,6 +200,7 @@ export const emptyPartner = (): PartnerInput => ({
   status: "",
   internal_note: "",
   next_contact_on: "",
+  next_step: "",
 });
 export function partnerInput(data: Data, p: Prospect): PartnerInput {
   const o = data.organizations.find((o) => o.id === p.organization_id)!;
@@ -188,6 +218,7 @@ export function partnerInput(data: Data, p: Prospect): PartnerInput {
     contact_email: c?.email || "",
     contact_phone: c?.phone || "",
     next_contact_on: p.next_contact_on || "",
+    next_step: p.next_step ?? "",
   };
 }
 export function isHttpUrl(value: string) {
@@ -211,6 +242,8 @@ export function validatePartner(
     if (!p.owner_id) throw Error("Vyber ownera pro tento ročník.");
     if (!statuses.includes(p.status as Status))
       throw Error("Vyber stav spolupráce pro tento ročník.");
+    if (p.next_step && p.next_step.trim().length > 300)
+      throw Error("Další krok může mít nejvýše 300 znaků.");
   }
   if (scope === "edition") return;
   if (!p.name.trim()) throw Error("Zadej název organizace.");
@@ -243,6 +276,10 @@ export function message(error: unknown) {
     return "Ročník je archivovaný. Změny nelze uložit.";
   if (text.includes("ACCESS_DENIED") || e?.code === "42501")
     return "K této změně nemáš oprávnění. Obnov data nebo kontaktuj správce.";
+  if (text.includes("PARTNER_CLIENT_OUTDATED"))
+    return "Obnov stránku na aktuální verzi aplikace a zkontroluj stav partnera.";
+  if (text.includes("PARTNERSHIP_CLOSED"))
+    return "Pro nový závazek nebo přejmenování plnění znovu otevři spolupráci.";
   if (text.includes("PARTNERSHIP_NOT_CONFIRMED"))
     return "Plnění lze upravovat pouze u potvrzeného partnerství.";
   if (text.includes("INVALID_OWNER"))

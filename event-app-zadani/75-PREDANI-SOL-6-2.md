@@ -27,13 +27,25 @@ Vojta i Vlasta mají v návrhu stejnou plnou správu napříč moduly a ročník
 
 **Výsledek pro Vlastu.** V aktivním ročníku otevře partnery, najde firmu, ručně upraví její stav a na telefonu ji po návratu znovu najde. Odmítnutou firmu dohledá filtrem. Karta může mít dva snadno kontrolovatelné commity pro stavy a pro mobilní seznam.
 
-- [ ] Převést dosavadní významy `neosloven → Kandidát`, `osloven → Oslovený`, `potvrzen → Potvrzeno`, `zamítnut → Odmítnutý`. Stavy **Řeší se** a **Uzavřeno** se zadávají ručně. Zachovat historii. Další krok a datum jsou volitelné.
-- [ ] Seznam, řazení, filtr, detail i historie vykládají stav shodně. Výchozí seznam skryje odmítnuté, filtr je zpřístupní. Po obnovení stránky je uložená změna vidět ve správném ročníku.
-- [ ] Ruční uzavření zachová otevřená plnění, fakturu a finanční zůstatek. V aktivním ročníku smí oprávněný člověk dokončit dříve sjednané plnění. Nový závazek může přidat po znovuotevření. Změna stavu sama nevytvoří platbu.
-- [ ] Na počítači zachovat plnou tabulku, klávesnici, řazení a vícečetné filtry. Na telefonu při 390 × 844 se při základní velikosti textu ukáže první partner před posunem. Hledání, otevření záznamu a jeho běžná úprava fungují bez vodorovného posouvání stránky. Prověřit i s běžnými hláškami přihlášeného rozhraní.
-- [ ] Ověřit dva ročníky jedné firmy, editora, čtenáře a uzamčený archiv na izolovaných fiktivních datech. Uložit, znovu načíst a zkusit konflikt verzí i opakování požadavku. Z původního otevřeného klienta musí při nekompatibilním zápisu zůstat novější stav i audit zachován. Popsat kompatibilitu při návratu staršího webového artefaktu.
+- [x] Převést dosavadní významy `neosloven → Kandidát`, `osloven → Oslovený`, `potvrzen → Potvrzeno`, `zamítnut → Odmítnutý`. Stavy **Řeší se** a **Uzavřeno** se zadávají ručně. Zachovat historii. Další krok a datum jsou volitelné.
+- [x] Seznam, řazení, filtr, detail i historie vykládají stav shodně. Výchozí seznam skryje odmítnuté, filtr je zpřístupní. Po obnovení stránky je uložená změna vidět ve správném ročníku.
+- [x] Ruční uzavření zachová otevřená plnění, fakturu a finanční zůstatek. V aktivním ročníku smí oprávněný člověk dokončit dříve sjednané plnění. Nový závazek může přidat po znovuotevření. Změna stavu sama nevytvoří platbu.
+- [x] Na počítači zachovat plnou tabulku, klávesnici, řazení a vícečetné filtry. Na telefonu při 390 × 844 se při základní velikosti textu ukáže první partner před posunem. Hledání, otevření záznamu a jeho běžná úprava fungují bez vodorovného posouvání stránky. Prověřit i s běžnými hláškami přihlášeného rozhraní.
+- [x] Ověřit dva ročníky jedné firmy, editora, čtenáře a uzamčený archiv na izolovaných fiktivních datech. Uložit, znovu načíst a zkusit konflikt verzí i opakování požadavku. Z původního otevřeného klienta musí při nekompatibilním zápisu zůstat novější stav i audit zachován. Popsat kompatibilitu při návratu staršího webového artefaktu.
 
 Začni v [partnerské obrazovce](../event-app/src/components/partners-app.tsx), [modelu](../event-app/src/lib/model.ts), [seznamu](../event-app/src/lib/partner-list.ts), [přístupu k backendu](../event-app/src/lib/backend.ts) a [migracích](../event-app/supabase/migrations). Změny databázového modelu připrav jako novou migraci pro izolované ověření. Stávající migrace zachovej. Samostatnou rozpočtovou tabulku, úhrady, aktivaci Crew a registrace nechej na jejich vlastní karty.
+
+## Ověření první karty
+
+Pro rychlou kontrolu otevři místní `/demo` a ročník 2027. Vyhledej „Horský servis“, otevři záznam a přes **Upravit partnera** nastav **Řeší se**. Ulož, obnov stránku a firmu znovu vyhledej. Přepni na rok 2026, kde má stejná firma vlastní stav. **Stav → Odmítnutý** zpřístupní ve výchozím seznamu skrytou „Sportovní dílnu“. Na telefonu se běžná úprava otevírá ze seznamu, plná tabulka je pod **Rozšířená tabulka**.
+
+**Migrace a slučitelnost.** `202612011520_partner_statuses.sql` využívá původní databázové klíče pro čtyři nové popisky, povoluje dva další stavy a přidává volitelný text dalšího kroku. Původní auditní řádky zůstávají uložené v původní podobě. Nový klient posílá ID požadavku. Databáze ukládá otisk požadavku a výsledek ve stejné transakci jako data a audit. Konflikt verze uchová novější změnu a neúspěšný pokus nepřidá audit. Pravidla plnění se kontrolují pod stejným zámkem spolupráce. Po uzavření lze u existujícího plnění změnit stav, termín a důkaz. Nové plnění a změna názvu vyžadují návrat do stavu **Potvrzeno**.
+
+**Návrat webu.** Při schváleném vydání nejprve aplikovat ověřenou migraci na cíli a poté nový web. Při návratu ke staršímu artefaktu ponechat rozšířené schéma. Starší web umí pracovat s původními stavy a společným profilem firmy. Stavové volby v něm neobsahují **Řeší se** ani **Uzavřeno**. Databáze odmítne ročníkový zápis klienta bez ID požadavku nad těmito stavy, i když získal aktuální verzi. Při plném obnovení dat musí provozní postup vypořádat změny vzniklé po záloze.
+
+**Místní ověření.** Prošly `npm run typecheck`, `npm test` (317 testů), `npx playwright test -c playwright.partner-list.config.ts` (20 scénářů) a statický export `npm run build:test-web`. Na Node 26.5.0 a v místním Chrome prošly exporty nové i původní verze s PostgreSQL 18.6, Supabase Auth 2.199.0 a PostgREST 13.0.7. Dva fiktivní účty ověřily přihlášení heslem, mobil 390 × 844, další ročník, čtenáře, archiv, konflikt a opakování po ztrátě odpovědi. Otevřený starý klient dostal konflikt verze. Po načtení aktuální verze záznamu starý artefakt narazil na databázovou ochranu nového stavu. Dva souběžné požadavky na založení vrátily stejné ID. Kontrola databáze potvrdila audit, autora a zachování faktury, částky a plnění. Dočasné služby byly ukončeny.
+
+**Provozní přejímka.** Ověřit cílový katalog, schválenou posloupnost migrací a obnovu odpovídající vzdálené zálohy. Po schváleném vydání ověřit skutečné účty a jejich rozsah, mobilní průchod na cílovém HTTPS včetně telefonu a návrat artefaktu. Zůstatky z plateb a barteru čekají na kartu Rozpočtu.
 
 ## Jak bezpečně začít a předat výsledek
 

@@ -73,7 +73,7 @@ test("inline fields persist, failed validation retains draft, and archive has no
 
 async function loginFixture(
   page: Page,
-  role: "admin" | "viewer" = "admin",
+  role: "admin" | "manager" | "viewer" = "admin",
   amounts: () => unknown[] = () => [],
   invoices: () => unknown[] = () => [],
 ) {
@@ -84,6 +84,9 @@ async function loginFixture(
     user_id: m.user_id === "demo-admin" ? id : m.user_id,
     role: m.user_id === "demo-admin" ? role : m.role,
   }));
+  for (const prospect of data.prospects) {
+    if (prospect.owner_id === "demo-admin") prospect.owner_id = id;
+  }
   data.partnerHistory = [
     {
       id: "history-fixture",
@@ -105,7 +108,7 @@ async function loginFixture(
     edition_partnerships: data.partnerships,
     partner_deliverables: data.deliverables,
     partner_historical_records: data.partnerHistory,
-    audit_log: [],
+    audit_log: data.audit,
   };
   const user = {
     id,
@@ -152,6 +155,7 @@ async function loginFixture(
   await expect(
     page.getByRole("heading", { name: "Partneři", exact: true }),
   ).toBeVisible();
+  return { data, id };
 }
 
 test("pending RPC locks all row editors; version conflict preserves draft until explicit reload", async ({
@@ -201,11 +205,9 @@ test("viewer sees history with unknown amount and cannot edit rows", async ({
 }) => {
   await loginFixture(page, "viewer");
   await expect(page.locator(".cell-control")).toHaveCount(0);
-  const row = page
-    .getByRole("row")
-    .filter({
-      has: page.getByRole("button", { name: name + " ↗", exact: true }),
-    });
+  const row = page.getByRole("row").filter({
+    has: page.getByRole("button", { name: name + " ↗", exact: true }),
+  });
   await expect(row.locator("td").nth(7)).toHaveText("—");
   await page.getByRole("button", { name: name + " ↗", exact: true }).click();
   await expect(page.getByText("Částka: neuvedena")).toBeVisible();
@@ -338,6 +340,7 @@ test("invoice entry remains usable on mobile and a missing invoice API leaves co
     () => [],
     () => [row],
   );
+  await page.getByRole("button", { name: "Rozšířená tabulka" }).click();
   const cell = page.getByRole("button", {
     name: "Fakturace: " + name,
     exact: true,
@@ -374,6 +377,7 @@ test("invoice entry remains usable on mobile and a missing invoice API leaves co
     r.fulfill({ status: 404, json: { code: "PGRST202" } }),
   );
   await page.reload();
+  await page.getByRole("button", { name: "Rozšířená tabulka" }).click();
   await expect(
     page.getByRole("button", { name: "Načíst faktury znovu" }),
   ).toBeVisible();
@@ -381,4 +385,100 @@ test("invoice entry remains usable on mobile and a missing invoice API leaves co
   await expect(
     page.getByLabel("Poznámka: " + name, { exact: true }),
   ).toBeEditable();
+});
+
+test("signed-in mobile editor saves and repeats the same request after a lost response", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { data, id } = await loginFixture(page, "manager");
+  for (const rpc of ["partner_invoices", "partner_amounts"]) {
+    await page.route("**/rest/v1/rpc/" + rpc + "*", (route) =>
+      route.fulfill({ status: 404, json: { code: "PGRST202" } }),
+    );
+  }
+  await page.reload();
+  await expect(
+    page.getByRole("complementary", { name: "Testovací prostředí" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Partnerské částky se nepodařilo načíst.", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Fakturaci se nepodařilo načíst.", { exact: false }),
+  ).toBeVisible();
+  const first = page.locator(".partner-compact-list .partner-link").first();
+  await expect(first).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const noHorizontalScroll = () =>
+    page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    );
+  expect(await noHorizontalScroll()).toBe(true);
+  await page.getByLabel("Hledat partnera").fill("Horsky");
+  const link = page.getByRole("button", { name, exact: true });
+  await link.click();
+  await page.getByRole("button", { name: "Upravit partnera" }).click();
+  await page.getByRole("link", { name: "Přejít na stav a další krok" }).click();
+  await page.getByLabel("Stav spolupráce *").selectOption({ label: "Řeší se" });
+  await page.getByLabel("Další krok", { exact: true }).fill("Vyžádat podklady");
+  expect(await noHorizontalScroll()).toBe(true);
+  const requests: {
+    request_id: string;
+    status: "řeší se";
+    next_step: string;
+  }[] = [];
+  await page.route("**/rest/v1/rpc/save_partner", async (route) => {
+    const { e, payload } = route.request().postDataJSON();
+    expect(e).toBe("2027");
+    requests.push(payload);
+    if (requests.length === 1) {
+      const row = data.prospects.find((p) => p.id === "p1")!;
+      const before = { ...row };
+      Object.assign(row, {
+        status: payload.status,
+        next_step: payload.next_step,
+        version: 2,
+      });
+      data.audit.push({
+        id: "status-audit",
+        edition_id: e,
+        actor_id: id,
+        entity: "partner",
+        entity_id: row.id,
+        action: "updated",
+        old_data: { prospect: before },
+        new_data: { prospect: row },
+        created_at: "2027-01-01T10:00:00Z",
+      });
+      return route.abort("connectionreset");
+    }
+    await route.fulfill({ json: "p1" });
+  });
+  const save = page.getByRole("button", {
+    name: "Uložit partnera",
+    exact: true,
+  });
+  await save.click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await save.click();
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  expect(requests).toHaveLength(2);
+  expect(requests[0].request_id).toMatch(/^[a-f0-9-]{36}$/);
+  expect(requests[1]).toEqual(requests[0]);
+  await page.reload();
+  await expect(page.getByLabel("Ročník", { exact: true })).toHaveValue("2027");
+  await expect(link.locator("..")).toContainText("Řeší se");
+  await expect(link.locator("..")).toContainText("Vyžádat podklady");
+  await link.click();
+  await page.getByRole("button", { name: "Historie změn (1)" }).click();
+  await page.locator("details.audit summary").click();
+  await expect(page.locator(".audit-values")).toContainText("Potvrzeno");
+  await expect(page.locator(".audit-values")).toContainText("Řeší se");
+  await page.getByLabel("Ročník", { exact: true }).selectOption("2026");
+  await expect(link.locator("..")).toContainText("Potvrzeno");
+  await link.click();
+  await expect(
+    page.getByRole("button", { name: "Upravit partnera" }),
+  ).toHaveCount(0);
 });

@@ -59,12 +59,13 @@ export async function loadData(): Promise<Data> {
 export async function savePartner(
   edition: string,
   input: PartnerInput,
-  scope: PartnerWriteScope = "both",
+  scope: PartnerWriteScope,
+  requestId: string,
 ) {
   validatePartner(input, scope);
   const { data, error } = await supabase()!.rpc("save_partner", {
     e: edition,
-    payload: partnerPayload(input, scope),
+    payload: { ...partnerPayload(input, scope), request_id: requestId },
   });
   if (error) throw error;
   return data as string;

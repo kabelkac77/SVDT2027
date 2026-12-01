@@ -7,7 +7,7 @@ const group = (page: Page, name: string) =>
   page.getByRole("group", { name: `Možnosti: ${name}`, exact: true });
 async function start(page: Page) {
   await page.goto("/demo");
-  await expect(rows(page)).toHaveCount(3);
+  await expect(rows(page)).toHaveCount(2);
 }
 test("PL01 all14 headers have up/down actions and name sorts in both directions", async ({
   page,
@@ -40,17 +40,22 @@ test("PL02 status supports multiple choices all none and clear", async ({
   page,
 }) => {
   await start(page);
+  await page.locator(".stats button").filter({ hasText: "Potvrzeno" }).click();
+  await expect(rows(page)).toHaveCount(1);
+  await page
+    .getByRole("button", { name: "Zrušit filtry", exact: true })
+    .click();
   await filter(page, "Stav").click();
   await group(page, "Stav")
     .getByRole("button", { name: "Nic", exact: true })
     .click();
   await expect(rows(page)).toHaveCount(0);
   await group(page, "Stav")
-    .getByRole("checkbox", { name: "potvrzen", exact: true })
+    .getByRole("checkbox", { name: "Potvrzeno", exact: true })
     .check();
   await expect(rows(page)).toHaveCount(1);
   await group(page, "Stav")
-    .getByRole("checkbox", { name: "osloven", exact: true })
+    .getByRole("checkbox", { name: "Oslovený", exact: true })
     .check();
   await expect(rows(page)).toHaveCount(2);
   await group(page, "Stav")
@@ -63,7 +68,7 @@ test("PL02 status supports multiple choices all none and clear", async ({
   await page
     .getByRole("button", { name: "Zrušit filtry", exact: true })
     .click();
-  await expect(rows(page)).toHaveCount(3);
+  await expect(rows(page)).toHaveCount(2);
 });
 test("PL03 status and owners intersect while options within one filter combine", async ({
   page,
@@ -87,13 +92,17 @@ test("PL03 status and owners intersect while options within one filter combine",
   await group(page, "Stav")
     .getByRole("button", { name: "Vše", exact: true })
     .click();
-  await expect(rows(page)).toHaveCount(count);
+  await expect(rows(page)).toHaveCount(count + 1);
+  await expect(rows(page).filter({ hasText: "Sportovní dílna" })).toHaveCount(
+    1,
+  );
 });
 test("PL04 dropdown closes on Escape and outside click and remains within narrow viewport", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await start(page);
+  await expect(page.locator(".partner-compact-list li")).toHaveCount(2);
   await filter(page, "Stav").click();
   await expect(group(page, "Stav")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -111,4 +120,22 @@ test("PL04 dropdown closes on Escape and outside click and remains within narrow
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
+});
+
+test("the status filter can reveal a declined firm and resets to hide it", async ({
+  page,
+}) => {
+  await start(page);
+  await page.getByLabel("Hledat partnera").fill("Sportovní dílna");
+  await expect(rows(page)).toHaveCount(0);
+  await filter(page, "Stav").click();
+  await group(page, "Stav")
+    .getByRole("checkbox", { name: "Odmítnutý", exact: true })
+    .check();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page).getByLabel("Stav:", { exact: false })).toHaveValue(
+    "zamítnut",
+  );
+  await page.getByRole("button", { name: "Zrušit filtry" }).click();
+  await expect(rows(page)).toHaveCount(2);
 });

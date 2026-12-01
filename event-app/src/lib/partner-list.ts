@@ -1,4 +1,10 @@
-import { historicalAmount, type Data, type Prospect } from "./model";
+import {
+  historicalAmount,
+  statusLabel,
+  statuses,
+  type Data,
+  type Prospect,
+} from "./model";
 import type { AmountIndex } from "./partner-amounts";
 import { invoiceSummary, type InvoiceIndex } from "./partner-invoices";
 export const partnerColumns = [
@@ -22,6 +28,9 @@ export type PartnerSort = {
   direction: "asc" | "desc";
 };
 export type MultiSelection = string[] | null;
+export const defaultPartnerStatuses = statuses.filter(
+  (status) => status !== "zamítnut",
+);
 export function matchesSelection(
   selected: MultiSelection,
   value: string,
@@ -43,7 +52,8 @@ export function toggleSelection(
     : next;
 }
 export function contactTerm(p: Prospect, today: string): string {
-  if (!p.next_contact_on || p.status === "zamítnut") return "none";
+  if (!p.next_contact_on || p.status === "zamítnut" || p.status === "uzavřeno")
+    return "none";
   return p.next_contact_on < today
     ? "overdue"
     : p.next_contact_on === today
@@ -74,7 +84,7 @@ export function sortPartners(
       case "next_contact":
         return p.next_contact_on;
       case "status":
-        return p.status;
+        return statusLabel(p.status);
       case "invoice":
         return invoiceSummary(invoices?.[p.id]);
       case "estimate":

@@ -724,3 +724,188 @@ test("invoice-first partner income supports multiple documents, scoped access an
     await db.close();
   }
 });
+
+test("partner status upgrade preserves old audit, scopes writes and retries, and keeps closed commitments and money", async () => {
+  const db = await setup();
+  const deliverable = (payload: object, edition = e1) =>
+    db
+      .query<{ id: string }>("select save_deliverable($1,$2::jsonb) id", [
+        edition,
+        JSON.stringify(payload),
+      ])
+      .then(({ rows }) => rows[0].id);
+  const partnerAudit = (id: string) =>
+    db
+      .query<{ actor_id: string; old_data: unknown; new_data: unknown }>(
+        "select actor_id, old_data, new_data from audit_log where entity_id=$1 order by created_at",
+        [id],
+      )
+      .then(({ rows }) => rows);
+  try {
+    await as(db, user);
+    const id = await save(db, { ...input(), status: "potvrzen" });
+    const oldClient = await editInput(db, id);
+    const otherYear = await save(
+      db,
+      { ...oldClient, id: undefined, status: "neosloven" },
+      e2,
+    );
+    const partnership = (
+      await db.query<{ id: string }>(
+        "select id from edition_partnerships where prospect_id=$1",
+        [id],
+      )
+    ).rows[0].id;
+    const agreement = {
+      partnership_id: partnership,
+      title: "Testovací banner",
+      status: "v řešení",
+    };
+    const agreementId = await deliverable(agreement);
+    const before = await partnerAudit(id);
+    const legacyAtV1 = await editInput(db, id);
+
+    await db.exec("reset role");
+    for (const migration of [
+      "202611291950_partner_amounts.sql",
+      "202611300930_partner_invoices.sql",
+      "202612011520_partner_statuses.sql",
+    ]) {
+      await db.exec(
+        await readFile(
+          new URL("../supabase/migrations/" + migration, import.meta.url),
+          "utf8",
+        ),
+      );
+    }
+    await db.query(
+      "insert into svdt_finance.partner_grants values ($1,$2,'all_partners','write')",
+      [e1, user],
+    );
+    await as(db, user);
+    assert.deepEqual(await partnerAudit(id), before);
+    await db.query(
+      "select save_partner_amount($1,$2,'confirmed_minor',3000000,0,$3)",
+      [e1, id, crypto.randomUUID()],
+    );
+    const invoice = crypto.randomUUID();
+    await db.query(
+      "select save_partner_invoice($1,$2,$3,'TEST-V1',null,null,1200000,'issued',0,$4)",
+      [e1, id, invoice, crypto.randomUUID()],
+    );
+    const finance = () =>
+      db
+        .query(
+          "select a.confirmed_minor, a.version, i.invoice_id, i.amount_minor, i.status from partner_amounts($1) a join partner_invoices($1) i using (prospect_id)",
+          [e1],
+        )
+        .then(({ rows }) => rows);
+    const beforeFinance = await finance();
+    assert.equal(beforeFinance.length, 1);
+
+    const close = {
+      ...legacyAtV1,
+      scope: "edition",
+      status: "uzavřeno",
+      next_step: "Vyžádat fotku",
+      next_contact_on: "",
+      request_id: crypto.randomUUID(),
+    };
+    assert.equal(await save(db, close), id);
+    assert.equal(await save(db, close), id);
+    await assert.rejects(
+      () => save(db, { ...close, status: "řeší se" }),
+      /REQUEST_REUSED/,
+    );
+    await assert.rejects(() => save(db, legacyAtV1), /VERSION_CONFLICT/);
+    const freshClosed = await editInput(db, id);
+    await assert.rejects(
+      () => save(db, { ...freshClosed, status: "potvrzen" }),
+      /PARTNER_CLIENT_OUTDATED/,
+    );
+    assert.equal((await partnerAudit(id)).length, 2);
+    assert.equal((await editInput(db, id)).status, "uzavřeno");
+    assert.equal((await editInput(db, otherYear)).status, "neosloven");
+    assert.deepEqual(await finance(), beforeFinance);
+
+    await assert.rejects(
+      () => deliverable({ ...agreement, title: "Nový závazek" }),
+      /PARTNERSHIP_CLOSED/,
+    );
+    await assert.rejects(
+      () =>
+        deliverable({
+          ...agreement,
+          id: agreementId,
+          version: 1,
+          title: "Jiný závazek",
+        }),
+      /PARTNERSHIP_CLOSED/,
+    );
+    assert.equal(
+      await deliverable({
+        ...agreement,
+        id: agreementId,
+        version: 1,
+        status: "splněno",
+        evidence_url: "https://example.com/banner",
+      }),
+      agreementId,
+    );
+    await assert.rejects(
+      () => deliverable({ ...agreement, id: agreementId, version: 1 }),
+      /VERSION_CONFLICT/,
+    );
+
+    await as(db, viewer);
+    assert.equal((await editInput(db, id)).status, "uzavřeno");
+    await assert.rejects(
+      () => save(db, { ...close, version: freshClosed.version }),
+      /ACCESS_DENIED/,
+    );
+    await assert.rejects(
+      () => deliverable({ ...agreement, id: agreementId, version: 2 }),
+      /ACCESS_DENIED/,
+    );
+    await assert.rejects(
+      () => db.query("select * from svdt_partners.save_receipts"),
+      /permission denied/,
+    );
+
+    await as(db, user);
+    await save(db, {
+      ...freshClosed,
+      status: "potvrzen",
+      next_contact_on: "",
+      request_id: crypto.randomUUID(),
+    });
+    assert.ok(await deliverable({ ...agreement, title: "Nový závazek" }));
+    const current = await editInput(db, id);
+    await save(db, {
+      ...current,
+      internal_note: "Starší klient nad původním stavem",
+      next_contact_on: "",
+    });
+    const rows = await db.query(
+      "select next_step, next_contact_on from partner_prospects where id=$1",
+      [id],
+    );
+    assert.deepEqual(rows.rows, [
+      { next_step: "Vyžádat fotku", next_contact_on: null },
+    ]);
+    assert.deepEqual(await finance(), beforeFinance);
+    await db.exec("reset role");
+    await db.query("update editions set archived=true where id=$1", [e1]);
+    await as(db, user);
+    await assert.rejects(() => save(db, close), /EDITION_ARCHIVED/);
+    await assert.rejects(
+      () => deliverable({ ...agreement, id: agreementId, version: 2 }),
+      /EDITION_ARCHIVED/,
+    );
+    const audit = await partnerAudit(id);
+    assert.equal(audit.length, 4);
+    assert.ok(audit.every((row) => row.actor_id === user));
+  } finally {
+    await db.close();
+  }
+});

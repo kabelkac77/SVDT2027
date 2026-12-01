@@ -1,7 +1,14 @@
 import { defineConfig } from "@playwright/test";
 import history from "./playwright.crew-history.config";
+const webServer = history.webServer;
+if (!webServer || Array.isArray(webServer))
+  throw new Error("Missing browser test server");
 export default defineConfig({
   ...history,
+  webServer: {
+    ...webServer,
+    env: { ...webServer.env, NEXT_PUBLIC_APP_STAGE: "test" },
+  },
   testMatch: [
     "partner-list.spec.ts",
     "browser-extension.spec.ts",

@@ -1,5 +1,11 @@
 # Stav implementace
 
+## 2026-12-01 · stavy a mobilní seznam Partnerů
+
+Implementováno a ověřeno na fiktivních datech. Partneři mají šest stavů, výchozí filtr skrývá odmítnuté a telefon zobrazuje kompaktní seznam s přístupem k rozšířené tabulce. Ročníkový zápis má kontrolu verze a bezpečné opakování. Uzavřená spolupráce uchová domluvená plnění, doklady a částky. [Průchod, migrace a návrat webu](75-PREDANI-SOL-6-2.md#ověření-první-karty).
+
+Sdílený web a provozní databáze čekají na samostatnou přejímku a schválené vydání.
+
 ## 2026-12-01 · výchozí stav pro vývoj v Sol 6.2
 
 Větev `codex/partneri-rocnik` obsahuje místní dodávky ročníkových změn, částek a faktur. Doklady o ověření patří k příslušným verzím níže. U předchozího [Draft PR82](https://github.com/kabelkac77/SVDT2027/pull/82) byla 1. 12. na `798a88d` ověřena dokončená kontrola `app` s výsledkem SUCCESS. Dřívější běhy na tomto základu zaznamenaly nativní pád V8. Příčina zůstává otevřená. Novou kontrolu eviduj vždy u odpovídajícího SHA.

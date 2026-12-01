@@ -1,11 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { freshDemo } from "../src/lib/demo";
+import { partnerAuditSnapshot, statusLabel, statuses } from "../src/lib/model";
 import {
   sortPartners,
   toggleSelection,
   matchesSelection,
   contactTerm,
+  defaultPartnerStatuses,
   partnerColumns,
 } from "../src/lib/partner-list";
 test("multi filters distinguish all, none, and any selected value", () => {
@@ -161,4 +163,38 @@ test("current amounts sort numerically and unavailable amounts stay last", () =>
       first.id,
     );
   }
+});
+
+test("visible Czech status labels drive sorting and rejected partners are hidden by default", () => {
+  const d = freshDemo();
+  const records = statuses.map((status, index) => ({
+    ...d.prospects[0],
+    id: String(index),
+    status,
+    next_contact_on: "2027-01-01",
+  }));
+  const sorted = sortPartners(records, d, {
+    column: "status",
+    direction: "asc",
+  });
+  assert.deepEqual(
+    sorted.map((p) => statusLabel(p.status)),
+    ["Kandidát", "Odmítnutý", "Oslovený", "Potvrzeno", "Řeší se", "Uzavřeno"],
+  );
+  assert.equal(
+    sorted.filter((p) => !matchesSelection(defaultPartnerStatuses, p.status))[0]
+      .status,
+    "zamítnut",
+  );
+  assert.equal(
+    contactTerm(
+      records.find((p) => p.status === "uzavřeno")!,
+      "2027-01-02",
+    ),
+    "none",
+  );
+  assert.match(
+    partnerAuditSnapshot({ prospect: { status: "neosloven" } }),
+    /"status": "Kandidát"/,
+  );
 });
