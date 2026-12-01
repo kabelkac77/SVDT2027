@@ -4,10 +4,20 @@ import {
   PartnerInput,
   type PartnerWriteScope,
   partnerPayload,
+  partnerWriteScope,
   DeliverableInput,
   validatePartner,
   validateDeliverable,
 } from "./model";
+
+class PartnerWriteRejected extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+  ) {
+    super(message);
+  }
+}
 let client: SupabaseClient | null = null;
 export function supabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -63,13 +73,98 @@ export async function savePartner(
   requestId: string,
 ) {
   validatePartner(input, scope);
-  const { data, error } = await supabase()!.rpc("save_partner", {
+  const { data, error, status } = await supabase()!.rpc("save_partner", {
     e: edition,
     payload: { ...partnerPayload(input, scope), request_id: requestId },
   });
+  if (
+    error &&
+    error.code &&
+    status >= 400 &&
+    status < 500 &&
+    ![408, 425, 429].includes(status)
+  )
+    throw new PartnerWriteRejected(error.message, error.code);
   if (error) throw error;
   return data as string;
 }
+
+type PartnerDraftWrite = {
+  input: PartnerInput;
+  scope: PartnerWriteScope;
+  requestId: string;
+  savedId?: string;
+};
+
+// This state belongs to one open creation form, including any edits after a lost response.
+export type PartnerCreation = {
+  write?: PartnerDraftWrite;
+};
+
+export async function saveNewPartnerDraft(
+  edition: string,
+  draft: PartnerInput,
+  creation: PartnerCreation,
+) {
+  validatePartner(draft);
+  const previous = creation.write;
+  let input = draft;
+  let scope: PartnerWriteScope = "both";
+  if (previous) {
+    // Replay the exact request. It may still be in flight, so a read alone
+    // cannot tell us whether the original insert will commit.
+    const id =
+      previous.savedId ??
+      (await savePartner(
+        edition,
+        previous.input,
+        previous.scope,
+        previous.requestId,
+      ));
+    previous.savedId = id;
+    const saved = previous.input;
+    const change = partnerWriteScope({ ...saved, id }, draft);
+    if (!change) return id;
+    scope = change;
+
+    let organizationId = saved.organization_id;
+    if (!organizationId) {
+      const { data, error } = await supabase()!
+        .from("partner_prospects")
+        .select("organization_id")
+        .eq("edition_id", edition)
+        .eq("id", id)
+        .single();
+      if (error) throw error;
+      organizationId = data.organization_id as string;
+    }
+
+    // Inserts start at version 1. Use the versions produced by this write
+    // so a change made by another editor after it still causes a conflict.
+    input = {
+      ...draft,
+      id,
+      organization_id: organizationId,
+      version: saved.id
+        ? saved.version! + (previous.scope === "profile" ? 0 : 1)
+        : 1,
+      organization_version: saved.organization_id
+        ? saved.organization_version! + (previous.scope === "edition" ? 0 : 1)
+        : 1,
+    };
+  }
+
+  const requestId = crypto.randomUUID();
+  creation.write = { input, scope, requestId };
+  try {
+    return await savePartner(edition, input, scope, requestId);
+  } catch (error) {
+    // Only a definitive rejection on the first attempt can discard this write.
+    if (error instanceof PartnerWriteRejected) creation.write = previous;
+    throw error;
+  }
+}
+
 export async function saveDeliverable(
   edition: string,
   payload: DeliverableInput,

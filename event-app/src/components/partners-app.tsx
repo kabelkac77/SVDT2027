@@ -29,6 +29,8 @@ import {
   loadData,
   saveDeliverable,
   savePartner,
+  saveNewPartnerDraft,
+  type PartnerCreation,
   supabase,
 } from "@/lib/backend";
 import {
@@ -309,8 +311,13 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     const { error } = await supabase()!.auth.signOut();
     if (error) setError(message(error));
   }
-  async function persistPartner(input: PartnerInput, scope: PartnerWriteScope) {
+  async function persistPartner(
+    input: PartnerInput,
+    scope: PartnerWriteScope,
+    creation?: PartnerCreation,
+  ) {
     if (demo) return writeDemoPartner(editionId, input, scope);
+    if (creation) return saveNewPartnerDraft(editionId, input, creation);
     const fingerprint = JSON.stringify([
       editionId,
       partnerPayload(input, scope),
@@ -325,8 +332,9 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   async function savedPartner(
     input: PartnerInput,
     scope: PartnerWriteScope | null,
+    creation?: PartnerCreation,
   ) {
-    const id = scope ? await persistPartner(input, scope) : input.id!;
+    const id = scope ? await persistPartner(input, scope, creation) : input.id!;
     setDraft(null);
     setSelected(id);
     setNotice("Partner byl uložen.");
@@ -651,7 +659,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                     </button>
                   )}
                 </div>
-                <div className="stats">
+                <div className="stats partner-stats">
                   {[
                     { label: "Celkem partnerů", value: "all" },
                     ...statuses.map((s) => ({
@@ -1341,7 +1349,11 @@ function PartnerForm({
   initial: PartnerInput;
   data: Data;
   edition: Edition;
-  onSave: (p: PartnerInput, scope: PartnerWriteScope | null) => Promise<void>;
+  onSave: (
+    p: PartnerInput,
+    scope: PartnerWriteScope | null,
+    creation?: PartnerCreation,
+  ) => Promise<void>;
   onCancel: () => void;
   onReload: () => Promise<void>;
 }) {
@@ -1349,9 +1361,14 @@ function PartnerForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [formKey, setFormKey] = useState(0);
+  const [organizationLocked, setOrganizationLocked] = useState(false);
+  const saving = useRef(false);
+  const creation = useRef<PartnerCreation>({});
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (saving.current) return;
     const f = new FormData(e.currentTarget);
+    saving.current = true;
     setBusy(true);
     setError("");
     try {
@@ -1359,10 +1376,16 @@ function PartnerForm({
         ...base,
         ...Object.fromEntries(f.entries()),
       } as PartnerInput;
-      await onSave(input, partnerWriteScope(base, input));
+      await onSave(
+        input,
+        partnerWriteScope(base, input),
+        base.id ? undefined : creation.current,
+      );
     } catch (e) {
       setError(message(e));
     } finally {
+      saving.current = false;
+      setOrganizationLocked(Boolean(creation.current.write));
       setBusy(false);
     }
   }
@@ -1405,7 +1428,7 @@ function PartnerForm({
           <select
             value={base.organization_id || ""}
             onChange={(e) => selectOrg(e.target.value)}
-            disabled={busy}
+            disabled={busy || organizationLocked}
           >
             <option value="">Založit novou organizaci</option>
             {data.organizations

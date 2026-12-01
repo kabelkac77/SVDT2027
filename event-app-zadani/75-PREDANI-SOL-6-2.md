@@ -47,6 +47,14 @@ Pro rychlou kontrolu otevři místní `/demo` a ročník 2027. Vyhledej „Horsk
 
 **Provozní přejímka.** Ověřit cílový katalog, schválenou posloupnost migrací a obnovu odpovídající vzdálené zálohy. Po schváleném vydání ověřit skutečné účty a jejich rozsah, mobilní průchod na cílovém HTTPS včetně telefonu a návrat artefaktu. Zůstatky z plateb a barteru čekají na kartu Rozpočtu.
 
+### Opravy po review PR #83
+
+- **Založení při výpadku.** Při dalším uložení ve stejném otevřeném formuláři klient nejdřív zopakuje původní požadavek s jeho ID. Ze stávajícího databázového potvrzení získá ID založeného partnera a případné další úpravy zapíše pod tímto ID s kontrolou verzí. Regrese v Playwrightu počká na dokončený zápis v izolované databázi PGlite a zahodí jeho odpověď. Po změně poznámky a druhém uložení databáze obsahuje jedinou firmu bez IČO, jediného partnera v ročníku a upravenou poznámku. Samostatně otevřený nový formulář může založit další firmu stejného názvu.
+- **Mobilní nabídky.** Filtry **Stav**, **Owner** a **Další kontakt** se při šířkách 390, 480, 500 a 600 px vejdou na obrazovku. Playwright v každé nabídce vybral hodnotu a ověřil změnu výsledků i šířku stránky.
+- **Mobilní Finance.** Na 390 × 844 se v demu zobrazují souhrny **Příjmy** a **Výdaje**. Po návratu do Partnerů je první firma vidět před posunem stránky.
+
+Lokálně prošly TypeScript, 9 testů v `tests/database.test.ts` a 26 partnerských scénářů Playwright v Chromu. Pro obnovu zápisu se používá stávající migrace stavů. Provozní přejímka této opravy čeká na schválené vydání.
+
 ## Jak bezpečně začít a předat výsledek
 
 1. Ověř v Gitu větev, HEAD, vzdálený repozitář a pracovní změny. Na původním Macu zkontroluj dotčené cesty v původní pracovní složce, pracovní kopii PR82 a partnerské kopii. Původní složka obsahuje souběžné registrace a další místní práci. Při překryvu nejprve porovnej konkrétní soubory. Název `origin` může v samostatné místní kopii označovat místní repozitář. Pro zveřejnění ověř skutečný cíl na GitHubu.

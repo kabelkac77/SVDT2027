@@ -139,3 +139,63 @@ test("the status filter can reveal a declined firm and resets to hide it", async
   await page.getByRole("button", { name: "Zrušit filtry" }).click();
   await expect(rows(page)).toHaveCount(2);
 });
+
+for (const width of [390, 480, 500, 600]) {
+  test(`all three mobile filter menus fit and can apply a selection at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await start(page);
+    for (const [label, option] of [
+      ["Stav", "Odmítnutý"],
+      ["Owner", "Ukázkový správce"],
+      ["Další kontakt", "Bez aktivního termínu"],
+    ]) {
+      await filter(page, label).click();
+      const menu = group(page, label);
+      await expect(menu).toBeVisible();
+      await expect(menu).toBeInViewport({ ratio: 1 });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+      await menu.getByRole("button", { name: "Nic", exact: true }).click();
+      await expect(page.locator(".partner-compact-list li")).toHaveCount(0);
+      await menu.getByRole("checkbox", { name: option, exact: true }).check();
+      await expect(page.locator(".partner-compact-list li")).toHaveCount(1);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+      await page.keyboard.press("Escape");
+      await expect(menu).not.toBeVisible();
+      await page
+        .getByRole("button", { name: "Zrušit filtry", exact: true })
+        .click();
+    }
+  });
+}
+
+test("mobile demo Finance keeps both totals and Partners still starts above the fold", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await start(page);
+  await page
+    .locator(".sidebar")
+    .getByRole("button", { name: /^Finance/ })
+    .click();
+  for (const name of ["Příjmy", "Výdaje"]) {
+    const summary = page.locator(".stats .stat").filter({
+      has: page.getByText(name, { exact: true }),
+    });
+    await expect(summary).toBeInViewport({ ratio: 1 });
+    await expect(summary.locator("strong")).toBeVisible();
+  }
+  await page
+    .locator(".sidebar")
+    .getByRole("button", { name: /^Partneři/ })
+    .click();
+  await expect(
+    page.locator(".partner-compact-list .partner-link").first(),
+  ).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});

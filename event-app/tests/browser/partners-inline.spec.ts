@@ -1,5 +1,7 @@
 import { test, expect, Page } from "@playwright/test";
 import { freshDemo } from "../../src/lib/demo";
+import { readFile } from "node:fs/promises";
+import { PGlite } from "@electric-sql/pglite";
 
 const name = "Ukázka · Horský servis";
 
@@ -76,9 +78,9 @@ async function loginFixture(
   role: "admin" | "manager" | "viewer" = "admin",
   amounts: () => unknown[] = () => [],
   invoices: () => unknown[] = () => [],
+  data = freshDemo(),
 ) {
   const id = "00000000-0000-4000-8000-000000000001";
-  const data = freshDemo();
   data.members = data.members.map((m) => ({
     ...m,
     user_id: m.user_id === "demo-admin" ? id : m.user_id,
@@ -481,4 +483,178 @@ test("signed-in mobile editor saves and repeats the same request after a lost re
   await expect(
     page.getByRole("button", { name: "Upravit partnera" }),
   ).toHaveCount(0);
+});
+
+test("committed company without IČO is recovered when its open draft changes after a lost response", async ({
+  page,
+}) => {
+  const name = "Fiktivní společnost bez IČO";
+  const editionId = "20000000-0000-4000-8000-000000000001";
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      create schema auth;
+      create table auth.users(id uuid primary key);
+      create role anon nologin;
+      create role authenticated nologin;
+      grant usage on schema public, auth to authenticated;
+      create function auth.uid() returns uuid language sql stable as $$
+        select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+      $$;
+    `);
+    for (const migration of [
+      "202609280001_partners.sql",
+      "202609290001_partner_history.sql",
+      "202611291318_partner_write_scope.sql",
+      "202612011520_partner_statuses.sql",
+    ]) {
+      await db.exec(
+        await readFile(
+          new URL(`../../supabase/migrations/${migration}`, import.meta.url),
+          "utf8",
+        ),
+      );
+    }
+    const fixture = freshDemo();
+    fixture.editions = [
+      { id: editionId, name: "Test 2027", year: 2027, archived: false },
+    ];
+    fixture.members = [
+      {
+        edition_id: editionId,
+        user_id: "demo-admin",
+        display_name: "Testovací editor",
+        role: "manager",
+      },
+    ];
+    fixture.prospects = [];
+    fixture.organizations = [];
+    fixture.people = [];
+    const { id } = await loginFixture(
+      page,
+      "manager",
+      undefined,
+      undefined,
+      fixture,
+    );
+    await db.query("insert into auth.users values ($1)", [id]);
+    await db.exec(
+      "insert into events values ('10000000-0000-0000-0000-000000000001', 'Test')",
+    );
+    await db.query(
+      `
+      insert into editions (id, event_id, year, name)
+      values ($1, '10000000-0000-0000-0000-000000000001', 2027, 'Test 2027')
+    `,
+      [editionId],
+    );
+    await db.query(
+      "insert into edition_members values ($1, $2, 'Testovací editor', 'manager')",
+      [editionId, id],
+    );
+    await db.query("select set_config('request.jwt.claim.sub', $1, false)", [
+      id,
+    ]);
+    await db.exec("set role authenticated");
+
+    for (const table of ["organizations", "partner_prospects", "audit_log"]) {
+      await page.route(`**/rest/v1/${table}?*`, async (route) => {
+        const params = new URL(route.request().url()).searchParams;
+        const idFilter = params.get("id")?.slice(3);
+        if (table === "partner_prospects" && idFilter) {
+          const { rows } = await db.query(
+            "select organization_id from partner_prospects where id=$1 and edition_id=$2",
+            [idFilter, params.get("edition_id")?.slice(3)],
+          );
+          return route.fulfill({ json: rows[0] });
+        }
+        const { rows } = await db.query(`select * from ${table} order by id`);
+        await route.fulfill({ json: rows });
+      });
+    }
+    const requests: Record<string, unknown>[] = [];
+    await page.route("**/rest/v1/rpc/save_partner", async (route) => {
+      const { e, payload } = route.request().postDataJSON();
+      requests.push(payload);
+      const { rows } = await db.query<{ id: string }>(
+        "select save_partner($1, $2::jsonb) as id",
+        [e, JSON.stringify(payload)],
+      );
+      // The database has committed when this query resolves. Drop its response once.
+      if (requests.length === 1) return route.abort("connectionreset");
+      await route.fulfill({ json: rows[0].id });
+    });
+    const readOrganization = () =>
+      db
+        .query<{ id: string; registration_id: string | null }>(
+          "select id, registration_id from organizations where name=$1",
+          [name],
+        )
+        .then(({ rows }) => rows);
+    const readPartner = () =>
+      db
+        .query<{ id: string; organization_id: string; internal_note: string }>(
+          "select id, organization_id, internal_note from partner_prospects where edition_id=$1",
+          [editionId],
+        )
+        .then(({ rows }) => rows);
+
+    const add = page.getByRole("button", {
+      name: "+ Přidat partnera",
+      exact: true,
+    });
+    const save = page.getByRole("button", {
+      name: "Uložit partnera",
+      exact: true,
+    });
+    const note = page.getByLabel("Interní poznámka", { exact: true });
+    async function fillNewPartner() {
+      await add.click();
+      await page.getByLabel("Název organizace").fill(name);
+      await page.getByLabel("Owner *").selectOption(id);
+      await page.getByLabel("Stav spolupráce *").selectOption("neosloven");
+    }
+    await fillNewPartner();
+    await note.fill("Původní poznámka");
+    await save.click();
+    await expect(page.locator("form [role=alert]")).toBeVisible();
+    const [company] = await readOrganization();
+    const [original] = await readPartner();
+    expect(company.registration_id).toBeNull();
+    expect(original.internal_note).toBe("Původní poznámka");
+
+    await note.fill("Opravená poznámka v otevřeném formuláři");
+    await save.click();
+    await expect(
+      page.getByRole("heading", { name, exact: true }),
+    ).toBeVisible();
+    expect(await readOrganization()).toEqual([company]);
+    expect(await readPartner()).toEqual([
+      {
+        id: original.id,
+        organization_id: company.id,
+        internal_note: "Opravená poznámka v otevřeném formuláři",
+      },
+    ]);
+    expect(requests[1]).toEqual(requests[0]);
+    expect(requests[2]).toMatchObject({
+      id: original.id,
+      organization_id: company.id,
+      scope: "edition",
+      version: 1,
+    });
+    expect(requests[2].request_id).not.toBe(requests[0].request_id);
+
+    // An independently opened form may deliberately create a namesake.
+    await page.getByRole("button", { name: "← Všichni partneři" }).click();
+    await fillNewPartner();
+    await save.click();
+    await expect(
+      page.getByRole("heading", { name, exact: true }),
+    ).toBeVisible();
+    expect(await readOrganization()).toHaveLength(2);
+    expect(await readPartner()).toHaveLength(2);
+  } finally {
+    await db.close();
+  }
 });
