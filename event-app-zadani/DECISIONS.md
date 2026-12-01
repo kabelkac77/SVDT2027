@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-12-01 — dva rovnocenní hlavní správci celé aplikace SVDT
+
+Vojta a Vlasta vidí všechny interní evidence a mají všechna aplikační oprávnění. Přístup vedení platí napříč ročníky. Ostatní dostávají jen práci a údaje ve svém výslovně přiděleném rozsahu. Při založení dalšího ročníku vedení vybírá přístupy ostatních lidí. [Matice rolí](69-ARCHITEKTURA-A-AKCEPTACE.md) · [Přechod ročníku](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
 ## 2026-12-01 — Rozpočet je součást první verze
 
 Tři pracovní tabulky určují podobu Partnerů, Personálu a Brigád. Vedení potřebuje vedle nich samostatný ruční Rozpočet už v první verzi. Společný finanční základ se připraví s Partnery a obslouží také příjmy a výdaje bez vazby na partnera. Vojta i Vlasta mohou samostatně spravovat celý rozpočet 2027. Později přijdou integrace banky a účetnictví. [Přehled ekonomiky a přejímka](74-PRODUKTOVE-ROZHODNUTI.md).

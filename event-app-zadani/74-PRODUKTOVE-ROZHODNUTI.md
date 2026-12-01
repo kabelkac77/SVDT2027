@@ -6,6 +6,8 @@
 
 Rozsahem prvního vydání jsou **Partneři, Personál, Brigády a Rozpočet**. Vedení je otevře přímo pro pracovní ročník, brigádník má po přihlášení vlastní službu nebo termíny, které jsou mu zpřístupněné. Na počítači jde rychle přidat řádek a upravit jednotlivý údaj. Na mobilu se stejný záznam otevře v jednom sloupci. Čas a místo mají být čitelné hned, podrobnosti až po klepnutí. Každá evidence má vlastní použitelnou dodávku.
 
+**Kdo co uvidí.** Vojta i Vlasta mají plnou správu všech interních modulů a ročníků SVDT včetně nových. Běžnému členovi se otevře jen vlastní práce, pokyny, pracovní kontakt a brigády určené jemu. Jména lidí na stejné směně si může vyžádat v jejím detailu. Vedoucí spravuje obsazení své oblasti. Finance, odměny ostatních, další agendy a správa přístupů vyžadují zvláštní přidělení. Stejné omezení platí v menu, při otevření odkazu i v odpovědi serveru. [Matice oprávnění](69-ARCHITEKTURA-A-AKCEPTACE.md).
+
 | Evidence | Co se zadává ručně | Co udělá aplikace |
 | --- | --- | --- |
 | **Partneři** | Začít názvem firmy. Postupně doplnit odpovědnou osobu, stav, kontakt, další krok či datum, poznámku a domluvené plnění. Podklady mohou začít jediným odkazem a druh spolupráce krátkým popisem. Odhad, potvrzenou částku a přijaté peníze či barter zadává člověk s finančním oprávněním. | Vyhledá firmu, zobrazí poslední uložené údaje a seřadí termíny. Peněžní pohyb zaznamenaný u partnera se jednou promítne do společné finanční evidence. Pro přijetí platby lze doklad přiřadit i později. |

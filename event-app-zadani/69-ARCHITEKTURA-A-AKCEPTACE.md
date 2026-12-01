@@ -22,17 +22,20 @@ Web pod /aplikace-test/ dnes používá stejné účty a databázi jako místní
 
 ### Oprávnění v ročníku
 
-Každá buňka uvádí doporučený výchozí rozsah. Přidělení konkrétních lidí vyžaduje samostatné rozhodnutí.
+Vojta a Vlasta mají v celé interní aplikaci stejnou roli hlavního správce SVDT. Oba mají všechna aplikační oprávnění napříč moduly a ročníky. Ostatním se přístup omezuje na výslovně přidělený ročník, oblast a činnost. Samotné přihlášení jim interní evidenci neotevře.
 
 | Přístup | Partneři | Crew | Finance | Správa lidí |
 | --- | --- | --- | --- | --- |
-| Přihlášený účet bez členství | Žádný | Žádný | Žádný | Žádná |
+| Hlavní správce SVDT (Vojta i Vlasta) | Všechny firmy, kontakty, dohody a plnění | Celý Personál, Brigády, obsazení i odměny | Celý rozpočet, všechny doklady a pohyby | Všechny pozvánky, účty, aplikační přístupy a nastavení ve všech ročnících |
+| Přihlášený účet bez přiděleného přístupu | Žádný | Žádný | Žádný | Žádná |
 | Čtenář nebo editor Partnerů | Číst nebo také měnit spolupráci a profil v dostupném ročníku | Jen se zvláštním členstvím | Jen s finančním oprávněním, včetně částek v partnerském seznamu | Žádná |
 | Člen Crew | Podle samostatného přidělení | Na úvod vlastní přidělená práce a kontakt na vedoucího. Na vyžádání jména kolegů na stejné směně. | Žádný přístup k odměnám ostatních | Žádná |
 | Koordinátor Crew | Podle samostatného přidělení | Obsazení a domluvy ve svěřeném ročníku | Odměny jen s příslušným finančním oprávněním | Žádná |
 | Vedoucí oblasti Crew (cílová role) | Podle samostatného přidělení | Může přidělit člověka na konkrétní směnu ve své oblasti a po domluvě potvrdit jeho účast. | Čtení odměn lidí ve svěřené oblasti pouze po výslovném přidělení. Výchozí přehled všech odměn mají jen Vojta a Vlasta. | Samostatné oprávnění |
 | Finanční editor | Podle samostatného přidělení | Podle samostatného přidělení | Výdaj, úhrada a doklad v povolené oblasti | Žádná |
-| Správce přístupů (pro rok 2027 Vojta i Vlasta) | Podle účinných práv daného modulu | Podle účinných práv daného modulu | Rozsah musí být dohledatelný | Spravuje přidělený modul a ročník. Vidí původ zděděných práv. |
+| Pověřený správce dílčího přístupu | Dle výslovného přidělení | Dle výslovného přidělení | Dle výslovného přidělení | Pouze delegovaný modul a ročník. Hlavní správu mu tato role neuděluje. |
+
+Hlavní role je přidělená na úrovni akce SVDT, navázaná na ověřený účet a kontrolovaná na serveru. Platí také pro interní část registrací a provozní moduly. Oba hlavní správci mají přístup ke všem operacím, které daný modul dovoluje v aktuálním stavu záznamu. Zamčený archiv, zápisy do historie a ochrana posledního účinného hlavního správce se uplatní i pro vedení.
 
 Pozvánka eviduje příjemce a plánované členství. Po přijetí se sváže s ověřeným ID účtu. Opakované odeslání nesmí založit druhé členství. Při odebrání přístupu kontroluje databáze účinná práva při dalším požadavku, i s dosud platnou relací. Odebrání posledního správce se odmítne i při dvou souběžných žádostech. Zděděnou roli lze měnit jen v místě, které ji uděluje. Audit přístupů je omezený stejným rozsahem jako správa.
 
