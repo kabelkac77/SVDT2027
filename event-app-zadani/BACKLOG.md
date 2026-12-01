@@ -1,5 +1,13 @@
 # MASTER BACKLOG
 
+## První vydání podle tří pracovních tabulek
+
+- [ ] Partneři s rychlým ručním zápisem, stavy, plněním a mobilním detailem.
+- [ ] Personál v kategoriích s ruční domluvou, časy a omezeným přístupem k odměnám.
+- [ ] Brigády s termíny, odpověďmi a skutečnými hodinami nad společným adresářem osob.
+
+[Pravidla, návaznosti a kritéria převzetí](74-PRODUKTOVE-ROZHODNUTI.md). Roční checklisty a harmonogram z minulých let představují zásobu příkladů pro pozdější úkoly.
+
 ## 2026-11-30 — potvrzené zadání další práce na Partnerech
 
 Rozdělit „Kč real“ na dva sloupce Kč a Bartr. Umožnit ruční uzavření a znovuotevření spolupráce při zachování otevřených závazků v přehledu. Přijatý převod evidovat jednou a umožnit jeho pozdější rozdělení mezi faktury. Tyto body jsou produktové zadání pro vývoj. [Příklady k přejímce](72-PRINCIPY-A-PREDANI-VYVOJE.md).

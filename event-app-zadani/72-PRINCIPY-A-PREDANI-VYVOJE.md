@@ -88,6 +88,8 @@ Rozhodnutí o tarifu, přístupu do cílového projektu, konkrétních účtech 
 
 ## 5. Samostatné dodávky pro Sol 6.2
 
+Pro nejbližší vývoj má přednost [minimalistická první verze](74-PRODUKTOVE-ROZHODNUTI.md). Dodá Partnery, Personál a Brigády. Tabulka níže popisuje také širší navazující etapy. Celý rozpočet, pokročilá správa přístupů a provozní integrace se přebírají později.
+
 | Pořadí a dodávka | Z čeho vycházet a co předat | Kdy je celek použitelný |
 | --- | --- | --- |
 | 1. Partneři v denní práci | Kód na `8176c39`, původní partnerské stavy a existující finanční položka a faktury. Oddělit dokončení obchodního postupu od dílčí dodávky skutečných úhrad. | Uživatel najde aktivního partnera, po odmítnutí jej dohledá filtrem, zachová plnění po znovuotevření. Zápis částečné platby jednou upraví přehled spolupráce i rozpočet. |

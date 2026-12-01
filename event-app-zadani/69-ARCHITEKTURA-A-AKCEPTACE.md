@@ -2,6 +2,8 @@
 
 ## Potvrzené zadání
 
+Aktuální první vydání má tři ručně editovatelné evidence. Partneři vedou ročníkovou domluvu, Personál práce na závodě a Brigády jednotlivé termíny během roku. Personál a Brigády sdílejí osobu. První verze zahrnuje jen finanční údaje potřebné u příslušného záznamu. Celý rozpočet a provozní funkce níže se doplňují po částech. [Závazný rozsah a přejímka první verze](74-PRODUKTOVE-ROZHODNUTI.md).
+
 Partneři, Crew a Rozpočet jsou v tomto pořadí hlavními moduly. Vývoj provádí přímo Codex. Aplikace používá společný ročník, české pracovní tabulky, Exo a stávající barvy SVDT. Provozní moduly a rozpracované veřejné registrace mají vlastní návaznosti. Před zápisem zkontrolovat obě pracovní kopie a u překryvů koordinovat konkrétní soubory.
 
 ## Doporučená architektura

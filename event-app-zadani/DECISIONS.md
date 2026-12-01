@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-12-01 — první verze podle tří pracovních evidencí
+
+Vojta potvrdil jako výchozí podklady tabulky Partnerů, Personálu a Brigád. Preferuje ruční zadávání a jednoduché nastavování. Historické checklisty, roční práce a časový plán mají ukázat rozsah činností. Konkrétní práci pro nový ročník tým vybírá vědomě. Návrh vývoje využije stávající aplikaci a přidá termíny brigád se samostatnou odpovědí a skutečnými hodinami. [Rozsah a příklady přejímky](74-PRODUKTOVE-ROZHODNUTI.md).
+
 ## 2026-12-01 — produktové vedení po posouzení celého pracovního postupu
 
 Vojta svěřil volbu rozsahu a zjednodušení Codexu. Produktové rozhodnutí zahrnuje mobilní seznam už v první dodávce Partnerů, dokončení sjednaného plnění i po ručním uzavření spolupráce v aktivním ročníku a přímý vstup brigádníka do služby. Přehled programu má cílit změny na dotčené lidi. Provozní výtah pro výpadek a samostatný pilot poloh předcházejí spolehnutí na tyto funkce v terénu. [Rozsah, důvody a přejímka](74-PRODUKTOVE-ROZHODNUTI.md).
