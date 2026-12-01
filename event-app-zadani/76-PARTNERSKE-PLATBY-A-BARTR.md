@@ -1,0 +1,33 @@
+# Partnerské platby, barter a Rozpočet
+
+## Práce v ročníku
+
+- **Vlasta.** V Partnerech otevři u firmy **Kč** nebo **Bartr**. Na telefonu klepni na částky přímo v kartě firmy. Použij **Zapsat platbu** a doplň datum a částku. Poznámka je volitelná. **Zapsat barter** vyžaduje popis a nabízí ocenění. Věc bez ceny zůstane v pohybech dohledatelná podle popisu a data.
+- **Vojta.** V **Rozpočtu** vyber stejný ročník a firmu. Přehled sčítá povolené partnerské příjmy odděleně od barteru. U firmy použij stejné zápisové akce. Tlačítko **Otevřít partnera** u pohybu vede k jeho ročníkové spolupráci. Otevřený Rozpočet obnovuje údaje každých pět sekund a při návratu do okna.
+- **Přiřazení a vratka.** U platby použij **Přiřadit k faktuře** a zadej celkovou část této platby pro vybraný doklad. Zbytek je k dalšímu přiřazení. Nulou lze přiřazení odebrat. **Zapsat vratku** odkazuje na původní platbu a čerpá z částky, která zbývá k přiřazení. Při vracení již přiřazených peněz se nejdřív sníží příslušné přiřazení. U faktury bez částky zůstává zůstatek neurčený.
+
+## Jediný zdroj údajů
+
+`202612011830_partner_ledger.sql` doplňuje do `svdt_finance` tabulky `movements`, `allocations` a `ledger_changes`. Pohyb je v haléřích a následuje ID stávající ročníkové položky `items`. Pokud položka dosud neexistuje, vznikne v téže transakci. Odhad, dohoda, částka faktury a historické Kč mají vlastní zdroje. Peněžní součet vychází z přijatých plateb po vratkách. Oceněný barter má vlastní součet. Pozdější přiřazení mění uhrazenou částku dokladu a část platby k přiřazení.
+
+Zápis a audit autora probíhají společně. Identitu opakování určuje ročník, účet a UUID požadavku. Změněný obsah pod stejným UUID databáze odmítne. Po výpadku zůstane v otevřeném formuláři volba **Zkusit znovu** pro stejný požadavek. Každá samostatně zadaná platba má nové UUID, takže lze evidovat dva převody stejné hodnoty a data. Současné přiřazení chrání zámek partnerského záznamu a verze přiřazení. Storno nebo oprava faktury uchovávají vykázaná přiřazení. Uživatel je může snížit či odebrat.
+
+Čtecí i zapisovací RPC používají stávající partnerské finanční granty. Server omezuje zápis i součty na ročník a povolené partnery. Finanční čtenář vidí přehled bez zápisových akcí. Archiv má běžný zápis uzamčený. Tato karta pokrývá partnerské příjmy. Samostatné příjmy a výdaje, proplácení osobních výdajů a výslovná operace pozdní úhrady v archivu mají své navazující karty.
+
+## Přejímka na fiktivních datech
+
+| Průchod | Výsledek |
+| --- | --- |
+| Vlasta z Partnerů uloží převod 12 000 Kč proti dohodě 30 000 Kč. | Dvojklik odešle jediný zápis. Po ztracené odpovědi a opakování zůstane jediná platba. Otevřený Rozpočet ve druhém účtu ji načte. |
+| Vojta v Rozpočtu zaeviduje věcné ceny za 5 000 Kč. | Po obnovení mají Partneři Kč 12 000 a Bartr 5 000. Rozpočet ukazuje jediný peněžní příjem 12 000 Kč a doplatek dohody 18 000 Kč. Další věcný dar lze zobrazit bez ocenění. |
+| Vojta přiřadí 7 000 Kč k dokladu za 20 000 Kč. | Uhrazeno je 7 000 Kč, zůstatek dokladu 13 000 Kč a k přiřazení zbývá 5 000 Kč. Příjem je dál 12 000 Kč. Izolovaný SQL test ověřil i rozdělení mezi dva doklady a konflikt verze. |
+| Vojta zapíše z Rozpočtu samostatnou platbu 100 Kč a následně vrátí 50 Kč. | U partnera je stejný pohyb i vratka s vazbou na původní platbu. Čistý příjem stoupne na 12 050 Kč, barter zůstane oceněn na 5 000 Kč. |
+| Čtenář, člen bez finančního grantu a archiv stejné firmy. | Čtenář částky načte. Člen bez finančního grantu nedostane částky ani součty. Archivovaný ročník ukazuje své údaje a odmítá nový zápis. |
+
+Automatická prohlížečová sada používá fiktivní přihlášení a spouští skutečné migrační SQL v odděleném PGlite. Průchod pokrývá počítač a Chrome s viewportem 390 × 844. Samostatná zkouška v dočasném PostgreSQL 18.6 použila dvě souběžné transakce. Shodné UUID uložilo jediný pohyb a audit. Dvě samostatná UUID uložila oba shodné převody.
+
+Místně prošly `npm run typecheck`, `npm test` (320 aplikačních a databázových testů), `npx playwright test -c playwright.partner-list.config.ts` (28 scénářů) a `npm run build:test-web` s fiktivním klientským nastavením.
+
+## Provozní vydání
+
+Na schváleném cíli ověřit katalog a stávající rozsahy finančních grantů, přidat nové finanční tabulky do povinného inventáře zálohy, prověřit obnovu a provést přejímku se skutečnými účty. Při návratu ke staršímu webu ponechat nové tabulky a zaznamenané pohyby v databázi. Starší web nemá jejich zobrazení ani zápis. Pro schválení migrace platí [plán s otiskem SQL](shared-deployment-plan.json).

@@ -3,7 +3,9 @@
 ## První vydání pro organizaci a ekonomiku ročníku
 
 - [x] Implementace a izolované ověření [stavů Partnerů, výchozího filtru a mobilního seznamu](75-PREDANI-SOL-6-2.md).
-- [ ] Nezávislé review této dodávky a přejímka na schváleném cíli.
+- [x] Nezávislé review stavů a mobilního seznamu na `b84da91`. Přejímka na schváleném cíli čeká.
+- [x] Izolované ověření [partnerských plateb, barteru a Rozpočtu](76-PARTNERSKE-PLATBY-A-BARTR.md).
+- [ ] Nezávislé review a provozní přejímka partnerských příjmů.
 
 - [ ] Partneři s rychlým ručním zápisem, stavy, plněním a mobilním detailem.
 - [ ] Personál v kategoriích s ruční domluvou, časy a omezeným přístupem k odměnám.
@@ -14,7 +16,7 @@
 
 ## 2026-11-30 — potvrzené zadání další práce na Partnerech
 
-Ruční uzavření a znovuotevření spolupráce včetně dokončení sjednaného plnění je v první kartě. Zbývá rozdělit „Kč real“ na dva sloupce Kč a Bartr, ukázat otevřená plnění a doplatky v pracovním přehledu a přijatý převod evidovat jednou a umožnit jeho pozdější rozdělení mezi faktury. Tyto body jsou produktové zadání pro vývoj. [Příklady k přejímce](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+Ruční uzavření a znovuotevření spolupráce je v první kartě. Sloupce Kč a Bartr, ruční pohyby, doplatek a rozdělení jedné platby mezi faktury jsou v [kartě partnerských příjmů](76-PARTNERSKE-PLATBY-A-BARTR.md). Navazuje přehled otevřených závazků napříč moduly, samostatné rozpočtové položky, výdaje a pozdní úhrada v archivu.
 
 ## 2026-11-30 — fakturace Partnerů
 

@@ -210,7 +210,7 @@ test("viewer sees history with unknown amount and cannot edit rows", async ({
   const row = page.getByRole("row").filter({
     has: page.getByRole("button", { name: name + " ↗", exact: true }),
   });
-  await expect(row.locator("td").nth(7)).toHaveText("—");
+  await expect(row.locator("td").nth(8)).toHaveText("—");
   await page.getByRole("button", { name: name + " ↗", exact: true }).click();
   await expect(page.getByText("Částka: neuvedena")).toBeVisible();
   await expect(page.getByText("Plnění: Fixture evidence")).toBeVisible();

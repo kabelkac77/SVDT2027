@@ -1,5 +1,9 @@
 # Stav implementace
 
+## 2026-12-01 · partnerské platby, barter a Rozpočet
+
+Partneři i Rozpočet zapisují do pohybů stávající ročníkové položky. Izolovaný průchod ověřil 12 000 Kč přijatých, 5 000 Kč v barteru a doplatek 18 000 Kč i po přiřazení k faktuře. Ověřené jsou také vratka, neoceněný barter, výpadek po zápisu, omezené účty, dva ročníky stejné firmy a mobil 390 × 844. Souběžné zápisy prošly také v samostatném PostgreSQL 18.6. Sdílené vydání čeká na schválení cíle, grantů a obnovy. [Přejímka a migrace](76-PARTNERSKE-PLATBY-A-BARTR.md).
+
 ## 2026-12-01 · stavy a mobilní seznam Partnerů
 
 Implementováno a ověřeno na fiktivních datech. Partneři mají šest stavů, výchozí filtr skrývá odmítnuté a telefon zobrazuje kompaktní seznam s přístupem k rozšířené tabulce. Ročníkový zápis má kontrolu verze a bezpečné opakování. Uzavřená spolupráce uchová domluvená plnění, doklady a částky. [Průchod, migrace a návrat webu](75-PREDANI-SOL-6-2.md#ověření-první-karty).

@@ -9,12 +9,12 @@ async function start(page: Page) {
   await page.goto("/demo");
   await expect(rows(page)).toHaveCount(2);
 }
-test("PL01 all14 headers have up/down actions and name sorts in both directions", async ({
+test("PL01 all15 headers have up/down actions and name sorts in both directions", async ({
   page,
 }) => {
   await start(page);
-  await expect(table(page).locator("th")).toHaveCount(14);
-  await expect(table(page).locator("th button")).toHaveCount(28);
+  await expect(table(page).locator("th")).toHaveCount(15);
+  await expect(table(page).locator("th button")).toHaveCount(30);
   const before = await rows(page)
     .locator("td:first-child .partner-link")
     .allTextContents();

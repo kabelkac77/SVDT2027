@@ -7,6 +7,7 @@ import {
 } from "./model";
 import type { AmountIndex } from "./partner-amounts";
 import { invoiceSummary, type InvoiceIndex } from "./partner-invoices";
+import type { LedgerIndex } from "./partner-ledger";
 export const partnerColumns = [
   ["name", "Partner"],
   ["next_contact", "Úkol"],
@@ -14,7 +15,8 @@ export const partnerColumns = [
   ["invoice", "Fakturace"],
   ["confirmed", "Kč potvrzené"],
   ["estimate", "Kč odhad"],
-  ["actual", "Kč real"],
+  ["received", "Kč"],
+  ["barter", "Bartr"],
   ["history", "Kč z 2025"],
   ["note", "Poznámka"],
   ["materials", "Logo / podklady"],
@@ -70,6 +72,7 @@ export function sortPartners(
   sort: PartnerSort,
   amounts?: AmountIndex | null,
   invoices?: InvoiceIndex | null,
+  ledger?: LedgerIndex | null,
 ): Prospect[] {
   function value(
     p: Prospect,
@@ -91,6 +94,10 @@ export function sortPartners(
         return amounts?.[p.id]?.planned_minor ?? null;
       case "confirmed":
         return amounts?.[p.id]?.confirmed_minor ?? null;
+      case "received":
+        return ledger?.[p.id]?.received_minor ?? null;
+      case "barter":
+        return ledger?.[p.id]?.barter_minor ?? null;
       case "history":
         return historicalAmount(
           data.partnerHistory.filter(

@@ -121,6 +121,14 @@
         "202611291318_partner_write_scope.sql"
       ],
       "autoApply": false
+    },
+    {
+      "name": "202612011830_partner_ledger.sql",
+      "sha256": "d85f10506dfd4a6911a1525717712a54dcf7feade5c0e336869166900e0f063a",
+      "dependsOn": [
+        "202611300930_partner_invoices.sql"
+      ],
+      "autoApply": false
     }
   ],
   "requiredBeforeDdl": [
