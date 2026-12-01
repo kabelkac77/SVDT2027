@@ -9,6 +9,7 @@ export function PartnerBudget({
   data,
   edition,
   ledger,
+  unavailable,
   selected,
   onSelect,
   onChange,
@@ -16,7 +17,8 @@ export function PartnerBudget({
 }: {
   data: Data;
   edition: Edition;
-  ledger: LedgerIndex | null | undefined;
+  ledger: LedgerIndex | undefined;
+  unavailable: boolean;
   selected: string | null;
   onSelect: (id: string | null) => void;
   onChange: () => void;
@@ -45,13 +47,13 @@ export function PartnerBudget({
           <p>Partnerské příjmy</p>
         </div>
       </div>
-      {ledger === undefined ? (
-        <p role="status">Načítám rozpočet…</p>
-      ) : ledger === null ? (
+      {unavailable ? (
         <p role="status">
           Rozpočet se nepodařilo načíst.{" "}
           <button onClick={onChange}>Načíst znovu</button>
         </p>
+      ) : ledger === undefined ? (
+        <p role="status">Načítám rozpočet…</p>
       ) : !partners.length ? (
         <p>V tomto ročníku nemáš přístup k žádným partnerským příjmům.</p>
       ) : (
@@ -85,25 +87,7 @@ export function PartnerBudget({
               )}
             </div>
           </dl>
-          {partner ? (
-            <section aria-label={partner.name}>
-              <button
-                type="button"
-                className="back"
-                onClick={() => onSelect(null)}
-              >
-                ← Partnerské příjmy
-              </button>
-              <h2>{partner.name}</h2>
-              <PartnerLedger
-                key={partner.row.prospect_id}
-                edition={edition.id}
-                row={partner.row}
-                onChange={onChange}
-                onPartner={() => onPartner(partner.row.prospect_id)}
-              />
-            </section>
-          ) : (
+          {!partner && (
             <ul className="ledger-rows budget-partners">
               {partners.map(({ row, name }) => (
                 <li key={row.prospect_id}>
@@ -122,6 +106,30 @@ export function PartnerBudget({
             </ul>
           )}
         </>
+      )}
+      {partner && (
+        <section aria-label={unavailable ? undefined : partner.name}>
+          {!unavailable && (
+            <>
+              <button
+                type="button"
+                className="back"
+                onClick={() => onSelect(null)}
+              >
+                ← Partnerské příjmy
+              </button>
+              <h2>{partner.name}</h2>
+            </>
+          )}
+          <PartnerLedger
+            key={partner.row.prospect_id}
+            edition={edition.id}
+            row={partner.row}
+            summaryUnavailable={unavailable}
+            onChange={onChange}
+            onPartner={() => onPartner(partner.row.prospect_id)}
+          />
+        </section>
       )}
     </section>
   );

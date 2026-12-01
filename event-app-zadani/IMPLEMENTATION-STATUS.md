@@ -6,6 +6,8 @@ Partneři i Rozpočet zapisují do pohybů stávající ročníkové položky. I
 
 Po review PR #84 je ověřené opakování jediné platby 12 000 Kč po výpadku finančního detailu, automatické zobrazení nové firmy i příjmu z druhé relace v otevřeném Rozpočtu a načtení aktuálních 3 000 Kč po konfliktu přiřazení před vědomým uložením 4 000 Kč. Kontroly pokryly odebrání finančního grantu, jediný audit při opakování a zachování celkového příjmu po změně přiřazení. Prošly TypeScript, 320 aplikačních a databázových testů a 31 scénářů Playwright. [Opravy po review](76-PARTNERSKE-PLATBY-A-BARTR.md#opravy-po-review-pr-84).
 
+Doplněná regrese v PR #84 ověřila opakování původního zápisu 12 000 Kč po současném výpadku přehledu i detailu Rozpočtu. Po úplné obnově čtení se potvrdila jedna platba a jeden audit. Samostatný shodný převod se uložil jako další platba a odebrání grantu skrylo finance. Prošly TypeScript, 320 aplikačních a databázových testů a 32 scénářů Playwright.
+
 ## 2026-12-01 · stavy a mobilní seznam Partnerů
 
 Implementováno a ověřeno na fiktivních datech. Partneři mají šest stavů, výchozí filtr skrývá odmítnuté a telefon zobrazuje kompaktní seznam s přístupem k rozšířené tabulce. Ročníkový zápis má kontrolu verze a bezpečné opakování. Uzavřená spolupráce uchová domluvená plnění, doklady a částky. [Průchod, migrace a návrat webu](75-PREDANI-SOL-6-2.md#ověření-první-karty).

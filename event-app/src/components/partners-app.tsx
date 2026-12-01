@@ -207,11 +207,13 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   );
   const [ledgerSnapshot, setLedgerSnapshot] = useState<{
     edition: string;
-    rows: LedgerIndex | null;
+    rows?: LedgerIndex;
+    unavailable: boolean;
   }>();
   const [ledgerRevision, setLedgerRevision] = useState(0);
-  const ledger =
-    ledgerSnapshot?.edition === editionId ? ledgerSnapshot.rows : undefined;
+  const currentLedger =
+    ledgerSnapshot?.edition === editionId ? ledgerSnapshot : undefined;
+  const ledger = currentLedger?.unavailable ? null : currentLedger?.rows;
   const reloadLedger = useCallback(() => setLedgerRevision((n) => n + 1), []);
   useEffect(() => {
     if (demo || !data || !editionId) return;
@@ -260,7 +262,16 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       } finally {
         pending = false;
       }
-      if (active) setLedgerSnapshot({ edition: editionId, rows });
+      if (active) {
+        setLedgerSnapshot((previous) => ({
+          edition: editionId,
+          // A transient failure must leave the selected budget editor mounted.
+          rows:
+            rows ??
+            (previous?.edition === editionId ? previous.rows : undefined),
+          unavailable: rows === null,
+        }));
+      }
     }
     void read();
     window.addEventListener("focus", read);
@@ -693,7 +704,8 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
               <PartnerBudget
                 data={data}
                 edition={edition}
-                ledger={ledger}
+                ledger={currentLedger?.rows}
+                unavailable={currentLedger?.unavailable ?? false}
                 selected={budgetPartner}
                 onSelect={setBudgetPartner}
                 onPartner={(id) => openPartner(id, true)}

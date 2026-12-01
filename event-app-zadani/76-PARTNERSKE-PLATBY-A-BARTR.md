@@ -31,10 +31,13 @@ Místně prošly `npm run typecheck`, `npm test` (320 aplikačních a databázov
 ### Opravy po review PR #84
 
 - **Ztracené potvrzení a výpadek detailu.** Otevřený formulář uchová přesné zadání a UUID původního zápisu. Dokud je detail nedostupný, údaje formuláře se skryjí a zápis čeká na úspěšné načtení. Po obnově použije **Zkusit znovu** stejné UUID. Regrese v PGlite ověřila jediný pohyb 12 000 Kč a jediný audit. Samostatně zadaný shodný převod měl vlastní UUID. Po odebrání finančního grantu zmizel formulář i finanční přehled.
+- **Současný výpadek přehledu a detailu.** Rozpočet uchová otevřený formulář ve stejné relaci. Skryje součty i podrobnosti a umožní zopakovat původní požadavek až po obnově obou čtení. Test po uložení 12 000 Kč zahodil potvrzení a přerušil obě čtení. Obnovení samotného detailu zápis stále blokovalo. Po úplné obnově databáze potvrdila jednu platbu a jeden audit. Samostatný shodný převod se uložil zvlášť. Po odebrání grantu skončil rozpracovaný zápis a finanční údaje zůstaly skryté.
 - **Nová firma v otevřeném Rozpočtu.** Když finanční přehled vrátí nový ročníkový záznam, klient při stejném automatickém načtení doplní údaje o partnerovi. Ve dvou přihlášených testovacích relacích se bez obnovení stránky zobrazila nová firma, její příjem 4 200 Kč v součtu a odkaz na správného partnera.
 - **Konflikt přiřazení v Partnerech.** Při konfliktu se znovu přečtou podrobnosti. Formulář zobrazí aktuální částku, použije její verzi a čeká na další potvrzení. Dvě relace ověřily změnu 2 000 → 3 000 → 4 000 Kč. Celkový příjem zůstal 12 000 Kč.
 
 Všechny tři regrese nejprve reprodukovaly nálezy na commitu `927fbd4`. Po opravách prošly TypeScript, 320 aplikačních a databázových testů a všech 31 partnerských scénářů Playwright.
+
+Regrese současného výpadku přehledu a detailu selhala na `a6e26f3`. Po doplnění opravy prošel TypeScript, 320 aplikačních a databázových testů a všech 32 partnerských scénářů Playwright.
 
 ## Provozní vydání
 

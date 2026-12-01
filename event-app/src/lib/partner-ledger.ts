@@ -65,10 +65,11 @@ export function barterLabel(row: LedgerSummary) {
 export async function readLedger(db: SupabaseClient, edition: string) {
   const rows: LedgerIndex = {};
   for (let from = 0; ;) {
-    const { data, error, count } = await db
+    const { data, error, count, status } = await db
       .rpc("partner_ledger", { p_edition: edition }, { count: "exact" })
       .order("prospect_id")
       .range(from, from + 499);
+    if (status === 401 || status === 403 || error?.code === "42501") return {};
     if (error || !Array.isArray(data)) return null;
     for (const row of data as LedgerSummary[]) rows[row.prospect_id] = row;
     from += data.length;

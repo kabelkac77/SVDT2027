@@ -342,11 +342,13 @@ function LedgerForm({
 export function PartnerLedger({
   edition,
   row,
+  summaryUnavailable = false,
   onChange,
   onPartner,
 }: {
   edition: string;
   row: LedgerSummary;
+  summaryUnavailable?: boolean;
   onChange: () => void;
   onPartner?: () => void;
 }) {
@@ -420,16 +422,19 @@ export function PartnerLedger({
         details?.can_write !== false && (
           <LedgerForm
             action={action}
-            details={details}
+            details={summaryUnavailable ? undefined : details}
             edition={edition}
             prospect={row.prospect_id}
             onClose={() => setAction(null)}
-            onReload={refreshDetails}
+            onReload={() => {
+              if (summaryUnavailable) onChange();
+              return refreshDetails();
+            }}
             onSaved={() => finish(true)}
             onAccessChange={() => finish(false)}
           />
         )}
-      {failed ? (
+      {summaryUnavailable ? null : failed ? (
         <p role="status">
           Pohyby se nepodařilo načíst.{" "}
           <button onClick={() => void refreshDetails()}>Načíst znovu</button>

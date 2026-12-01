@@ -245,19 +245,44 @@ async function startPayment(page: Page, amount: string) {
 test("budget keeps a lost payment response through a failed detail poll and hides it on access loss", async ({
   page,
 }) => {
+  await verifyPaymentRetryThroughOutage(page, false);
+});
+
+test("budget keeps the original payment through an outage of both summary and detail", async ({
+  page,
+}) => {
+  test.setTimeout(45000);
+  await verifyPaymentRetryThroughOutage(page, true);
+});
+
+async function verifyPaymentRetryThroughOutage(
+  page: Page,
+  wholeBudget: boolean,
+) {
   const database = await setupLedgerDatabase();
   const { db } = database;
   try {
-    let unavailable = false;
+    let detailUnavailable = false;
+    let summaryUnavailable = false;
+    let summaryFailures = 0;
+    let detailFailures = 0;
     let dropNext = true;
     const writes: unknown[] = [];
     await signInLedger(page, f.vojta, database, {
-      detailUnavailable: () => unavailable,
+      detailUnavailable: () => {
+        if (detailUnavailable) detailFailures += 1;
+        return detailUnavailable;
+      },
+      summaryUnavailable: () => {
+        if (summaryUnavailable) summaryFailures += 1;
+        return summaryUnavailable;
+      },
       dropReply: (request) => {
         writes.push(request);
         if (!dropNext) return false;
         dropNext = false;
-        unavailable = true;
+        detailUnavailable = true;
+        summaryUnavailable = wholeBudget;
         return true;
       },
     });
@@ -271,12 +296,35 @@ test("budget keeps a lost payment response through a failed detail poll and hide
     await expect(
       dialog(page).getByText(/Pohyby se nepodařilo načíst/),
     ).toBeVisible({ timeout: 12000 });
+    if (wholeBudget) {
+      await expect
+        .poll(() => summaryFailures > 0 && detailFailures > 0, {
+          timeout: 12000,
+        })
+        .toBe(true);
+      await expect(budgetTotals(page)).toHaveCount(0);
+    }
     await expect(label(page, "Částka (Kč)")).toHaveCount(0);
     expect(writes).toHaveLength(1);
     await expect(
       dialog(page).getByRole("button", { name: "Zkusit znovu" }),
     ).toBeDisabled();
-    unavailable = false;
+    if (wholeBudget) {
+      const restoredDetail = page.waitForResponse(
+        (response) =>
+          response.url().includes("/rpc/partner_ledger_details") &&
+          response.ok(),
+      );
+      detailUnavailable = false;
+      await restoredDetail;
+      await expect(budgetTotals(page)).toHaveCount(0);
+      await expect(overview(page)).toHaveCount(0);
+      await expect(
+        dialog(page).getByRole("button", { name: "Zkusit znovu" }),
+      ).toBeDisabled();
+    }
+    detailUnavailable = false;
+    summaryUnavailable = false;
     await dialog(page).getByRole("button", { name: "Načíst znovu" }).click();
     await dialog(page).getByRole("button", { name: "Zkusit znovu" }).click();
     await expect(dialog(page)).toHaveCount(0);
@@ -319,16 +367,26 @@ test("budget keeps a lost payment response through a failed detail poll and hide
       "delete from svdt_finance.partner_grants where edition_id=$1 and user_id=$2",
       [f.edition, f.vojta],
     );
-    unavailable = false;
+    if (wholeBudget) {
+      // The summary is the first read to recover and confirms the lost grant.
+      summaryUnavailable = false;
+    } else {
+      detailUnavailable = false;
+    }
     await expect(dialog(page)).toHaveCount(0, { timeout: 12000 });
     await expect(budgetTotals(page)).toHaveCount(0);
     await expect(page.getByText("123,45 Kč", { exact: false })).toHaveCount(0);
+    await expect(
+      page.getByText(
+        "V tomto ročníku nemáš přístup k žádným partnerským příjmům.",
+      ),
+    ).toBeVisible();
     expect(await audit()).toHaveLength(3);
     expect(writes).toHaveLength(4);
   } finally {
     await db.close();
   }
-});
+}
 
 test("an open budget discovers a partner and receipt created in another account", async ({
   page,

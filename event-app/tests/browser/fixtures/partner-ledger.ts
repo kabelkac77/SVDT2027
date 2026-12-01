@@ -10,6 +10,7 @@ type LedgerRequest = {
 };
 type LedgerFaults = {
   dropReply?: (request: LedgerRequest) => boolean;
+  summaryUnavailable?: () => boolean;
   detailUnavailable?: (prospect: string) => boolean;
 };
 
@@ -63,8 +64,15 @@ export async function signInLedger(
     const args =
       route.request().method() === "POST" ? route.request().postDataJSON() : {};
     const edition = args.p_edition ?? filters.get("p_edition");
-    if (source === "partner_ledger")
+    if (source === "partner_ledger") {
+      if (faults.summaryUnavailable?.()) {
+        return route.fulfill({
+          status: 503,
+          json: { message: "Fiktivní výpadek přehledu" },
+        });
+      }
       return route.fulfill({ json: await read(actor, edition) });
+    }
     if (source === "partner_ledger_details") {
       const prospect = args.p_prospect ?? filters.get("p_prospect");
       if (faults.detailUnavailable?.(prospect)) {
