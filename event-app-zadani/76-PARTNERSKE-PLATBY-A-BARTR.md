@@ -28,6 +28,14 @@ Automatická prohlížečová sada používá fiktivní přihlášení a spoušt
 
 Místně prošly `npm run typecheck`, `npm test` (320 aplikačních a databázových testů), `npx playwright test -c playwright.partner-list.config.ts` (28 scénářů) a `npm run build:test-web` s fiktivním klientským nastavením.
 
+### Opravy po review PR #84
+
+- **Ztracené potvrzení a výpadek detailu.** Otevřený formulář uchová přesné zadání a UUID původního zápisu. Dokud je detail nedostupný, údaje formuláře se skryjí a zápis čeká na úspěšné načtení. Po obnově použije **Zkusit znovu** stejné UUID. Regrese v PGlite ověřila jediný pohyb 12 000 Kč a jediný audit. Samostatně zadaný shodný převod měl vlastní UUID. Po odebrání finančního grantu zmizel formulář i finanční přehled.
+- **Nová firma v otevřeném Rozpočtu.** Když finanční přehled vrátí nový ročníkový záznam, klient při stejném automatickém načtení doplní údaje o partnerovi. Ve dvou přihlášených testovacích relacích se bez obnovení stránky zobrazila nová firma, její příjem 4 200 Kč v součtu a odkaz na správného partnera.
+- **Konflikt přiřazení v Partnerech.** Při konfliktu se znovu přečtou podrobnosti. Formulář zobrazí aktuální částku, použije její verzi a čeká na další potvrzení. Dvě relace ověřily změnu 2 000 → 3 000 → 4 000 Kč. Celkový příjem zůstal 12 000 Kč.
+
+Všechny tři regrese nejprve reprodukovaly nálezy na commitu `927fbd4`. Po opravách prošly TypeScript, 320 aplikačních a databázových testů a všech 31 partnerských scénářů Playwright.
+
 ## Provozní vydání
 
 Na schváleném cíli ověřit katalog a stávající rozsahy finančních grantů, přidat nové finanční tabulky do povinného inventáře zálohy, prověřit obnovu a provést přejímku se skutečnými účty. Při návratu ke staršímu webu ponechat nové tabulky a zaznamenané pohyby v databázi. Starší web nemá jejich zobrazení ani zápis. Pro schválení migrace platí [plán s otiskem SQL](shared-deployment-plan.json).

@@ -3,6 +3,7 @@ import {
   ledgerFixture as f,
   setupLedgerDatabase,
 } from "../fixtures/partner-ledger-db";
+import { signInLedger } from "./fixtures/partner-ledger";
 
 const overview = (page: Page) =>
   page.getByRole("region", { name: "Platby a barter" });
@@ -18,7 +19,8 @@ test("partner and budget share payments, barter, invoice allocations and permiss
   page,
 }) => {
   test.setTimeout(60000);
-  const { db, as, read, details, write } = await setupLedgerDatabase();
+  const database = await setupLedgerDatabase();
+  const { db, details } = database;
   const vlasta = page;
   const vojtaContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -32,112 +34,18 @@ test("partner and budget share payments, barter, invoice allocations and permiss
     const paymentRequests: unknown[] = [];
     let dropPaymentResponse = true;
 
-    async function signIn(p: Page, actor: string) {
-      p.setDefaultTimeout(7500);
-      const account = {
-        id: actor,
-        email: "fixture@example.test",
-        aud: "authenticated",
-        role: "authenticated",
-        created_at: "2026-01-01T00:00:00Z",
-        app_metadata: {},
-        user_metadata: {},
-      };
-      await p.route("**/auth/v1/user", (route) =>
-        route.fulfill({ json: account }),
-      );
-      await p.route("**/rest/v1/**", async (route) => {
-        const url = new URL(route.request().url());
-        const source = url.pathname.split("/").at(-1)!;
-        const filters = url.searchParams;
-        if (source === "save_partner_ledger") {
-          const { p_edition, p_prospect, p_request, p_change } = route
-            .request()
-            .postDataJSON();
-          try {
-            const id = await write(
-              actor,
-              p_change,
-              p_request,
-              p_edition,
-              p_prospect,
-            );
-            if (actor === f.vlasta && p_change.kind === "payment") {
-              paymentRequests.push(route.request().postDataJSON());
-              if (dropPaymentResponse) {
-                dropPaymentResponse = false;
-                return route.abort("connectionreset");
-              }
-            }
-            return route.fulfill({ json: id });
-          } catch (error) {
-            const { code, message } = error as {
-              code?: string;
-              message: string;
-            };
-            return route.fulfill({
-              status: code === "42501" ? 403 : 400,
-              json: { code, message },
-            });
-          }
-        }
-        const args =
-          route.request().method() === "POST"
-            ? route.request().postDataJSON()
-            : {};
-        const edition = args.p_edition ?? filters.get("p_edition");
-        if (source === "partner_ledger")
-          return route.fulfill({ json: await read(actor, edition) });
-        if (source === "partner_ledger_details")
-          return route.fulfill({
-            json: await details(
-              actor,
-              edition,
-              args.p_prospect ?? filters.get("p_prospect"),
-            ),
-          });
-        if (source === "partner_amounts" || source === "partner_invoices")
-          return route.fulfill({
-            json: await as(actor, `select * from ${source}($1)`, [edition]),
-          });
-        if (
-          [
-            "editions",
-            "edition_members",
-            "organizations",
-            "people",
-            "partner_prospects",
-            "edition_partnerships",
-            "partner_deliverables",
-            "partner_historical_records",
-            "audit_log",
-          ].includes(source)
-        )
-          return route.fulfill({
-            json: await as(actor, `select * from ${source}`),
-          });
-        return route.fulfill({ status: 404, json: {} });
-      });
-      const encode = (value: object) =>
-        Buffer.from(JSON.stringify(value)).toString("base64url");
-      const token = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({
-        sub: actor,
-        exp: Math.floor(Date.now() / 1000) + 3600,
-        role: "authenticated",
-        session_id: actor,
-      })}.fixture`;
-      await p.goto(
-        `/#access_token=${token}&refresh_token=fixture&expires_in=3600&token_type=bearer&type=signup`,
-      );
-      await expect(
-        p.getByRole("heading", { name: "Partneři", exact: true }),
-      ).toBeVisible();
-    }
-
-    await signIn(vlasta, f.vlasta);
-    await signIn(vojta, f.vojta);
-    await signIn(reader, f.reader);
-    await signIn(member, f.member);
+    await signInLedger(vlasta, f.vlasta, database, {
+      dropReply: (request) => {
+        if (request.p_change.kind !== "payment") return false;
+        paymentRequests.push(request);
+        const drop = dropPaymentResponse;
+        dropPaymentResponse = false;
+        return drop;
+      },
+    });
+    await signInLedger(vojta, f.vojta, database);
+    await signInLedger(reader, f.reader, database);
+    await signInLedger(member, f.member, database);
 
     await budget(vojta).click();
     const budgetTotals = vojta.getByLabel("Souhrn partnerských příjmů");
@@ -311,5 +219,232 @@ test("partner and budget share payments, barter, invoice allocations and permiss
       noFinanceContext.close(),
     ]);
     await db.close();
+  }
+});
+
+const budgetTotals = (page: Page) =>
+  page.getByLabel("Souhrn partnerských příjmů");
+const cashCell = (page: Page) =>
+  page.getByRole("button", { name: `Kč: ${f.name}`, exact: true });
+const save = (page: Page) =>
+  dialog(page).getByRole("button", { name: "Uložit", exact: true }).click();
+
+async function openBudgetPartner(page: Page, name = f.name) {
+  await budget(page).click();
+  await page.getByRole("button", { name, exact: true }).click();
+}
+
+async function startPayment(page: Page, amount: string) {
+  await page
+    .getByRole("button", { name: "Zapsat platbu", exact: true })
+    .click();
+  await label(page, "Datum").fill("2027-03-01");
+  await label(page, "Částka (Kč)").fill(amount);
+}
+
+test("budget keeps a lost payment response through a failed detail poll and hides it on access loss", async ({
+  page,
+}) => {
+  const database = await setupLedgerDatabase();
+  const { db } = database;
+  try {
+    let unavailable = false;
+    let dropNext = true;
+    const writes: unknown[] = [];
+    await signInLedger(page, f.vojta, database, {
+      detailUnavailable: () => unavailable,
+      dropReply: (request) => {
+        writes.push(request);
+        if (!dropNext) return false;
+        dropNext = false;
+        unavailable = true;
+        return true;
+      },
+    });
+    await openBudgetPartner(page);
+
+    await startPayment(page, "12 000");
+    await save(page);
+    await expect(dialog(page).getByRole("alert")).toContainText(
+      "nepodařilo ověřit",
+    );
+    await expect(
+      dialog(page).getByText(/Pohyby se nepodařilo načíst/),
+    ).toBeVisible({ timeout: 12000 });
+    await expect(label(page, "Částka (Kč)")).toHaveCount(0);
+    expect(writes).toHaveLength(1);
+    await expect(
+      dialog(page).getByRole("button", { name: "Zkusit znovu" }),
+    ).toBeDisabled();
+    unavailable = false;
+    await dialog(page).getByRole("button", { name: "Načíst znovu" }).click();
+    await dialog(page).getByRole("button", { name: "Zkusit znovu" }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    expect(writes[1]).toEqual(writes[0]);
+    const movements = () =>
+      db
+        .query(
+          "select amount_minor from svdt_finance.movements order by created_at",
+        )
+        .then((r) => r.rows);
+    const audit = () =>
+      db
+        .query("select request_id from svdt_finance.ledger_changes")
+        .then((r) => r.rows);
+    expect(await movements()).toEqual([{ amount_minor: 1200000 }]);
+    expect(await audit()).toHaveLength(1);
+
+    // A separate entry with exactly the same fields is intentional.
+    await startPayment(page, "12 000");
+    await save(page);
+    await expect(dialog(page)).toHaveCount(0);
+    expect(await movements()).toEqual([
+      { amount_minor: 1200000 },
+      { amount_minor: 1200000 },
+    ]);
+    expect(await audit()).toHaveLength(2);
+    expect(writes[2]).not.toEqual(writes[0]);
+
+    // Revoke the grant while the next committed payment is still unresolved in the UI.
+    dropNext = true;
+    await startPayment(page, "123,45");
+    await save(page);
+    await expect(dialog(page).getByRole("alert")).toContainText(
+      "nepodařilo ověřit",
+    );
+    await expect(
+      dialog(page).getByText(/Pohyby se nepodařilo načíst/),
+    ).toBeVisible({ timeout: 12000 });
+    await db.query(
+      "delete from svdt_finance.partner_grants where edition_id=$1 and user_id=$2",
+      [f.edition, f.vojta],
+    );
+    unavailable = false;
+    await expect(dialog(page)).toHaveCount(0, { timeout: 12000 });
+    await expect(budgetTotals(page)).toHaveCount(0);
+    await expect(page.getByText("123,45 Kč", { exact: false })).toHaveCount(0);
+    expect(await audit()).toHaveLength(3);
+    expect(writes).toHaveLength(4);
+  } finally {
+    await db.close();
+  }
+});
+
+test("an open budget discovers a partner and receipt created in another account", async ({
+  page,
+  browser,
+}) => {
+  const database = await setupLedgerDatabase();
+  const otherAccount = await browser.newContext();
+  try {
+    const vlasta = await otherAccount.newPage();
+    await signInLedger(page, f.vojta, database);
+    await signInLedger(vlasta, f.vlasta, database);
+    await budget(page).click();
+    await expect(budgetTotals(page)).toContainText(inCzk("0"));
+
+    const name = "Nová fiktivní firma";
+    await vlasta
+      .getByRole("button", { name: "+ Přidat partnera", exact: true })
+      .click();
+    await vlasta.getByLabel("Název organizace").fill(name);
+    await vlasta
+      .getByRole("combobox", { name: "Owner *", exact: true })
+      .selectOption(f.vlasta);
+    await vlasta.getByLabel("Stav spolupráce *").selectOption("neosloven");
+    await vlasta
+      .getByRole("button", { name: "Uložit partnera", exact: true })
+      .click();
+    await vlasta
+      .getByRole("button", { name: "Platby a barter", exact: true })
+      .click();
+    await startPayment(vlasta, "4 200");
+    await label(vlasta, "Poznámka").fill("První příjem nové firmy");
+    await save(vlasta);
+    await expect(overview(vlasta)).toContainText(inCzk("4 200"));
+
+    await expect(budgetTotals(page)).toContainText(inCzk("4 200"), {
+      timeout: 12000,
+    });
+    await page.getByRole("button", { name, exact: true }).click();
+    await page
+      .getByRole("listitem")
+      .filter({ hasText: "První příjem nové firmy" })
+      .getByRole("button", { name: "Otevřít partnera" })
+      .click();
+    await expect(
+      page.getByRole("heading", { name, exact: true }),
+    ).toBeVisible();
+    await expect(overview(page)).toContainText(inCzk("4 200"));
+  } finally {
+    await otherAccount.close();
+    await database.db.close();
+  }
+});
+
+test("partner allocation conflict loads the current amount and version before saving again", async ({
+  page,
+  browser,
+}) => {
+  const database = await setupLedgerDatabase();
+  const otherAccount = await browser.newContext();
+  try {
+    const { write, details, read } = database;
+    const id = await write(f.vlasta, {
+      kind: "payment",
+      amount_minor: 1200000,
+      posted_on: "2027-03-01",
+      note: "",
+    });
+    await write(f.vlasta, {
+      kind: "allocation",
+      payment_id: id,
+      invoice_id: f.invoice,
+      amount_minor: 200000,
+      version: 0,
+    });
+    const vojta = await otherAccount.newPage();
+    await signInLedger(page, f.vlasta, database);
+    await signInLedger(vojta, f.vojta, database);
+    for (const p of [page, vojta]) {
+      await cashCell(p).click();
+      await p.getByRole("button", { name: "Přiřadit k faktuře" }).click();
+      await p
+        .getByRole("combobox", { name: "Faktura", exact: true })
+        .selectOption(f.invoice);
+      await expect(label(p, "Přiřazená částka (Kč)")).toHaveValue("2000");
+    }
+    await label(vojta, "Přiřazená částka (Kč)").fill("3 000");
+    await save(vojta);
+    await expect(dialog(vojta)).toHaveCount(0);
+    await label(page, "Přiřazená částka (Kč)").fill("4 000");
+    await save(page);
+    await expect(dialog(page).getByRole("alert")).toContainText(
+      "Přiřazení se mezitím změnilo",
+    );
+    await expect(label(page, "Přiřazená částka (Kč)")).toHaveValue("3000");
+    const assignment = async () =>
+      (await details(f.vlasta))?.movements.find(
+        (movement) => movement.id === id,
+      )?.allocations[0];
+    expect(await assignment()).toMatchObject({
+      amount_minor: 300000,
+      version: 2,
+    });
+    await label(page, "Přiřazená částka (Kč)").fill("4 000");
+    await save(page);
+    await expect(dialog(page)).toHaveCount(0);
+    expect(await assignment()).toMatchObject({
+      amount_minor: 400000,
+      version: 3,
+    });
+    expect((await read(f.vlasta))[0].received_minor).toBe(1200000);
+    expect(
+      (await database.db.query("select * from svdt_finance.ledger_changes"))
+        .rows,
+    ).toHaveLength(4);
+  } finally {
+    await otherAccount.close();
+    await database.db.close();
   }
 });

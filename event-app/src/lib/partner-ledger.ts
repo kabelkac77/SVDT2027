@@ -82,10 +82,11 @@ export async function readLedgerDetails(
   edition: string,
   prospect: string,
 ) {
-  const { data, error } = await db.rpc("partner_ledger_details", {
+  const { data, error, status } = await db.rpc("partner_ledger_details", {
     p_edition: edition,
     p_prospect: prospect,
   });
+  if (status === 401 || status === 403 || error?.code === "42501") return null;
   if (error) throw error;
   return data as LedgerDetails | null;
 }

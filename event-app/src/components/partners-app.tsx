@@ -212,11 +212,10 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   const [ledgerRevision, setLedgerRevision] = useState(0);
   const ledger =
     ledgerSnapshot?.edition === editionId ? ledgerSnapshot.rows : undefined;
-  function reloadLedger() {
-    setLedgerRevision((n) => n + 1);
-  }
+  const reloadLedger = useCallback(() => setLedgerRevision((n) => n + 1), []);
   useEffect(() => {
     if (demo || !data || !editionId) return;
+    const snapshot = data;
     let active = true;
     let pending = false;
     async function read() {
@@ -225,6 +224,37 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       let rows: LedgerIndex | null;
       try {
         rows = await readLedger(supabase()!, editionId);
+        if (active && rows && view === "finance") {
+          const organizations = new Set(
+            snapshot.organizations.map((organization) => organization.id),
+          );
+          const known = new Set(
+            snapshot.prospects
+              .filter((prospect) => organizations.has(prospect.organization_id))
+              .map((prospect) => prospect.id),
+          );
+          if (Object.keys(rows).some((prospect) => !known.has(prospect))) {
+            try {
+              const latest = await loadData();
+              const available = new Set(
+                latest.organizations.map((organization) => organization.id),
+              );
+              if (
+                active &&
+                latest.prospects.some(
+                  (prospect) =>
+                    rows?.[prospect.id] &&
+                    !known.has(prospect.id) &&
+                    available.has(prospect.organization_id),
+                )
+              ) {
+                setData(latest);
+              }
+            } catch {
+              // Keep the available rows and try missing partner metadata on the next poll.
+            }
+          }
+        }
       } catch {
         rows = null;
       } finally {

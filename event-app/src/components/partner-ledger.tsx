@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { supabase } from "@/lib/backend";
 import { czk, money } from "@/lib/finance";
 import { dateLabel, todayPrague } from "@/lib/model";
@@ -41,7 +47,6 @@ const errors: Record<string, string> = {
     "Vratka musí následovat po platbě a vejít se do nepřiřazené částky. Přiřazení lze nejprve snížit.",
   INVOICE_NOT_FOUND: "Faktura už není k dispozici.",
   PAYMENT_NOT_FOUND: "Platba už není k dispozici.",
-  VERSION_CONFLICT: "Přiřazení se mezitím změnilo. Otevři formulář znovu.",
   REQUEST_REUSED: "Tento požadavek už byl použit. Otevři formulář znovu.",
 };
 
@@ -51,14 +56,16 @@ function LedgerForm({
   edition,
   prospect,
   onClose,
+  onReload,
   onSaved,
   onAccessChange,
 }: {
   action: Action;
-  details: LedgerDetails;
+  details: LedgerDetails | undefined;
   edition: string;
   prospect: string;
   onClose: () => void;
+  onReload: () => Promise<LedgerDetails | null | undefined>;
   onSaved: () => void;
   onAccessChange: () => void;
 }) {
@@ -70,6 +77,12 @@ function LedgerForm({
   const [error, setError] = useState("");
   const [invoiceId, setInvoiceId] = useState("");
   const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(todayPrague);
+  const [note, setNote] = useState("");
+  const [payment, setPayment] = useState(
+    "payment" in action ? action.payment : null,
+  );
+  const [allocationConflict, setAllocationConflict] = useState(false);
   useEffect(() => {
     const element = dialog.current!;
     element.showModal();
@@ -77,25 +90,54 @@ function LedgerForm({
   }, []);
   const invoices =
     action.kind === "allocation"
-      ? details.invoices.filter(
+      ? (details?.invoices.filter(
           (invoice) =>
             invoice.status === "issued" ||
-            action.payment.allocations.some(
+            payment?.allocations.some(
               (a) => a.invoice_id === invoice.id && a.amount_minor > 0,
             ),
-        )
+        ) ?? [])
       : [];
+  async function refreshAllocation() {
+    const current = await onReload();
+    const next = current?.movements.find(
+      (movement) => movement.id === payment?.id,
+    );
+    if (!next?.allocations || !current?.can_write) {
+      setError(
+        "Přiřazení se mezitím změnilo. Aktuální přiřazení se nepodařilo načíst.",
+      );
+      return;
+    }
+    const prior = next.allocations.find((a) => a.invoice_id === invoiceId);
+    setPayment(next);
+    setAmount(prior ? String(prior.amount_minor / 100) : "");
+    setAllocationConflict(false);
+    setError(
+      "Přiřazení se mezitím změnilo. Načetla se aktuální částka. Zkontroluj ji před dalším uložením.",
+    );
+  }
+  async function retryRead() {
+    if (lock.current) return;
+    lock.current = true;
+    setSaving(true);
+    try {
+      if (allocationConflict) await refreshAllocation();
+      else await onReload();
+    } finally {
+      lock.current = false;
+      setSaving(false);
+    }
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (lock.current) return;
+    if (lock.current || !details?.can_write || allocationConflict) return;
     if (!pending.current) {
-      const fields = new FormData(event.currentTarget);
-      const note = String(fields.get("note") ?? "").trim();
-      const posted_on = String(fields.get("date") ?? "");
+      const description = note.trim();
       try {
         let change: LedgerChange;
         if (action.kind === "allocation") {
-          const prior = action.payment.allocations.find(
+          const prior = payment?.allocations.find(
             (a) => a.invoice_id === invoiceId,
           );
           change = {
@@ -109,8 +151,8 @@ function LedgerForm({
           change = {
             kind: "barter",
             amount_minor: amount.trim() ? money(amount) : null,
-            note,
-            posted_on,
+            note: description,
+            posted_on: date,
           };
         } else {
           const minor = money(amount);
@@ -120,11 +162,16 @@ function LedgerForm({
               ? {
                   kind: "refund",
                   amount_minor: minor,
-                  note,
-                  posted_on,
+                  note: description,
+                  posted_on: date,
                   payment_id: action.payment.id,
                 }
-              : { kind: "payment", amount_minor: minor, note, posted_on };
+              : {
+                  kind: "payment",
+                  amount_minor: minor,
+                  note: description,
+                  posted_on: date,
+                };
         }
         pending.current = { id: crypto.randomUUID(), change };
       } catch (cause) {
@@ -149,6 +196,14 @@ function LedgerForm({
       const failure = cause as { code?: string; message?: string };
       if (failure.code === "42501") {
         onAccessChange();
+      } else if (
+        failure.message === "VERSION_CONFLICT" &&
+        action.kind === "allocation"
+      ) {
+        pending.current = null;
+        setUncertain(false);
+        setAllocationConflict(true);
+        await refreshAllocation();
       } else if (failure.message && Object.hasOwn(errors, failure.message)) {
         pending.current = null;
         setUncertain(false);
@@ -177,77 +232,93 @@ function LedgerForm({
     >
       <h2 id="ledger-form-title">{actionLabel(action.kind)}</h2>
       <form onSubmit={submit}>
-        <fieldset disabled={saving || uncertain}>
-          {action.kind === "allocation" ? (
+        {details ? (
+          <fieldset disabled={saving || uncertain || allocationConflict}>
+            {action.kind === "allocation" ? (
+              <label>
+                Faktura
+                <select
+                  value={invoiceId}
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    setInvoiceId(id);
+                    const prior = payment?.allocations.find(
+                      (a) => a.invoice_id === id,
+                    );
+                    setAmount(prior ? String(prior.amount_minor / 100) : "");
+                  }}
+                  required
+                >
+                  <option value="">Vyber fakturu</option>
+                  {invoices.map((invoice) => (
+                    <option key={invoice.id} value={invoice.id}>
+                      {invoice.reference}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <label>
+                Datum
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(event) => setDate(event.target.value)}
+                  required
+                />
+              </label>
+            )}
             <label>
-              Faktura
-              <select
-                value={invoiceId}
-                onChange={(event) => {
-                  const id = event.target.value;
-                  setInvoiceId(id);
-                  const prior = action.payment.allocations.find(
-                    (a) => a.invoice_id === id,
-                  );
-                  setAmount(prior ? String(prior.amount_minor / 100) : "");
-                }}
-                required
-              >
-                <option value="">Vyber fakturu</option>
-                {invoices.map((invoice) => (
-                  <option key={invoice.id} value={invoice.id}>
-                    {invoice.reference}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <label>
-              Datum
+              {action.kind === "barter"
+                ? "Ocenění (Kč)"
+                : action.kind === "allocation"
+                  ? "Přiřazená částka (Kč)"
+                  : "Částka (Kč)"}
               <input
-                name="date"
-                type="date"
-                defaultValue={todayPrague()}
-                required
+                inputMode="decimal"
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+                required={action.kind !== "barter"}
               />
             </label>
-          )}
-          <label>
-            {action.kind === "barter"
-              ? "Ocenění (Kč)"
-              : action.kind === "allocation"
-                ? "Přiřazená částka (Kč)"
-                : "Částka (Kč)"}
-            <input
-              inputMode="decimal"
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              required={action.kind !== "barter"}
-            />
-          </label>
-          {action.kind === "allocation" ? (
-            <p className="muted small">
-              Zadej celkovou část této platby pro vybranou fakturu. Nulou
-              přiřazení odebereš.
-            </p>
-          ) : (
-            <label>
-              {action.kind === "barter" ? "Popis" : "Poznámka"}
-              <textarea
-                name="note"
-                maxLength={2000}
-                rows={2}
-                required={action.kind === "barter"}
-              />
-            </label>
-          )}
-        </fieldset>
+            {action.kind === "allocation" ? (
+              <p className="muted small">
+                Zadej celkovou část této platby pro vybranou fakturu. Nulou
+                přiřazení odebereš.
+              </p>
+            ) : (
+              <label>
+                {action.kind === "barter" ? "Popis" : "Poznámka"}
+                <textarea
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                  maxLength={2000}
+                  rows={2}
+                  required={action.kind === "barter"}
+                />
+              </label>
+            )}
+          </fieldset>
+        ) : (
+          <p role="status">Pohyby se nepodařilo načíst.</p>
+        )}
         {error && (
           <p role="alert" className="error">
             {error}
           </p>
         )}
         <div className="form-actions">
+          {(!details || allocationConflict) && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void retryRead()}
+            >
+              {allocationConflict
+                ? "Načíst aktuální přiřazení"
+                : "Načíst znovu"}
+            </button>
+          )}
           <button
             type="button"
             disabled={saving || uncertain}
@@ -255,7 +326,11 @@ function LedgerForm({
           >
             Zrušit
           </button>
-          <button type="submit" className="primary" disabled={saving}>
+          <button
+            type="submit"
+            className="primary"
+            disabled={saving || !details || allocationConflict}
+          >
             {uncertain ? "Zkusit znovu" : "Uložit"}
           </button>
         </div>
@@ -277,70 +352,118 @@ export function PartnerLedger({
 }) {
   const [details, setDetails] = useState<LedgerDetails | null>();
   const [failed, setFailed] = useState(false);
-  const [revision, setRevision] = useState(0);
   const [action, setAction] = useState<Action | null>(null);
   const [notice, setNotice] = useState("");
+  const detailRequest = useRef(0);
   const budgetView = !!onPartner;
+  const refreshDetails = useCallback(async () => {
+    const request = ++detailRequest.current;
+    try {
+      const next = await readLedgerDetails(
+        supabase()!,
+        edition,
+        row.prospect_id,
+      );
+      if (request !== detailRequest.current) return;
+      setDetails(next);
+      setFailed(false);
+      if (!next?.can_write) setAction(null);
+      return next;
+    } catch {
+      if (request !== detailRequest.current) return;
+      setDetails(undefined);
+      setFailed(true);
+    }
+  }, [edition, row.prospect_id]);
   useEffect(() => {
-    let current = true;
     let pending = false;
     async function read() {
       if (pending) return;
       pending = true;
-      try {
-        const next = await readLedgerDetails(
-          supabase()!,
-          edition,
-          row.prospect_id,
-        );
-        if (current) {
-          setDetails(next);
-          setFailed(false);
-        }
-      } catch {
-        if (current) {
-          setDetails(null);
-          setFailed(true);
-        }
-      } finally {
-        pending = false;
-      }
+      await refreshDetails();
+      pending = false;
     }
     void read();
     const timer = budgetView ? window.setInterval(read, 5000) : undefined;
     return () => {
-      current = false;
+      detailRequest.current += 1;
       window.clearInterval(timer);
     };
   }, [
     budgetView,
-    edition,
-    row.prospect_id,
-    revision,
+    refreshDetails,
     row.received_minor,
     row.barter_minor,
     row.unpriced_barters,
     row.can_write,
   ]);
+  useEffect(() => {
+    if (!row.can_write) setAction(null);
+  }, [row.can_write]);
+  useEffect(() => {
+    if (details === null) onChange();
+  }, [details, onChange]);
 
   function finish(saved: boolean) {
     setAction(null);
-    setRevision((n) => n + 1);
     setNotice(saved ? "Zápis byl uložen." : "");
     if (!saved) setDetails(undefined);
+    void refreshDetails();
     onChange();
   }
 
-  if (failed)
-    return (
-      <p role="status">
-        Pohyby se nepodařilo načíst.{" "}
-        <button onClick={() => setRevision((n) => n + 1)}>Načíst znovu</button>
-      </p>
-    );
-  if (details === undefined) return <p role="status">Načítám pohyby…</p>;
-  if (!details) return <p role="status">Finanční údaje nejsou dostupné.</p>;
+  return (
+    <>
+      {action &&
+        row.can_write &&
+        details !== null &&
+        details?.can_write !== false && (
+          <LedgerForm
+            action={action}
+            details={details}
+            edition={edition}
+            prospect={row.prospect_id}
+            onClose={() => setAction(null)}
+            onReload={refreshDetails}
+            onSaved={() => finish(true)}
+            onAccessChange={() => finish(false)}
+          />
+        )}
+      {failed ? (
+        <p role="status">
+          Pohyby se nepodařilo načíst.{" "}
+          <button onClick={() => void refreshDetails()}>Načíst znovu</button>
+        </p>
+      ) : details === undefined ? (
+        <p role="status">Načítám pohyby…</p>
+      ) : !details ? (
+        <p role="status">Finanční údaje nejsou dostupné.</p>
+      ) : (
+        <LedgerContent
+          details={details}
+          row={row}
+          notice={notice}
+          onAction={setAction}
+          onPartner={onPartner}
+        />
+      )}
+    </>
+  );
+}
 
+function LedgerContent({
+  details,
+  row,
+  notice,
+  onAction,
+  onPartner,
+}: {
+  details: LedgerDetails;
+  row: LedgerSummary;
+  notice: string;
+  onAction: (action: Action) => void;
+  onPartner?: () => void;
+}) {
   const canWrite = row.can_write && details.can_write;
   const balance =
     row.confirmed_minor === null
@@ -369,11 +492,11 @@ export function PartnerLedger({
           <button
             type="button"
             className="primary"
-            onClick={() => setAction({ kind: "payment" })}
+            onClick={() => onAction({ kind: "payment" })}
           >
             Zapsat platbu
           </button>
-          <button type="button" onClick={() => setAction({ kind: "barter" })}>
+          <button type="button" onClick={() => onAction({ kind: "barter" })}>
             Zapsat barter
           </button>
         </div>
@@ -444,7 +567,7 @@ export function PartnerLedger({
                   <button
                     type="button"
                     onClick={() =>
-                      setAction({ kind: "allocation", payment: movement })
+                      onAction({ kind: "allocation", payment: movement })
                     }
                   >
                     Přiřadit k faktuře
@@ -456,7 +579,7 @@ export function PartnerLedger({
                     <button
                       type="button"
                       onClick={() =>
-                        setAction({ kind: "refund", payment: movement })
+                        onAction({ kind: "refund", payment: movement })
                       }
                     >
                       Zapsat vratku
@@ -490,17 +613,6 @@ export function PartnerLedger({
           </li>
         ))}
       </ul>
-      {action && canWrite && (
-        <LedgerForm
-          action={action}
-          details={details}
-          edition={edition}
-          prospect={row.prospect_id}
-          onClose={() => setAction(null)}
-          onSaved={() => finish(true)}
-          onAccessChange={() => finish(false)}
-        />
-      )}
     </section>
   );
 }
