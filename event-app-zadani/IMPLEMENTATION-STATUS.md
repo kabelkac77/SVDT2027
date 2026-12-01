@@ -1,5 +1,11 @@
 # Stav implementace
 
+## 2026-12-01 · výchozí stav pro vývoj v Sol 6.2
+
+Větev `codex/partneri-rocnik` obsahuje místní dodávky ročníkových změn, částek a faktur. Doklady o ověření patří k příslušným verzím níže. U předchozího [Draft PR82](https://github.com/kabelkac77/SVDT2027/pull/82) byla 1. 12. na `798a88d` ověřena dokončená kontrola `app` s výsledkem SUCCESS. Dřívější běhy na tomto základu zaznamenaly nativní pád V8. Příčina zůstává otevřená. Novou kontrolu eviduj vždy u odpovídajícího SHA.
+
+Nová dodávka má připravenou [kartu stavů a mobilního seznamu Partnerů](75-PREDANI-SOL-6-2.md). Toto předání mění dokumentaci. Sdílená aktivace částek, faktur a Crew, ruční Brigády, úplný Rozpočet a ověření vzdálené obnovy zůstávají otevřené.
+
 ## 2026-11-30 — fakturace Partnerů
 
 Místní verze eviduje faktury přímo v tabulce Partnerů. Dva přihlášené testovací účty ověřily vytvoření, storno, konflikt, bezpečné opakování po ztrátě odpovědi a čtení podle ročníku. Proběhla místní obnova včetně obou dokladů a jejich auditu. Aktivace na sdíleném cíli čeká. [Evidence a přejímka](71-PARTNERSKE-FAKTURY.md).

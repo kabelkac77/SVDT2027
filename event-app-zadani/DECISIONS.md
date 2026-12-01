@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-12-01 · vývoj v Sol 6.2 a nezávislá kontrola
+
+Sol 6.2 implementuje jednotlivé karty, provádí testy, průběžně aktualizuje Markdown a opravuje nálezy. Řídicí chat posuzuje produktový směr a kontroluje konkrétní verzi změny podle SHA a důkazů. Karta je připravená k review po otevření Draft PR. Místní přejímka a ověření na skutečném cíli se evidují zvlášť. [Větev, první karta a předávací postup](75-PREDANI-SOL-6-2.md).
+
 ## 2026-12-01 — dva rovnocenní hlavní správci celé aplikace SVDT
 
 Vojta a Vlasta vidí všechny interní evidence a mají všechna aplikační oprávnění. Přístup vedení platí napříč ročníky. Ostatní dostávají jen práci a údaje ve svém výslovně přiděleném rozsahu. Při založení dalšího ročníku vedení vybírá přístupy ostatních lidí. [Matice rolí](69-ARCHITEKTURA-A-AKCEPTACE.md) · [Přechod ročníku](72-PRINCIPY-A-PREDANI-VYVOJE.md).

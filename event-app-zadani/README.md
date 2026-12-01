@@ -2,8 +2,10 @@
 
 Tato složka je source of truth pro organizační strukturu SVDT 2027 a připravovanou eventovou aplikaci.
 
+**Aktuální vstup pro vývoj i review** je [předání pro Sol 6.2](75-PREDANI-SOL-6-2.md). Obsahuje první kartu, větev, akceptační seznam, postup předání k nezávislé kontrole a startovací prompt.
+
 ## Dokumenty
-- HANDOFF-CLAUDE.md — vstup pro Claude Code, aktuální stav, mapa kódu, testy a priority; instrukce jsou pouze v `../event-app/CLAUDE.md` a `../event-app/AGENTS.md`.
+- HANDOFF-CLAUDE.md zachovává historii průběhu do listopadu 2026.
 - CONTEXT.md — organizační kontext, role, procesy a rozhodnutí.
 - APP_ARCHITECTURE.md — hrubá architektura aplikace.
 - BACKLOG.md — otevřené body, podklady a další práce.
@@ -15,10 +17,8 @@ Tato složka je source of truth pro organizační strukturu SVDT 2027 a připrav
 - SPOLUPRACE-A-ZALOHY.md — návrh spolupráce Claude/Codex a požadavek na denní zálohy/CSV/Excel; provoz zatím není aktivovaný.
 
 ## Pořadí vývoje
-1. Uzavřít architekturu.
-2. Modul Partneři.
-3. Modul Finance.
-4. Následně personál, závodníci, mapy/zóny, Race Control a další části.
+
+První vydání zahrnuje Partnery, Personál, Brigády a ruční Rozpočet. Začíná stavy a mobilním seznamem Partnerů. Ruční rozpočet naváže už na první partnerské finanční položky. [Podrobné pořadí a přejímka](74-PRODUKTOVE-ROZHODNUTI.md).
 
 Dokumentace je živá. Nová rozhodnutí se mají průběžně zapisovat sem, aby nezůstávala pouze v chatu.
 

@@ -2,6 +2,8 @@
 
 ## První vydání pro organizaci a ekonomiku ročníku
 
+**První samostatná dodávka** je [převod stavů Partnerů, výchozí filtr a mobilní seznam](75-PREDANI-SOL-6-2.md). Dokument uvádí kritéria pro převzetí i požadované ověření.
+
 - [ ] Partneři s rychlým ručním zápisem, stavy, plněním a mobilním detailem.
 - [ ] Personál v kategoriích s ruční domluvou, časy a omezeným přístupem k odměnám.
 - [ ] Brigády s termíny, odpověďmi a skutečnými hodinami nad společným adresářem osob.
