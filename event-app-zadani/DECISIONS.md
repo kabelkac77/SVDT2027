@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-12-01 — doplatek partnera po archivaci ročníku
+
+Vojta nebo Vlasta může u partnerské faktury z archivního ročníku zvolit „Zapsat pozdní úhradu“. Příjem se vykáže ke skutečnému datu, sníží dluh u původní faktury a ročník zůstane zamčený. [Příklad s lednovým doplatkem](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
 ## 2026-11-30 — výběr loňského týmu pro přístupy v novém ročníku
 
 Při založení dalšího ročníku aplikace nabídne loňský tým s původními rolemi. Správce vybere lidi, podle potřeby upraví jejich práva a potvrdí výběr najednou. Nový ročník zpřístupní jen vybraným účtům podle potvrzených oprávnění. [Pravidlo přechodu a přejímka](72-PRINCIPY-A-PREDANI-VYVOJE.md).

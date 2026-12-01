@@ -26,6 +26,8 @@ Při otevření dalšího ročníku se znovu použijí ověřené identity. V ro
 
 ### Stejná firma ve dvou ročnících
 
+**Otevřená volba pro seznam firem.** Doporučujeme nabídnout loňské firmy k výběru a vybrané přidat do nového ročníku jako kandidáty. Způsob sestavení seznamu Partnerů se rozhoduje samostatně od již schváleného výběru uživatelských přístupů.
+
 Firma i její aktuální kontakt mají společnou identitu. Zahájení další spolupráce potřebuje jen nový ročníkový záznam s odkazem na tutéž organizaci. Současná funkce `save_partner` při zakládání vyžaduje rozsah `both`. U existující organizace aktualizuje její profil a zvyšuje jeho verzi. Pro přidání známé firmy do dalšího ročníku navrhujeme samostatnou operaci, která zapíše pouze ročníkovou část. Ověří přístup ke zdrojové firmě, právo zápisu do cílového ročníku a způsobilost odpovědné osoby v tomto ročníku.
 
 **Přejímka.** Vlasta otevře loňskou firmu. Kolega mezitím opraví její telefon. Po zařazení do nového ročníku se zobrazí opravený kontakt a jeho verze se přidáním nezmění. Pokud už někdo firmu zařadil a přidal poznámku, další pokus zachová jediný záznam i tuto poznámku. Otevřená faktura a nedodané loňské plnění zůstávají dohledatelné u původní spolupráce. [Současný zápis Partnerů](../event-app/supabase/migrations/202611291318_partner_write_scope.sql).
@@ -41,6 +43,10 @@ Firma i její aktuální kontakt mají společnou identitu. Zahájení další s
 - **Provoz a obnova.** Fiktivní demo, oddělené místní testování a sdílený web mají zřetelně rozlišitelné údaje. Dnešní cesta `/aplikace-test/` používá skutečný společný backend. Před živým DDL určit projekt, přečíst katalog, porovnat stav migrací, vymezit rozsah a obnovit odpovídající zálohu mimo živý cíl. Návrh pro pravidelný provoz je denní šifrovaná vzdálená kopie včetně databáze/Auth, bajtů příloh, konfigurace a přístupů potřebných k obnově. Zahrnout aktuální SQLite po dobu místních zápisů. Obnovovací klíč mít dostupný mimo zálohovaný systém. Při přejímce stáhnout vzdálenou kopii, obnovit ji, přihlásit dvě různé role, otevřít přílohu a změřit dobu obnovy. Při návratu verze webu lze vrátit původní artefakt. Návrat dat musí vypořádat zápisy vzniklé od snímku.
 
 ### Příklady pro ověření celé aplikace
+
+**Pozdní úhrada po archivaci · potvrzeno 1. 12. 2026.** Vojta nebo Vlasta u původní faktury použije „Zapsat pozdní úhradu“. Úhrada má skutečné datum přijetí a vazbu na fakturu a finanční položku původního ročníku. Archiv zůstane zamčený. Návrh pro vývoj je připojit samostatný finanční pohyb s autorem zápisu, nebo přiřadit převod, který už je evidovaný. Běžný zápis do archivované faktury a změna partnerovy dohody zůstanou uzamčené.
+
+**Přejímka.** Partner doplatí 10 000 Kč dne 12. ledna 2028 na fakturu závodu 2027. Dluh k 31. prosinci 2027 činí 10 000 Kč, po přiřazení lednové úhrady činí 0 Kč. Přehled přijatých plateb za leden ukáže 10 000 Kč jednou. Již evidovaný převod i opakování požadavku po ztrátě odpovědi zachovají jediný příjem. Server ověří oprávnění k této operaci pro ročník faktury. Běžný čtenář ji nemůže provést. Jde o zadání pro vývoj skutečných úhrad.
 
 | Fiktivní situace | Očekávaný výsledek |
 | --- | --- |
@@ -72,7 +78,7 @@ Návrh obrazovky **Nastavení → Uživatelé** zachová tři samostatné úkony
 | Vojta a Vlasta plánují ročník | V roce 2027 mohou oba spravovat pozvánky a práva. Pro nový ročník vyberou z loňského týmu lidi a po případných úpravách hromadně potvrdí jejich práva. | Přejímka na třech účtech: první si po potvrzení zachová roli, druhý dostane upravený rozsah a třetí, nevybraný, přístup z tohoto převodu nezíská. Opakování stejného potvrzení nevytvoří duplicitní členství a práva ve zdrojovém ročníku se zachovají. |
 | Vlasta projde jednoho partnera od oslovení po uzavření | Potvrzené jsou dva sloupce Kč a Bartr, ruční uzavření i s otevřenými závazky a možnost později rozdělit jednu platbu mezi faktury. Zbývá projít mapování starších stavů. | Přechody stavů a výše uvedené příklady plnění, platby, vratky a pozdějšího přiřazení. |
 | Vedoucí obsazuje pátek a sobotu | Potvrzeno: vedoucí ve své oblasti může přidat člověka na směnu a po domluvě potvrdit jeho účast. Ve výchozím nastavení mají přehled všech odměn jen Vojta a Vlasta. Vedoucí smí číst odměny své oblasti po výslovném přidělení. Člen vidí vlastní práci a na vyžádání jména kolegů na stejné směně. Konkrétní způsob hlášení chybějících míst zůstává k projití. | Přejímka se dvěma oblastmi: vedoucí registrace smí obsadit a potvrdit sobotu na registraci, zápis do VIP musí databáze bez dalšího přidělení odmítnout. |
-| Vedení uzavírá rozpočet a přebírá aplikaci | Rozpočtové členění včetně afterparty, více dokladů a úhrad, přeplatek, osobní výdaj, výjimky registrací a oprava po archivaci. Odpovědnost za provoz, přijatelná ztráta údajů a čas obnovy. | Rozhraní mezi moduly, příklady součtů, pořadí vydání, postup návratu a akceptační seznam. |
+| Vedení uzavírá rozpočet a přebírá aplikaci | Pozdní úhrada partnerské faktury má potvrzený postup. Zbývají rozpočtové členění včetně afterparty, přeplatky a další opravy, osobní výdaje, výjimky registrací a provozní cíle obnovy. | Rozhraní mezi moduly, příklady součtů, pořadí vydání, postup návratu a akceptační seznam. |
 
 Rozhodnutí o tarifu, přístupu do cílového projektu, konkrétních účtech či spuštění skutečného importu se vedou jako provozní závislosti. Lze připravit použitelné zadání pro místní vývoj i s dosud nedostupným produkčním přístupem.
 
