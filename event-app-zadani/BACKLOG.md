@@ -1,10 +1,11 @@
 # MASTER BACKLOG
 
-## První vydání podle tří pracovních tabulek
+## První vydání pro organizaci a ekonomiku ročníku
 
 - [ ] Partneři s rychlým ručním zápisem, stavy, plněním a mobilním detailem.
 - [ ] Personál v kategoriích s ruční domluvou, časy a omezeným přístupem k odměnám.
 - [ ] Brigády s termíny, odpověďmi a skutečnými hodinami nad společným adresářem osob.
+- [ ] Ruční Rozpočet celého ročníku pro Vojtu a Vlastu. Plán, skutečné příjmy a výdaje, zůstatky a osobní proplacení, propojené s Partnery bez dvojího zápisu.
 
 [Pravidla, návaznosti a kritéria převzetí](74-PRODUKTOVE-ROZHODNUTI.md). Roční checklisty a harmonogram z minulých let představují zásobu příkladů pro pozdější úkoly.
 

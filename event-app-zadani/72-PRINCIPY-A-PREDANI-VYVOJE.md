@@ -88,14 +88,14 @@ Rozhodnutí o tarifu, přístupu do cílového projektu, konkrétních účtech 
 
 ## 5. Samostatné dodávky pro Sol 6.2
 
-Pro nejbližší vývoj má přednost [minimalistická první verze](74-PRODUKTOVE-ROZHODNUTI.md). Dodá Partnery, Personál a Brigády. Tabulka níže popisuje také širší navazující etapy. Celý rozpočet, pokročilá správa přístupů a provozní integrace se přebírají později.
+Pro nejbližší vývoj platí [rozsah první verze](74-PRODUKTOVE-ROZHODNUTI.md). Hlavní priority jsou Partneři, Personál a Rozpočet. Brigády mají samostatný pracovní přehled a společný adresář osob s Personálem. Finanční základ vzniká už s Partnery. Provozní integrace a širší správa přístupů mají vlastní pořadí.
 
 | Pořadí a dodávka | Z čeho vycházet a co předat | Kdy je celek použitelný |
 | --- | --- | --- |
 | 1. Partneři v denní práci | Kód na `8176c39`, původní partnerské stavy a existující finanční položka a faktury. Oddělit dokončení obchodního postupu od dílčí dodávky skutečných úhrad. | Uživatel najde aktivního partnera, po odmítnutí jej dohledá filtrem, zachová plnění po znovuotevření. Zápis částečné platby jednou upraví přehled spolupráce i rozpočet. |
 | 2. Ručně použitelná Crew | Ročníkové role, kategorie a pracovní řádky. V odděleném cíli nejprve vyzkoušet založení a práci bez importu. | Jedna osoba má dvě práce, potvrzení páteční směny ponechá sobotní místo volné. Vedoucí a člen uvidí jen povolené údaje. Historická odměna se do nové dohody nepřenese. |
-| 3. Jednotní uživatelé a pozvánky | Navázat na existující Auth, partnerská členství, Crew a samostatné finanční granty. Práva potřebná pro předchozí celky se ověřují od začátku. | Pozvánka, její opakování, skutečné doručení a návrat po obnově hesla, odebrání přístupu v otevřené relaci, souběžný pokus odebrat posledního správce. |
-| 4. Celý rozpočet | Rozšířit existující příjmovou položku pro výdaje a ostatní zdroje. Jediný zdroj pro úhrady. Vymezit navázání registračních plateb se správcem veřejné registrace. | Oba vedoucí samostatně zaevidují vlastní výdaj. Proplacení nepřidá náklad podruhé. Jedna objednávka se dvěma jezdci a vráceným tričkem souhlasí s jediným příjmem a příslušnou vratkou. |
+| 3. Rozpočet a finance vedení | Rozšířit partnerskou položku na samostatné příjmy a výdaje, úhrady, barter a proplacení. | Vojta i Vlasta vidí plán, skutečné pohyby a otevřené zůstatky v celém ročníku. Částečná úhrada partnera i osobní výdaj se započtou právě jednou. |
+| 4. Jednotní uživatelé a pozvánky | Navázat na existující Auth, partnerská členství, Crew a samostatné finanční granty. Práva potřebná pro předchozí celky se ověřují od začátku. | Pozvánka, její opakování, skutečné doručení a návrat po obnově hesla, odebrání přístupu v otevřené relaci, souběžný pokus odebrat posledního správce. |
 | 5. Moje práce a provozní převzetí | Připojovat každou již fungující oblast po částech. Celý systém převzít po nacvičení vzdálené obnovy. | Viditelná blokace má termín, odpovědnou osobu a cestu k vyřešení. Z obnovené kopie lze otevřít finanční doklad s přílohou a ověřit rozdílná oprávnění. |
 
 Každý celek bude mít při předání vstupní větev, dotčené soubory, pravidla a příklad, závislosti na souběžné práci, očekávaný výsledek testu a samostatný stav vydání. U skutečného převodu Crew bude další krok podmíněný výslovným souhlasem s konkrétním plánem. Příprava zálohy a ověřená obnova předcházejí prvnímu zásahu do živé DB.

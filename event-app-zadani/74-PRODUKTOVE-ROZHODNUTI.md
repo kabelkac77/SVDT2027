@@ -4,13 +4,14 @@
 
 ## První použitelná verze
 
-Rozsahem prvního vydání jsou **Partneři, Personál a Brigády**. Vedení je otevře přímo pro pracovní ročník, brigádník má po přihlášení vlastní službu nebo termíny, které jsou mu zpřístupněné. Na počítači jde rychle přidat řádek a upravit jednotlivý údaj. Na mobilu se stejný záznam otevře v jednom sloupci. Čas a místo mají být čitelné hned, podrobnosti až po klepnutí. Každá evidence má vlastní použitelnou dodávku.
+Rozsahem prvního vydání jsou **Partneři, Personál, Brigády a Rozpočet**. Vedení je otevře přímo pro pracovní ročník, brigádník má po přihlášení vlastní službu nebo termíny, které jsou mu zpřístupněné. Na počítači jde rychle přidat řádek a upravit jednotlivý údaj. Na mobilu se stejný záznam otevře v jednom sloupci. Čas a místo mají být čitelné hned, podrobnosti až po klepnutí. Každá evidence má vlastní použitelnou dodávku.
 
 | Evidence | Co se zadává ručně | Co udělá aplikace |
 | --- | --- | --- |
 | **Partneři** | Začít názvem firmy. Postupně doplnit odpovědnou osobu, stav, kontakt, další krok či datum, poznámku a domluvené plnění. Podklady mohou začít jediným odkazem a druh spolupráce krátkým popisem. Odhad, potvrzenou částku a přijaté peníze či barter zadává člověk s finančním oprávněním. | Vyhledá firmu, zobrazí poslední uložené údaje a seřadí termíny. Peněžní pohyb zaznamenaný u partnera se jednou promítne do společné finanční evidence. Pro přijetí platby lze doklad přiřadit i později. |
 | **Personál** | Začít člověkem nebo neobsazenou prací v ručně pojmenované kategorii. Doplnit pozici, kdo ji řeší, domluvu, pracovní kontakt a páteční či sobotní časy podle potřeby. Odměna a merch mají oddělený přístup. Osobu lze zapsat bez uživatelského účtu. | Ukáže skupiny a detail pod člověkem. Z výslovného potvrzení konkrétní práce a termínu spočítá obsazená místa. Skupina bez jmen zůstává otevřená. Na mobilu brigádník otevře svoji službu, místo a pracovní kontakt i bez přiděleného úkolu. |
 | **Brigády během roku** | Vypsat datum, volitelně čas, místo, co se bude dělat a poznámku. Ke konkrétnímu termínu zaznamenat každému člověku odpověď, třeba „může“, „nemůže“ nebo „ještě neví“, s místem pro vlastní domluvu. Po brigádě ručně doplnit skutečnou účast a odpracované hodiny. Organizátor může zapsat i to, co se dozvěděl telefonicky. | Na počítači nabídne termíny v řádcích a účastníky ve sloupcích. Na telefonu zobrazí nejbližší vlastní termín. Sečte zadané hodiny podle člověka či termínu. Prázdné pole zůstane neurčené. Odpověď předem sama nepotvrdí příchod, hodiny ani výplatu. |
+| **Rozpočet** | Příjmy a výdaje za celý ročník, ruční plán, domluvené částky, evidence dokladů a skutečných úhrad. | Zobrazí plánovaný a průběžně očekávaný výsledek, peněžní pohyby a otevřené zůstatky. Částky u partnerů vycházejí ze stejných položek. |
 
 **Podklad pro rozhodnutí.** Návrh pro ročník 2027 navazuje na tři poskytnuté pracovní tabulky z předchozího ročníku. U Partnerů se vedle stavu eviduje kontakt, fakturace, podklady a plnění. Personál kombinuje pozici, domluvu, kontakt a odměnu. Brigády používají datumové řádky, účastníky ve sloupcích a směs slovních odpovědí, poznámek a čísel. Historické barvy, texty a vzorce samy neurčují, co bylo potvrzeno, odpracováno či zaplaceno.
 
@@ -19,6 +20,22 @@ Rozsahem prvního vydání jsou **Partneři, Personál a Brigády**. Vedení je 
 **Co se automatizuje.** Ukládání, kontrola souběžné úpravy, historie, filtry, zůstatky a součty. Kdo bude pracovat, kam půjde, kdo má další krok, zda se něco splnilo a co se má přenést z loňského plánu, zadává tým. Při otevření dalšího ročníku aplikace podle dřívější dohody připraví firmy jako kandidáty. Lidi a jejich přístupy do nového ročníku vybírá správce. Docházka, fotografie, podrobný harmonogram ani schválení dalším člověkem nejsou podmínkou běžného zápisu.
 
 **Úkoly a časový plán.** Další tři historické podklady ukazují opakující se typy práce od přípravy během roku přes stavbu, tisk a dopravu až po demontáž. Pokud tým letos potřebuje úkol, stačí název a podle potřeby kdo, dokdy, stav a poznámka. Položka programu může navíc dostat čas konání. Vzniká ručně nebo vědomým výběrem jednotlivé činnosti z historie. Loňská osoba, datum, stav splnění a úhrada se z historického checklistu nepřebírají automaticky. Vstupní dokumenty zůstávají soukromé.
+
+### Rozpočet a ekonomika ročníku
+
+Vojta a Vlasta vidí a upravují celý rozpočet 2027 a mohou každý samostatně zaznamenat výdaj i úhradu. Pro finance platí samostatná oprávnění i pro součty a odkazy z ostatních modulů. Na počítači otevřou ročníkovou tabulku se třemi rychlými akcemi **Přidat příjem**, **Přidat výdaj** a **Zapsat úhradu**. Na telefonu lze např. zapsat nákup materiálu, částku, datum a kdo ho zaplatil. Doklad nebo splatnost lze doplnit později.
+
+| Otázka vedení | Co uvidí |
+| --- | --- |
+| Jak rozpočtově vychází závod? | Plán příjmů, plán výdajů a jejich rozdíl. Vedle původního plánu je průběžný odhad výsledku. Pro každou celou položku použije aktuální domluvenou částku, kde chybí, vezme plán. Známou nulu respektuje a u neoceněných položek přizná, že je součet neúplný. |
+| Co už opravdu přišlo a odešlo? | Skutečně přijaté a vydané peníze se skutečným datem. Vratky mají vazbu na původní pohyb. Závod a afterparty lze zobrazit zvlášť nebo dohromady. Oceněný barter je samostatný součet. |
+| Co je potřeba vyřídit? | Neuhrazené i částečně uhrazené pohledávky a závazky, osobní výdaje k proplacení a přijaté částky k přiřazení nebo vrácení. Podle zadané splatnosti zvýraznit položky po termínu. Ze součtu lze otevřít konkrétní záznam. |
+
+Řádek lze začít názvem a směrem. Kategorie může být třeba startovné, dotace, partneři, technika, produkce nebo personál. Příjem či výdaj lze doplnit i bez vazby na jiný modul. U nákupu zaplaceného rovnou lze jedním potvrzením uložit skutečnou cenu položky a její úhradu. Peněžní pohyb vyžaduje částku, datum a směr. Evidovat lze více plateb k jednomu dokladu i jednu platbu k více dokladům. Částka, která zbude po přiřazení, zůstává u protistrany k vypořádání. Domluvená odměna odkazuje na jeden výdaj. Odpracované hodiny samy nevytvářejí výplatu. Historické celé Kč, hodinové součty a souhrnné řádky z dřívějších tabulek se nepřenášejí jako úhrady.
+
+**Přejímka na fiktivních údajích.** Partner s domluvenými 30 000 Kč pošle 12 000 Kč a dodá věcné ceny za 5 000 Kč navíc. V rozpočtu i u partnera se objeví jediný příjem 12 000 Kč, peněžní doplatek 18 000 Kč a samostatný barter 5 000 Kč. Jiný příklad ověří osobní nákup za 1 600 Kč a proplacení 1 000 Kč. Celkový náklad zůstane 1 600 Kč, z prostředků pořadatele odešlo 1 000 Kč a člověku zbývá vrátit 600 Kč. Při rozdělení nákladu mezi závod a afterparty musí díly dát původní částku. Opakování uložení po výpadku nesmí navýšit žádný součet.
+
+**Výchozí stav.** Pro partnerský odhad, potvrzenou částku a evidenci faktur existuje místní finanční položka a ověřené místní průchody. První vývojový krok ji rozšíří o samostatný rozpočtový příjem a výdaj a přístup pro vedení celého ročníku. Druhý přidá úhrady, zůstatky, osobní vyrovnání a souhrny nad stejnými položkami. Oba kroky patří do první verze. Automatické načítání banky, propojení s účetnictvím a převod historického Excelu mají vlastní pozdější rozsah. [Finanční plán](11-FINANCE-IMPLEMENTACNI-PLAN.md) · [Podklad původního rozpočtu](11-FINANCE-PODKLAD.md) · [Místní evidence částek](70-PARTNERSKE-CASTKY.md) · [Místní evidence faktur](71-PARTNERSKE-FAKTURY.md).
 
 ## Pozorování před zjednodušením
 
@@ -33,7 +50,7 @@ Společný ročník, odpovědnost za práci a evidence peněz na jednom místě 
 
 ## Návaznosti pro další etapy ročníku
 
-Toto je dlouhodobý směr pro práci před závodem a po něm. Rozsah první verze a její přejímku určují tři evidence výše a následující pořadí vývoje.
+Toto je dlouhodobý směr pro práci před závodem a po něm. Rozsah první verze a její přejímku určují čtyři pracovní přehledy výše a následující pořadí vývoje.
 
 | Situace | Rozhodnutí | Podle čeho převezmeme výsledek |
 | --- | --- | --- |
@@ -49,14 +66,17 @@ Zvláštní přínos pro malý tým má přehled změn v harmonogramu. Jeden př
 
 ## Pořadí vývoje a přejímka první verze
 
-1. **Partneři.** Navázat na existující tabulku, stavy a filtr. V aktivním ročníku založit firmu pouze podle názvu, doplnit poznámku na počítači, znovu ji najít na telefonu a opravit další krok. Plnění lze vést ručně bez provozního úkolu. Navazující finanční zápis používá současnou ročníkovou položku.
+1. **Partneři.** Navázat na existující tabulku, stavy a filtr. V aktivním ročníku založit firmu pouze podle názvu, doplnit poznámku na počítači, znovu ji najít na telefonu a opravit další krok. Plnění lze vést ručně bez provozního úkolu. Navazující finanční zápis používá současnou ročníkovou položku. Se stejným základem má vedení dostat první ručně editovatelnou rozpočtovou tabulku pro samostatné příjmy a výdaje.
 2. **Personál.** Zachovat rozbalovací skupiny. V ručně založené kategorii evidovat neobsazenou práci, přidělit konkrétní osobu a potvrdit jen sobotu. Tatáž osoba může mít jinou páteční práci. Člen týmu uvidí vlastní službu, vedoucí obsadí svoji oblast a k odměnám musí mít samostatný přístup. Počet potřebných míst mění Vojta nebo Vlasta.
-3. **Brigády.** Nad stejným adresářem osob dodat samostatný přehled termínů. Na fiktivních datech ručně zapsat kladnou odpověď s časovou výhradou, druhou osobu bez odpovědi a nakonec hodiny pouze účastníkovi, který dorazil. Oprava hodin aktualizuje součet právě jednou a nevytvoří odměnu ani úhradu. Člen může měnit jen svoji odpověď na zpřístupněný termín, organizátor ve svěřené oblasti upraví termín a skutečnost.
-4. **Po převzetí tří evidencí.** Dodat širší správu účtů a úplný rozpočet, pokračovat ručními úkoly, programem a kartami zón podle skutečného použití. Přístupy, bezpečné ukládání a obnovitelná záloha se řeší už u prvního sdíleného celku. Původní návrhy Race Control, mapy, pozadí GPS, WhatsAppu, portálů a automatických upozornění zůstávají navazujícími etapami. Každá začne samostatným rozhodnutím o konkrétním použití.
+
+   **Brigády.** Nad stejným adresářem osob dodat samostatný přehled termínů. Na fiktivních datech ručně zapsat kladnou odpověď s časovou výhradou, druhou osobu bez odpovědi a nakonec hodiny pouze účastníkovi, který dorazil. Oprava hodin aktualizuje součet právě jednou a nevytvoří odměnu ani úhradu. Člen může měnit jen svoji odpověď na zpřístupněný termín, organizátor ve svěřené oblasti upraví termín a skutečnost. Tento přehled může postupovat souběžně s rozpočtem.
+
+3. **Rozpočet.** Navázat na rozpočtovou tabulku dodanou s Partnery a doplnit pohyby a vypořádání. Samostatnou ruční evidenci celého ročníku převzít v témže prvním vydání. Převzetí ověří i běžný výdaj bez partnera, částečnou platbu, rozdělení závod/afterparty a osobní proplacení podle příkladů výše.
+4. **Po první verzi.** Dodat širší správu účtů a podle skutečné potřeby navázat programem, kartami zón a integracemi. Přístupy, bezpečné ukládání a obnovitelná záloha se řeší už u prvního sdíleného celku.
 
 ## Zavedení a přejímka pozdějších etap
 
-Následující průchody se použijí vždy až u příslušné dodávky. Pro první tři evidence platí konkrétní příklady v pořadí vývoje výše.
+Následující průchody se použijí vždy až u příslušné dodávky. Pro první čtyři pracovní přehledy platí konkrétní příklady v pořadí vývoje výše.
 
 - **Kancelář.** Na fiktivní firmě Vlasta bez nápovědy najde otevřený závazek, doplní termín a předá jej produkci. Vojta dohledá doplatek a zdroj částky. Běžná práce na počítači je dostupná klávesnicí. V běžném partnerském seznamu na obrazovce 390 × 844 se při základní velikosti textu ukáže první partner ještě před posunem stránky. Rozšířenou tabulku lze otevřít zvlášť. [Východisko pro přizpůsobení obsahu displeji](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
 - **Před závodem.** Nováček na vlastním telefonu bez vysvětlování najde sraz, čas a kontakt a rozezná změněný pokyn. Vedoucí zkusí výměnu v obsazení a předání jedné závady. Jeden iPhone, jeden Android, ztráta signálu, obnovení přístupu a pokus člověka z jiné oblasti. Pro běžnou práci musí stačit jedna ruka. Čas a zaváhání pozorovat při zkoušce, výsledek zapsat až po ní.

@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-12-01 — Rozpočet je součást první verze
+
+Tři pracovní tabulky určují podobu Partnerů, Personálu a Brigád. Vedení potřebuje vedle nich samostatný ruční Rozpočet už v první verzi. Společný finanční základ se připraví s Partnery a obslouží také příjmy a výdaje bez vazby na partnera. Vojta i Vlasta mohou samostatně spravovat celý rozpočet 2027. Později přijdou integrace banky a účetnictví. [Přehled ekonomiky a přejímka](74-PRODUKTOVE-ROZHODNUTI.md).
+
 ## 2026-12-01 — první verze podle tří pracovních evidencí
 
 Vojta potvrdil jako výchozí podklady tabulky Partnerů, Personálu a Brigád. Preferuje ruční zadávání a jednoduché nastavování. Historické checklisty, roční práce a časový plán mají ukázat rozsah činností. Konkrétní práci pro nový ročník tým vybírá vědomě. Návrh vývoje využije stávající aplikaci a přidá termíny brigád se samostatnou odpovědí a skutečnými hodinami. [Rozsah a příklady přejímky](74-PRODUKTOVE-ROZHODNUTI.md).

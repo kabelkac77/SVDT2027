@@ -2,7 +2,7 @@
 
 ## Potvrzené zadání
 
-Aktuální první vydání má tři ručně editovatelné evidence. Partneři vedou ročníkovou domluvu, Personál práce na závodě a Brigády jednotlivé termíny během roku. Personál a Brigády sdílejí osobu. První verze zahrnuje jen finanční údaje potřebné u příslušného záznamu. Celý rozpočet a provozní funkce níže se doplňují po částech. [Závazný rozsah a přejímka první verze](74-PRODUKTOVE-ROZHODNUTI.md).
+První vydání zahrnuje Partnery, Personál, Brigády a samostatný Rozpočet. Personál a Brigády sdílejí osobu. Rozpočet vlastní ročníkové příjmy, výdaje a úhrady a poskytuje partnerské částky v rozsahu oprávnění. Přijatou částku zadá pořadatel jednou u partnera nebo v rozpočtu. [Závazný rozsah a přejímka první verze](74-PRODUKTOVE-ROZHODNUTI.md).
 
 Partneři, Crew a Rozpočet jsou v tomto pořadí hlavními moduly. Vývoj provádí přímo Codex. Aplikace používá společný ročník, české pracovní tabulky, Exo a stávající barvy SVDT. Provozní moduly a rozpracované veřejné registrace mají vlastní návaznosti. Před zápisem zkontrolovat obě pracovní kopie a u překryvů koordinovat konkrétní soubory.
 
@@ -46,7 +46,7 @@ V původní pracovní kopii jsou samostatné registrační migrace `202611290001
 2. Oddělit zápis ročníkové spolupráce od profilu firmy. Rozsah prvního místního kroku je níže.
 3. Dokončit Partnery včetně použitelných stavů a minimálního finančního zápisu. Odhad musí jít založit už při oslovení, částečná úhrada patří k existující položce.
 4. Aktivovat vymezenou Crew pro ruční práci, ověřit ji více účty. Převod skutečné místní evidence až po samostatném výslovném pokynu, náhledu rozdílů a ověřené obnově.
-5. Sjednotit správu účtů a oprávnění. Dodat celý rozpočet, doklady, vypořádání a souhrny v povoleném rozsahu. Dokončit pravidelnou vzdálenou obnovu a provozní přejímku.
+5. V první verzi dodat ruční ročníkový rozpočet včetně samostatných výdajů, úhrad a osobních proplacení. Finanční základ vzniká už s Partnery. Přístupy k rozpočtu ověřit od prvního použití. Širší správu účtů a automatické integrace lze vydat samostatně.
 
 ## První změna Partnerů
 

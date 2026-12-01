@@ -36,13 +36,13 @@ WhatsApp může doručit odkaz nebo jednorázový přihlašovací kód. Existuj�
 
 ## Pořadí implementace a ověření
 
-Pro první vydání je rozhodující [pořadí tří pracovních evidencí](74-PRODUKTOVE-ROZHODNUTI.md). Mobilní průchod začíná u vlastní služby nebo vypsané brigády. Zóny, předávání úkolů a polohy následují až podle potřeb provozu.
+Pro první vydání je rozhodující [rozsah první verze](74-PRODUKTOVE-ROZHODNUTI.md). Vedení má vedle Partnerů, Personálu a Brigád samostatný Rozpočet. Na počítači může plánovat ročník a na telefonu ručně zapsat výdaj v místě nákupu. Mobilní vstup brigádníka vede k jeho vlastní službě.
 
 Po praktické kontrole partnerského dema a posouzení provozu upřesňuje [produktové rozhodnutí](74-PRODUKTOVE-ROZHODNUTI.md) pořadí. Mobilní seznam Partnerů přijde v první dodávce. Ve fázi přípravy následuje po kartě zóny harmonogram s cíleným předáním změn a otevřené práce. Výdej vybavení a pilot živé polohy lze dodat samostatně.
 
 1. **Partneři v kanceláři i v mobilu.** Začít kartou ve [vývojovém předání](72-PRINCIPY-A-PREDANI-VYVOJE.md). Dokončit stavy, filtr a návrat do rozpracovaného seznamu, potom platby a barter. Na počítači vyzkoušet editaci klávesnicí, na úzkém telefonu čitelný souhrn, dosažitelný detail a uložení po návratu. První výřez „Moje práce“ může využít tyto termíny a plnění hned.
 2. **Použitelná Crew a vlastní služba.** Navázat na dnešní [Crew](../event-app/src/components/crew-workspace.tsx) a [provozní pohledy](../event-app/src/components/operations-views.tsx). Nejprve ručně založit směnu a přidělit dva fiktivní lidi v odděleném prostředí. Otestovat otevření na telefonu rolí brigádníka, druhou směnu a odebrání přístupu. Převod skutečných lidí má vlastní schválení.
-3. **Uživatelé a finance.** Dokončit pozvání, návrat přímo ke službě, odebrání přístupu a ověřit cílené zobrazení bez odměn a cizích kontaktů. Následují skutečné výdaje, úhrady, proplacení, vratky a rozdělení nákladů. S týmem veřejných registrací sladit vazby přihlášek a plateb před změnou společných souborů.
+3. **Rozpočet a finance v první verzi.** K partnerským příjmům přidat ručně zadávané příjmy a výdaje celého ročníku. Na telefonu pořídit nákup zaplacený osobně, na počítači dohledat otevřený doplatek a zapsat proplacení. Práva obou vedoucích vyzkoušet proti účtu bez finančního přístupu. Budoucí automatické převzetí registračních plateb vyžaduje předem sladit rozhraní s veřejnými registracemi.
 4. **Příprava a den závodu.** Na existujících úkolech a zónách postupně vydat kartu zóny, předání směny a výdej vybavení. Skutečné mapové místo a přehled zón předcházejí živé vrstvě lidí. Zkouška sdílení na pozadí může v odděleném prostředí proběhnout dřív. Každý z těchto celků má samostatnou přejímku a přístup podle role.
 5. **Před každým živým zásahem.** Ověřit obě pracovní kopie, cílový projekt, změny registrací, oprávnění a obnovu odpovídající zálohy. Sdílený web pod `/aplikace-test/` používá skutečnou evidenci. Převzetí mobilního provozu vyžaduje průchod na obou telefonních platformách v terénu a změřenou obnovu podle níže uvedených cílů.
 
