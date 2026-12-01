@@ -1,5 +1,14 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-12-01 — kancelář, mobilní služba a závěrečné volby pro vývoj
+
+Od prvních dodávek má aplikace sloužit pro kancelářskou práci na počítači. Před závodem a v jeho den převažuje obsluha z telefonu, u brigádníků již od prvního přístupu. Doporučené provozní doplňky a přejímku obou zařízení shrnuje [plán pro kancelář a terén](73-KANCELAR-A-PROVOZ-V-TERENU.md). Rozsah diváků živé polohy a podoba mobilní části pro zamčený telefon v něm mají stav návrhu.
+
+- Schválené mapování Partnerů převádí Neosloven na Kandidát, Osloven na Oslovený, Potvrzen na Potvrzeno a Zamítnut na Odmítnutý. Řeší se a Uzavřeno nastavuje člověk.
+- Jeden výdaj lze rozdělit mezi závod a afterparty. Přeplatek u partnera zůstane k dalšímu přiřazení nebo evidenci vratky.
+- Kapacitu konkrétní směny, tedy potřebný počet lidí, mění jen Vojta a Vlasta. Vedoucí ve své oblasti může lidi přidělovat a potvrzovat.
+- Nejvyšší přípustná ztráta zápisů a nejdelší doba obnovy práce jsou postupně 24 h a 24 h při běžném provozu, 1 h a 3 h v sedmém až druhém dni před závodem, 10 min a 1 h den před závodem a 10 min a 30 min v den závodu. Splnění vyžaduje zkoušku úplné obnovy.
+
 ## 2026-12-01 — odpovědná osoba převzaté firmy
 
 Firmu převzatou do nového ročníku dál řeší stejný člověk jako loni, pokud má v novém ročníku právo upravovat Partnery. Jinak ji převezme Vlasta. [Pravidlo a příklad přejímky](72-PRINCIPY-A-PREDANI-VYVOJE.md).
