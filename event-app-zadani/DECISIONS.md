@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-12-01 — automatický seznam kandidátů z předchozího ročníku
+
+Vojta vybral automatické zařazení všech firem z loňského partnerského seznamu. Při založení roku 2028 vznikne pro každou takovou firmu kandidatura s vazbou na stávající organizaci. Stav loňské spolupráce, její dohody, peníze a plnění zůstávají u roku 2027. [Pravidlo a příklad přejímky](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
 ## 2026-12-01 — doplatek partnera po archivaci ročníku
 
 Vojta nebo Vlasta může u partnerské faktury z archivního ročníku zvolit „Zapsat pozdní úhradu“. Příjem se vykáže ke skutečnému datu, sníží dluh u původní faktury a ročník zůstane zamčený. [Příklad s lednovým doplatkem](72-PRINCIPY-A-PREDANI-VYVOJE.md).
