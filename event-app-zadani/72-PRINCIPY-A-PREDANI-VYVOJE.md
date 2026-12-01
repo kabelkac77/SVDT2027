@@ -102,6 +102,8 @@ Každý celek bude mít při předání vstupní větev, dotčené soubory, prav
 
 ## První karta pro implementaci po schválení
 
+Při předávání první dodávky patří ke stavům také navazující mobilní seznam. Měřitelný výsledek, pravidlo dokončení otevřeného plnění a pořadí dalších celků určuje [produktové rozhodnutí](74-PRODUKTOVE-ROZHODNUTI.md).
+
 **Partnerské stavy a výchozí filtr.** Uživatel otevře aktivní ročník, vidí kandidáty a rozjednanou práci, odmítnuté lze vrátit jedním filtrem. Text stavu, filtr, řazení, historie, tabulka i detail používají stejný význam. Potvrzený převod stávajících hodnot je `neosloven → Kandidát`, `osloven → Oslovený`, `potvrzen → Potvrzeno`, `zamítnut → Odmítnutý`. „Řeší se“ a „Uzavřeno“ vznikají rozhodnutím u dané spolupráce. Původní stav se zachová v historii. Datum dalšího kontaktu je dobrovolné.
 
 Výchozí soubory jsou `event-app/src/lib/model.ts`, `src/lib/partner-list.ts`, `src/components/partners-app.tsx`, `src/lib/backend.ts` a partnerské migrace. Postup začíná kontrolou v obou kopiích. Návrh změny zahrnuje chování již otevřeného staršího klienta a samostatný návrat předchozího webového artefaktu. Nové SQL má vlastní soubor. Dokončení kroku se ověří na dvou ročnících stejné firmy, čtenáři a editorovi. I po odmítnutí, návratu a konfliktu zůstane původní plnění a doklad dohledatelný. Další karta pro finanční pohyby použije stejnou ročníkovou položku. V dnešní místní verzi je její směr omezený na partnerský příjem.

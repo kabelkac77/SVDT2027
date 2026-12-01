@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-12-01 — produktové vedení po posouzení celého pracovního postupu
+
+Vojta svěřil volbu rozsahu a zjednodušení Codexu. Produktové rozhodnutí zahrnuje mobilní seznam už v první dodávce Partnerů, dokončení sjednaného plnění i po ručním uzavření spolupráce v aktivním ročníku a přímý vstup brigádníka do služby. Přehled programu má cílit změny na dotčené lidi. Provozní výtah pro výpadek a samostatný pilot poloh předcházejí spolehnutí na tyto funkce v terénu. [Rozsah, důvody a přejímka](74-PRODUKTOVE-ROZHODNUTI.md).
+
 ## 2026-12-01 — kancelář, mobilní služba a závěrečné volby pro vývoj
 
 Od prvních dodávek má aplikace sloužit pro kancelářskou práci na počítači. Před závodem a v jeho den převažuje obsluha z telefonu, u brigádníků již od prvního přístupu. Doporučené provozní doplňky a přejímku obou zařízení shrnuje [plán pro kancelář a terén](73-KANCELAR-A-PROVOZ-V-TERENU.md). Rozsah diváků živé polohy a podoba mobilní části pro zamčený telefon v něm mají stav návrhu.

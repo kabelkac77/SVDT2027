@@ -36,6 +36,8 @@ WhatsApp může doručit odkaz nebo jednorázový přihlašovací kód. Existuj�
 
 ## Pořadí implementace a ověření
 
+Po praktické kontrole partnerského dema a posouzení provozu upřesňuje [produktové rozhodnutí](74-PRODUKTOVE-ROZHODNUTI.md) pořadí. Mobilní seznam Partnerů přijde v první dodávce. Ve fázi přípravy následuje po kartě zóny harmonogram s cíleným předáním změn a otevřené práce. Výdej vybavení a pilot živé polohy lze dodat samostatně.
+
 1. **Partneři v kanceláři i v mobilu.** Začít kartou ve [vývojovém předání](72-PRINCIPY-A-PREDANI-VYVOJE.md). Dokončit stavy, filtr a návrat do rozpracovaného seznamu, potom platby a barter. Na počítači vyzkoušet editaci klávesnicí, na úzkém telefonu čitelný souhrn, dosažitelný detail a uložení po návratu. První výřez „Moje práce“ může využít tyto termíny a plnění hned.
 2. **Použitelná Crew a vlastní služba.** Navázat na dnešní [Crew](../event-app/src/components/crew-workspace.tsx) a [provozní pohledy](../event-app/src/components/operations-views.tsx). Nejprve ručně založit směnu a přidělit dva fiktivní lidi v odděleném prostředí. Otestovat otevření na telefonu rolí brigádníka, druhou směnu a odebrání přístupu. Převod skutečných lidí má vlastní schválení.
 3. **Uživatelé a finance.** Dokončit pozvání, návrat přímo ke službě, odebrání přístupu a ověřit cílené zobrazení bez odměn a cizích kontaktů. Následují skutečné výdaje, úhrady, proplacení, vratky a rozdělení nákladů. S týmem veřejných registrací sladit vazby přihlášek a plateb před změnou společných souborů.
