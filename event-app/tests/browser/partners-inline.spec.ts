@@ -488,7 +488,23 @@ test("signed-in mobile editor saves and repeats the same request after a lost re
 test("committed company without IČO is recovered when its open draft changes after a lost response", async ({
   page,
 }) => {
-  const name = "Fiktivní společnost bez IČO";
+  await verifyCreationAfterLostResponse(page, "committed");
+});
+
+test("rejected duplicate IČO can be corrected after a lost response", async ({
+  page,
+}) => {
+  await verifyCreationAfterLostResponse(page, "rejected");
+});
+
+async function verifyCreationAfterLostResponse(
+  page: Page,
+  outcome: "committed" | "rejected",
+) {
+  const rejected = outcome === "rejected";
+  const name = "Fiktivní společnost";
+  const usedRegistration = "00000001";
+  const correctedRegistration = "00000002";
   const editionId = "20000000-0000-4000-8000-000000000001";
   const db = new PGlite();
   try {
@@ -499,7 +515,7 @@ test("committed company without IČO is recovered when its open draft changes af
       create role authenticated nologin;
       grant usage on schema public, auth to authenticated;
       create function auth.uid() returns uuid language sql stable as $$
-        select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+    select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
       $$;
     `);
     for (const migration of [
@@ -543,8 +559,8 @@ test("committed company without IČO is recovered when its open draft changes af
     );
     await db.query(
       `
-      insert into editions (id, event_id, year, name)
-      values ($1, '10000000-0000-0000-0000-000000000001', 2027, 'Test 2027')
+  insert into editions (id, event_id, year, name)
+  values ($1, '10000000-0000-0000-0000-000000000001', 2027, 'Test 2027')
     `,
       [editionId],
     );
@@ -556,6 +572,20 @@ test("committed company without IČO is recovered when its open draft changes af
       id,
     ]);
     await db.exec("set role authenticated");
+    const saveToDatabase = (edition: string, payload: object) =>
+      db.query<{ id: string }>("select save_partner($1, $2::jsonb) as id", [
+        edition,
+        JSON.stringify(payload),
+      ]);
+    if (rejected) {
+      await saveToDatabase(editionId, {
+        name: "Fiktivní držitel IČO",
+        country_code: "CZ",
+        registration_id: usedRegistration,
+        owner_id: id,
+        status: "neosloven",
+      });
+    }
 
     for (const table of ["organizations", "partner_prospects", "audit_log"]) {
       await page.route(`**/rest/v1/${table}?*`, async (route) => {
@@ -576,13 +606,23 @@ test("committed company without IČO is recovered when its open draft changes af
     await page.route("**/rest/v1/rpc/save_partner", async (route) => {
       const { e, payload } = route.request().postDataJSON();
       requests.push(payload);
-      const { rows } = await db.query<{ id: string }>(
-        "select save_partner($1, $2::jsonb) as id",
-        [e, JSON.stringify(payload)],
-      );
-      // The database has committed when this query resolves. Drop its response once.
-      if (requests.length === 1) return route.abort("connectionreset");
-      await route.fulfill({ json: rows[0].id });
+      try {
+        const { rows } = await saveToDatabase(e, payload);
+        // Drop the reply only after the actual database transaction finishes.
+        if (requests.length === 1) return route.abort("connectionreset");
+        await route.fulfill({ json: rows[0].id });
+      } catch (error) {
+        const { code, message } = error as {
+          code?: string;
+          message: string;
+        };
+        if (code !== "23505") throw error;
+        expect(message).toContain(
+          "organizations_country_code_registration_id_key",
+        );
+        if (requests.length === 1) return route.abort("connectionreset");
+        await route.fulfill({ status: 409, json: { code, message } });
+      }
     });
     const readOrganization = () =>
       db
@@ -593,9 +633,15 @@ test("committed company without IČO is recovered when its open draft changes af
         .then(({ rows }) => rows);
     const readPartner = () =>
       db
-        .query<{ id: string; organization_id: string; internal_note: string }>(
-          "select id, organization_id, internal_note from partner_prospects where edition_id=$1",
-          [editionId],
+        .query<{
+          id: string;
+          organization_id: string;
+          internal_note: string;
+        }>(
+          `select p.id, p.organization_id, p.internal_note
+         from partner_prospects p join organizations o on o.id=p.organization_id
+         where p.edition_id=$1 and o.name=$2`,
+          [editionId, name],
         )
         .then(({ rows }) => rows);
 
@@ -615,9 +661,49 @@ test("committed company without IČO is recovered when its open draft changes af
       await page.getByLabel("Stav spolupráce *").selectOption("neosloven");
     }
     await fillNewPartner();
+    const registration = page.getByLabel("IČO / registrační číslo", {
+      exact: true,
+    });
+    if (rejected) await registration.fill(usedRegistration);
     await note.fill("Původní poznámka");
     await save.click();
     await expect(page.locator("form [role=alert]")).toBeVisible();
+    if (rejected) {
+      expect(await readOrganization()).toEqual([]);
+      expect(await readPartner()).toEqual([]);
+      await expect(note).toHaveValue("Původní poznámka");
+      await registration.fill(correctedRegistration);
+      await save.click();
+      await expect(
+        page.getByRole("heading", { name, exact: true }),
+      ).toBeVisible();
+      const companies = await readOrganization();
+      expect(companies).toHaveLength(1);
+      expect(companies[0].registration_id).toBe(correctedRegistration);
+      expect(await readPartner()).toEqual([
+        {
+          id: expect.any(String),
+          organization_id: companies[0].id,
+          internal_note: "Původní poznámka",
+        },
+      ]);
+      const { rows } = await db.query(
+        "select registration_id from organizations order by registration_id",
+      );
+      expect(rows).toEqual([
+        { registration_id: usedRegistration },
+        { registration_id: correctedRegistration },
+      ]);
+      expect(requests).toHaveLength(3);
+      expect(requests[1]).toEqual(requests[0]);
+      expect(requests[2]).toMatchObject({
+        registration_id: correctedRegistration,
+        internal_note: "Původní poznámka",
+      });
+      expect(requests[2].id).toBeUndefined();
+      expect(requests[2].request_id).not.toBe(requests[0].request_id);
+      return;
+    }
     const [company] = await readOrganization();
     const [original] = await readPartner();
     expect(company.registration_id).toBeNull();
@@ -657,4 +743,4 @@ test("committed company without IČO is recovered when its open draft changes af
   } finally {
     await db.close();
   }
-});
+}

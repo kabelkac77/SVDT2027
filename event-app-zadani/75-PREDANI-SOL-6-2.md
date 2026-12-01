@@ -55,6 +55,8 @@ Pro rychlou kontrolu otevři místní `/demo` a ročník 2027. Vyhledej „Horsk
 
 Lokálně prošly TypeScript, 9 testů v `tests/database.test.ts` a 26 partnerských scénářů Playwright v Chromu. Pro obnovu zápisu se používá stávající migrace stavů. Provozní přejímka této opravy čeká na schválené vydání.
 
+**Oprava IČO po ztraceném odmítnutí.** Klient zopakuje původní požadavek s jeho ID. Pokud databáze při opakování potvrdí porušení unikátnosti IČO při zakládání nové organizace, může stejný formulář rovnou uložit opravené IČO a rozepsanou poznámku. Při dalším nejistém výsledku klient původní požadavek dál uchová. V izolovaném PGlite prošly obě regrese. Po ztraceném odmítnutí vznikla jediná nová firma s opraveným IČO, jedním ročníkovým záznamem a původní poznámkou. Po ztraceném potvrzení úspěchu se změnila poznámka u původního záznamu. Prošel TypeScript, 9 databázových testů a všech 27 scénářů partnerské sady Playwright.
+
 ## Jak bezpečně začít a předat výsledek
 
 1. Ověř v Gitu větev, HEAD, vzdálený repozitář a pracovní změny. Na původním Macu zkontroluj dotčené cesty v původní pracovní složce, pracovní kopii PR82 a partnerské kopii. Původní složka obsahuje souběžné registrace a další místní práci. Při překryvu nejprve porovnej konkrétní soubory. Název `origin` může v samostatné místní kopii označovat místní repozitář. Pro zveřejnění ověř skutečný cíl na GitHubu.

@@ -6,6 +6,8 @@ Implementováno a ověřeno na fiktivních datech. Partneři mají šest stavů,
 
 Po review Draft PR #83 je opravené obnovení zakládání firmy po ztrátě odpovědi. Playwright s izolovaným PGlite po změně poznámky ověřil jednu firmu, jeden záznam v ročníku a poslední verzi poznámky. Mobilní sady ověřily výběr ve všech třech filtrech při 390, 480, 500 a 600 px a na 390 × 844 oba souhrny Financí i první firmu před posunem. Místní výsledek opravy je TypeScript, 9 databázových testů a 26 scénářů Playwright. [Opravy po review](75-PREDANI-SOL-6-2.md#opravy-po-review-pr-83).
 
+Doplněno opakování po ztraceném odmítnutí duplicitního IČO. Po potvrzeném odmítnutí při opakování klient uloží opravené IČO ze stejného formuláře. Izolované testy ověřily jedinou novou firmu s opraveným IČO a původní poznámkou i zachování jediného původního partnera při ztracené odpovědi o úspěchu. Prošly TypeScript, 9 databázových testů a 27 partnerských scénářů Playwright.
+
 Sdílený web a provozní databáze čekají na samostatnou přejímku a schválené vydání.
 
 ## 2026-12-01 · výchozí stav pro vývoj v Sol 6.2

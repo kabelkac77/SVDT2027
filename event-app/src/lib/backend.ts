@@ -107,21 +107,46 @@ export async function saveNewPartnerDraft(
   creation: PartnerCreation,
 ) {
   validatePartner(draft);
-  const previous = creation.write;
+  let previous = creation.write;
   let input = draft;
   let scope: PartnerWriteScope = "both";
   if (previous) {
     // Replay the exact request. It may still be in flight, so a read alone
     // cannot tell us whether the original insert will commit.
-    const id =
-      previous.savedId ??
-      (await savePartner(
+    try {
+      previous.savedId ??= await savePartner(
         edition,
         previous.input,
         previous.scope,
         previous.requestId,
-      ));
-    previous.savedId = id;
+      );
+    } catch (error) {
+      const rejected = previous.input;
+      if (
+        rejected.id ||
+        rejected.organization_id ||
+        !(error instanceof PartnerWriteRejected) ||
+        error.code !== "23505" ||
+        !error.message.includes(
+          "organizations_country_code_registration_id_key",
+        )
+      )
+        throw error;
+
+      // The RPC checks for a successful receipt before inserting the organization.
+      // This constraint violation confirms the original creation did not commit.
+      creation.write = undefined;
+      previous = undefined;
+      if (
+        rejected.registration_id.trim() === draft.registration_id.trim() &&
+        rejected.country_code.toUpperCase() === draft.country_code.toUpperCase()
+      )
+        throw error;
+    }
+  }
+  if (previous) {
+    const id = previous.savedId;
+    if (!id) throw Error("Výsledek původního uložení se nepodařilo ověřit.");
     const saved = previous.input;
     const change = partnerWriteScope({ ...saved, id }, draft);
     if (!change) return id;
@@ -159,7 +184,7 @@ export async function saveNewPartnerDraft(
   try {
     return await savePartner(edition, input, scope, requestId);
   } catch (error) {
-    // Only a definitive rejection on the first attempt can discard this write.
+    // Keep an ambiguous attempt. A definitive rejection restores the preceding write.
     if (error instanceof PartnerWriteRejected) creation.write = previous;
     throw error;
   }
