@@ -1,5 +1,11 @@
 # Stav implementace
 
+## 2026-12-02 · Personál, směny a obsazení
+
+V novém přehledu **Směny a obsazení** lze definovat páteční a sobotní směnu a samostatně potvrdit přidělení. Omezený vedoucí obsadí vlastní skupinu, člen uvidí vlastní směnu v mobilní službě. Prošly TypeScript, 324 aplikačních a databázových testů, 53 scénářů Playwright a souběžný zápis v dočasném PostgreSQL 18.6. Sdílené vydání čeká na schválení databáze, migrace a práv a ověření úplné obnovy. [Postup a výsledky](78-PERSONAL-SMENY-A-OBSAZENI.md).
+
+Po review PR #86 je ověřené znovupotvrzení po změně času směny, načtení po prvním výpadku přímo z **Moje služba** a odstranění odebraného kolegy ze seznamu po návratu do aplikace. Oprava samotných pokynů potvrzení zachová. Prošly TypeScript, 325 aplikačních a databázových testů, 56 scénářů Playwright a střet přesunu se starým potvrzením v dočasném PostgreSQL 18.6. [Regrese a migrace](78-PERSONAL-SMENY-A-OBSAZENI.md#opravy-po-review-pr-86).
+
 ## 2026-12-02 · ruční rozpočtové položky
 
 Rozpočet má první editovatelnou tabulku samostatných příjmů a výdajů. Je založená na stejných ročníkových položkách jako partnerské příjmy. Přístup k samostatným položkám používá výslovný finanční grant. Prošly TypeScript, 322 aplikačních a databázových testů, 35 scénářů Playwright a souběžný zápis v dočasném PostgreSQL 18.6. Provozní vydání čeká na schválení databáze, migrace a práv a ověření obnovy. [Postup a výsledky](77-RUCNI-ROZPOCTOVE-POLOZKY.md).

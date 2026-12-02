@@ -105,6 +105,7 @@ function render(extra: any = {}) {
     "../lib/crew-model": crewDomain,
     "./operations-views": views,
     "./operations-forms": forms,
+    "./crew-staffing-panel": { CrewStaffingPanel: () => null },
     "./use-operations-workspace": { useOperationsWorkspace: () => state },
   };
   const mod: any = { exports: {} };
