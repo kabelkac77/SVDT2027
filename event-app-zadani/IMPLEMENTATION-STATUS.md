@@ -8,6 +8,8 @@ Po review PR #84 je ověřené opakování jediné platby 12 000 Kč po výpadku
 
 Doplněná regrese v PR #84 ověřila opakování původního zápisu 12 000 Kč po současném výpadku přehledu i detailu Rozpočtu. Po úplné obnově čtení se potvrdila jedna platba a jeden audit. Samostatný shodný převod se uložil jako další platba a odebrání grantu skrylo finance. Prošly TypeScript, 320 aplikačních a databázových testů a 32 scénářů Playwright.
 
+Stejnou ochranu pokrývá regrese pro **Partneři → Kč** při návratu do záložky během výpadku. Ověřila jedinou platbu 12 000 Kč s jediným záznamem v historii, možnost zadat druhý shodný převod a skrytí financí po odebrání grantu.
+
 ## 2026-12-01 · stavy a mobilní seznam Partnerů
 
 Implementováno a ověřeno na fiktivních datech. Partneři mají šest stavů, výchozí filtr skrývá odmítnuté a telefon zobrazuje kompaktní seznam s přístupem k rozšířené tabulce. Ročníkový zápis má kontrolu verze a bezpečné opakování. Uzavřená spolupráce uchová domluvená plnění, doklady a částky. [Průchod, migrace a návrat webu](75-PREDANI-SOL-6-2.md#ověření-první-karty).

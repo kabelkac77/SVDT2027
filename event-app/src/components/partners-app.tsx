@@ -265,7 +265,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       if (active) {
         setLedgerSnapshot((previous) => ({
           edition: editionId,
-          // A transient failure must leave the selected budget editor mounted.
+          // A transient failure must leave the selected payment editor mounted.
           rows:
             rows ??
             (previous?.edition === editionId ? previous.rows : undefined),
@@ -389,6 +389,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   const prospects =
     data?.prospects.filter((p) => p.edition_id === editionId) || [];
   const p = prospects.find((p) => p.id === selected);
+  const selectedLedger = p && currentLedger?.rows?.[p.id];
   const records = prospects.filter((p) => {
     const o = data!.organizations.find((o) => o.id === p.organization_id);
     const c = data!.people.find((c) => c.id === o?.primary_contact_id);
@@ -759,10 +760,11 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   onReload={refresh}
                   initialFinance={partnerFinance}
                   finance={
-                    ledger?.[p.id] && (
+                    selectedLedger && (
                       <PartnerLedger
                         edition={editionId}
-                        row={ledger[p.id]}
+                        row={selectedLedger}
+                        summaryUnavailable={currentLedger?.unavailable}
                         onChange={reloadLedger}
                       />
                     )

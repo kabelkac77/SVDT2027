@@ -388,6 +388,128 @@ async function verifyPaymentRetryThroughOutage(
   }
 }
 
+test("partner payment survives a lost reply and returning to the tab during an outage", async ({
+  page,
+}) => {
+  const database = await setupLedgerDatabase();
+  const { db } = database;
+  try {
+    let dropNext = true;
+    let summaryUnavailable = false;
+    let detailUnavailable = false;
+    const writes: { id: string; change: unknown }[] = [];
+    await signInLedger(page, f.vlasta, database, {
+      summaryUnavailable: () => summaryUnavailable,
+      detailUnavailable: () => detailUnavailable,
+      dropReply: ({ p_request, p_change }) => {
+        writes.push({ id: p_request, change: p_change });
+        if (!dropNext) return false;
+        dropNext = false;
+        summaryUnavailable = true;
+        detailUnavailable = true;
+        return true;
+      },
+    });
+    await cashCell(page).click();
+
+    async function returnToTab(status: number) {
+      const summary = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname.endsWith("/rpc/partner_ledger") &&
+          response.status() === status,
+      );
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await summary;
+    }
+
+    const retry = dialog(page).getByRole("button", { name: "Zkusit znovu" });
+    async function confirmLost() {
+      await expect(dialog(page).getByRole("alert")).toContainText(
+        "nepodařilo ověřit",
+      );
+      const detail = page.waitForResponse(
+        (response) =>
+          response.url().includes("/rpc/partner_ledger_details") &&
+          response.status() === 503,
+      );
+      await Promise.all([returnToTab(503), detail]);
+      await expect(
+        dialog(page).getByText("Pohyby se nepodařilo načíst."),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("region", {
+          name: "Platby a barter",
+          includeHidden: true,
+        }),
+      ).toHaveCount(0);
+      await expect(label(page, "Částka (Kč)")).toHaveCount(0);
+      await expect(retry).toBeDisabled();
+    }
+    const movements = async () =>
+      (
+        await db.query<{ id: string; amount_minor: number }>(
+          "select id, amount_minor from svdt_finance.movements",
+        )
+      ).rows;
+    const audit = async () =>
+      (
+        await db.query(
+          "select request_id, movement_id from svdt_finance.ledger_changes",
+        )
+      ).rows;
+
+    await startPayment(page, "12 000");
+    await save(page);
+    await confirmLost();
+    expect(writes).toHaveLength(1);
+    expect(await movements()).toEqual([
+      { id: expect.any(String), amount_minor: 1200000 },
+    ]);
+
+    summaryUnavailable = false;
+    detailUnavailable = false;
+    await dialog(page).getByRole("button", { name: "Načíst znovu" }).click();
+    await retry.click();
+    await expect(dialog(page)).toHaveCount(0);
+    expect(writes).toHaveLength(2);
+    expect(writes[1]).toEqual(writes[0]);
+    const saved = await movements();
+    expect(saved).toEqual([{ id: expect.any(String), amount_minor: 1200000 }]);
+    expect(await audit()).toEqual([
+      { request_id: writes[0].id, movement_id: saved[0].id },
+    ]);
+
+    await startPayment(page, "12 000");
+    await save(page);
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(overview(page)).toContainText(inCzk("24 000"));
+    expect(writes[2].id).not.toBe(writes[0].id);
+    expect(writes[2].change).toEqual(writes[0].change);
+    expect(await movements()).toHaveLength(2);
+    expect(await audit()).toHaveLength(2);
+
+    dropNext = true;
+    await startPayment(page, "123,45");
+    await save(page);
+    await confirmLost();
+    await db.query(
+      "delete from svdt_finance.partner_grants where edition_id=$1 and user_id=$2",
+      [f.edition, f.vlasta],
+    );
+    summaryUnavailable = false;
+    await returnToTab(200);
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(overview(page)).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Platby a barter", exact: true }),
+    ).toHaveCount(0);
+    expect(writes).toHaveLength(4);
+    expect(await audit()).toHaveLength(3);
+  } finally {
+    await db.close();
+  }
+});
+
 test("an open budget discovers a partner and receipt created in another account", async ({
   page,
   browser,

@@ -386,9 +386,11 @@ export function PartnerLedger({
       pending = false;
     }
     void read();
+    if (!budgetView) window.addEventListener("focus", read);
     const timer = budgetView ? window.setInterval(read, 5000) : undefined;
     return () => {
       detailRequest.current += 1;
+      window.removeEventListener("focus", read);
       window.clearInterval(timer);
     };
   }, [
@@ -405,6 +407,11 @@ export function PartnerLedger({
   useEffect(() => {
     if (details === null) onChange();
   }, [details, onChange]);
+
+  function reload() {
+    if (summaryUnavailable) onChange();
+    return refreshDetails();
+  }
 
   function finish(saved: boolean) {
     setAction(null);
@@ -426,18 +433,16 @@ export function PartnerLedger({
             edition={edition}
             prospect={row.prospect_id}
             onClose={() => setAction(null)}
-            onReload={() => {
-              if (summaryUnavailable) onChange();
-              return refreshDetails();
-            }}
+            onReload={reload}
             onSaved={() => finish(true)}
             onAccessChange={() => finish(false)}
           />
         )}
-      {summaryUnavailable ? null : failed ? (
+      {summaryUnavailable && budgetView ? null : summaryUnavailable ||
+        failed ? (
         <p role="status">
           Pohyby se nepodařilo načíst.{" "}
-          <button onClick={() => void refreshDetails()}>Načíst znovu</button>
+          <button onClick={() => void reload()}>Načíst znovu</button>
         </p>
       ) : details === undefined ? (
         <p role="status">Načítám pohyby…</p>
