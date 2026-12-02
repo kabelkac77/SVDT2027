@@ -1,0 +1,630 @@
+import { test, expect, type Page } from "@playwright/test";
+import {
+  ledgerFixture as f,
+  setupLedgerDatabase,
+} from "../fixtures/partner-ledger-db";
+import { signInLedger } from "./fixtures/partner-ledger";
+
+const overview = (page: Page) =>
+  page.getByRole("region", { name: "Platby a barter" });
+const budget = (page: Page) => page.getByRole("button", { name: /^Rozpočet/ });
+const dialog = (page: Page) => page.getByRole("dialog");
+const label = (page: Page, name: string) =>
+  page.getByLabel(name, { exact: true });
+const inCzk = (amount: string) =>
+  new RegExp(amount.replace(" ", "\\s") + ",00\\s+Kč");
+
+test("partner and budget share payments, barter, invoice allocations and permissions", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(60000);
+  const database = await setupLedgerDatabase();
+  const { db, details } = database;
+  const vlasta = page;
+  const vojtaContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  });
+  const readerContext = await browser.newContext();
+  const noFinanceContext = await browser.newContext();
+  try {
+    const vojta = await vojtaContext.newPage();
+    const reader = await readerContext.newPage();
+    const member = await noFinanceContext.newPage();
+    const paymentRequests: unknown[] = [];
+    let dropPaymentResponse = true;
+
+    await signInLedger(vlasta, f.vlasta, database, {
+      dropReply: (request) => {
+        if (request.p_change.kind !== "payment") return false;
+        paymentRequests.push(request);
+        const drop = dropPaymentResponse;
+        dropPaymentResponse = false;
+        return drop;
+      },
+    });
+    await signInLedger(vojta, f.vojta, database);
+    await signInLedger(reader, f.reader, database);
+    await signInLedger(member, f.member, database);
+
+    await budget(vojta).click();
+    const budgetTotals = vojta.getByLabel("Souhrn partnerských příjmů");
+    await expect(budgetTotals).toContainText(inCzk("0"));
+    await vlasta
+      .getByRole("button", { name: `Kč: ${f.name}`, exact: true })
+      .click();
+    await vlasta
+      .getByRole("button", { name: "Zapsat platbu", exact: true })
+      .click();
+    await label(vlasta, "Datum").fill("2027-03-01");
+    await label(vlasta, "Částka (Kč)").fill("12 000");
+    await label(vlasta, "Poznámka").fill("Převod od partnera");
+    await dialog(vlasta)
+      .getByRole("button", { name: "Uložit", exact: true })
+      .evaluate((button: HTMLButtonElement) => {
+        button.click();
+        button.click();
+      });
+    await expect(dialog(vlasta).getByRole("alert")).toContainText(
+      "nepodařilo ověřit",
+    );
+    expect(paymentRequests).toHaveLength(1);
+    expect((await details(f.vojta))?.movements).toHaveLength(1);
+    await dialog(vlasta).getByRole("button", { name: "Zkusit znovu" }).click();
+    await expect(dialog(vlasta)).toHaveCount(0);
+    expect(paymentRequests).toHaveLength(2);
+    expect(paymentRequests[1]).toEqual(paymentRequests[0]);
+    await expect(budgetTotals).toContainText(inCzk("12 000"), {
+      timeout: 10000,
+    });
+
+    await vojta.getByRole("button", { name: f.name, exact: true }).click();
+    await expect(overview(vojta)).toContainText(inCzk("18 000"));
+    await vojta
+      .getByRole("button", { name: "Zapsat barter", exact: true })
+      .click();
+    await expect(dialog(vojta)).toBeInViewport({ ratio: 1 });
+    await label(vojta, "Popis").fill("Ceny pro závod");
+    await label(vojta, "Ocenění (Kč)").fill("5 000");
+    await dialog(vojta)
+      .getByRole("button", { name: "Uložit", exact: true })
+      .click();
+    await expect(budgetTotals).toContainText(inCzk("5 000"));
+    await expect(budgetTotals).toContainText(inCzk("12 000"));
+    await expect(overview(vojta)).toContainText(inCzk("18 000"));
+
+    await vojta.getByRole("button", { name: "Přiřadit k faktuře" }).click();
+    await vojta
+      .getByRole("combobox", { name: "Faktura", exact: true })
+      .selectOption(f.invoice);
+    await label(vojta, "Přiřazená částka (Kč)").fill("7 000");
+    await dialog(vojta)
+      .getByRole("button", { name: "Uložit", exact: true })
+      .click();
+    await expect(overview(vojta).getByText(/Zůstatek 13/)).toBeVisible();
+    await expect(overview(vojta).getByText(/K přiřazení 5/)).toBeVisible();
+    await expect(budgetTotals).toContainText(inCzk("12 000"));
+    await vojta
+      .getByRole("listitem")
+      .filter({ hasText: "Převod od partnera" })
+      .getByRole("button", { name: "Otevřít partnera" })
+      .click();
+    await expect(
+      vojta.getByRole("heading", { name: f.name, exact: true }),
+    ).toBeVisible();
+    await expect(overview(vojta)).toContainText(inCzk("18 000"));
+    expect(
+      await vojta.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(390);
+
+    await vojta.reload();
+    const mobilePartner = vojta.getByRole("button", {
+      name: `Platby a barter: ${f.name}`,
+      exact: true,
+    });
+    await expect(mobilePartner).toContainText(inCzk("12 000"));
+    await expect(mobilePartner).toContainText(inCzk("5 000"));
+    await mobilePartner.click();
+    await expect(overview(vojta)).toContainText(inCzk("18 000"));
+
+    await vlasta.reload();
+    await expect(
+      vlasta.getByRole("button", { name: `Kč: ${f.name}`, exact: true }),
+    ).toHaveText(inCzk("12 000"));
+    await expect(
+      vlasta.getByRole("button", { name: `Bartr: ${f.name}`, exact: true }),
+    ).toHaveText(inCzk("5 000"));
+
+    await budget(vojta).click();
+    await vojta.getByRole("button", { name: f.name, exact: true }).click();
+    await vojta
+      .getByRole("button", { name: "Zapsat platbu", exact: true })
+      .click();
+    await label(vojta, "Částka (Kč)").fill("100");
+    await label(vojta, "Poznámka").fill("Samostatná platba z rozpočtu");
+    await dialog(vojta)
+      .getByRole("button", { name: "Uložit", exact: true })
+      .click();
+    await expect(budgetTotals).toContainText(inCzk("12 100"));
+    await vlasta.reload();
+    await vlasta
+      .getByRole("button", { name: `Kč: ${f.name}`, exact: true })
+      .click();
+    await expect(overview(vlasta)).toContainText(
+      "Samostatná platba z rozpočtu",
+    );
+
+    await vojta
+      .getByRole("button", { name: "Zapsat barter", exact: true })
+      .click();
+    await label(vojta, "Popis").fill("Dárky bez ceny");
+    await dialog(vojta)
+      .getByRole("button", { name: "Uložit", exact: true })
+      .click();
+    await expect(
+      overview(vojta)
+        .getByRole("listitem")
+        .filter({ hasText: "Dárky bez ceny" }),
+    ).toContainText("Bez ocenění");
+    await expect(budgetTotals).toContainText(inCzk("5 000"));
+
+    await vojta
+      .getByRole("listitem")
+      .filter({ hasText: "Samostatná platba z rozpočtu" })
+      .getByRole("button", { name: "Zapsat vratku", exact: true })
+      .click();
+    await label(vojta, "Částka (Kč)").fill("50");
+    await label(vojta, "Poznámka").fill("Vrácení části převodu");
+    await dialog(vojta)
+      .getByRole("button", { name: "Uložit", exact: true })
+      .click();
+    await expect(budgetTotals).toContainText(inCzk("12 050"));
+    await expect(
+      overview(vojta)
+        .getByRole("listitem")
+        .filter({ hasText: "Vrácení části převodu" }),
+    ).toContainText("K platbě z");
+
+    await budget(reader).click();
+    await reader.getByRole("button", { name: f.name, exact: true }).click();
+    await expect(overview(reader)).toContainText(inCzk("12 050"));
+    await expect(
+      reader.getByRole("button", { name: "Zapsat platbu", exact: true }),
+    ).toHaveCount(0);
+    await expect(budget(member)).toHaveCount(0);
+    await expect(
+      member.getByRole("button", { name: `Kč: ${f.name}`, exact: true }),
+    ).toHaveCount(0);
+    await label(vojta, "Ročník").selectOption(f.archive);
+    await budget(vojta).click();
+    await vojta.getByRole("button", { name: f.name, exact: true }).click();
+    await expect(overview(vojta)).toContainText("Žádné evidované pohyby.");
+    await expect(
+      vojta.getByRole("button", { name: "Zapsat platbu", exact: true }),
+    ).toHaveCount(0);
+    expect(
+      (await db.query("select id from svdt_finance.movements")).rows,
+    ).toHaveLength(5);
+    expect(
+      (await db.query("select id from svdt_finance.items")).rows,
+    ).toHaveLength(1);
+    expect(
+      (await db.query("select movement_id from svdt_finance.ledger_changes"))
+        .rows,
+    ).toHaveLength(6);
+  } finally {
+    await Promise.all([
+      vojtaContext.close(),
+      readerContext.close(),
+      noFinanceContext.close(),
+    ]);
+    await db.close();
+  }
+});
+
+const budgetTotals = (page: Page) =>
+  page.getByLabel("Souhrn partnerských příjmů");
+const cashCell = (page: Page) =>
+  page.getByRole("button", { name: `Kč: ${f.name}`, exact: true });
+const save = (page: Page) =>
+  dialog(page).getByRole("button", { name: "Uložit", exact: true }).click();
+
+async function openBudgetPartner(page: Page, name = f.name) {
+  await budget(page).click();
+  await page.getByRole("button", { name, exact: true }).click();
+}
+
+async function startPayment(page: Page, amount: string) {
+  await page
+    .getByRole("button", { name: "Zapsat platbu", exact: true })
+    .click();
+  await label(page, "Datum").fill("2027-03-01");
+  await label(page, "Částka (Kč)").fill(amount);
+}
+
+test("budget keeps a lost payment response through a failed detail poll and hides it on access loss", async ({
+  page,
+}) => {
+  await verifyPaymentRetryThroughOutage(page, false);
+});
+
+test("budget keeps the original payment through an outage of both summary and detail", async ({
+  page,
+}) => {
+  test.setTimeout(45000);
+  await verifyPaymentRetryThroughOutage(page, true);
+});
+
+async function verifyPaymentRetryThroughOutage(
+  page: Page,
+  wholeBudget: boolean,
+) {
+  const database = await setupLedgerDatabase();
+  const { db } = database;
+  try {
+    let detailUnavailable = false;
+    let summaryUnavailable = false;
+    let summaryFailures = 0;
+    let detailFailures = 0;
+    let dropNext = true;
+    const writes: unknown[] = [];
+    await signInLedger(page, f.vojta, database, {
+      detailUnavailable: () => {
+        if (detailUnavailable) detailFailures += 1;
+        return detailUnavailable;
+      },
+      summaryUnavailable: () => {
+        if (summaryUnavailable) summaryFailures += 1;
+        return summaryUnavailable;
+      },
+      dropReply: (request) => {
+        writes.push(request);
+        if (!dropNext) return false;
+        dropNext = false;
+        detailUnavailable = true;
+        summaryUnavailable = wholeBudget;
+        return true;
+      },
+    });
+    await openBudgetPartner(page);
+
+    await startPayment(page, "12 000");
+    await save(page);
+    await expect(dialog(page).getByRole("alert")).toContainText(
+      "nepodařilo ověřit",
+    );
+    await expect(
+      dialog(page).getByText(/Pohyby se nepodařilo načíst/),
+    ).toBeVisible({ timeout: 12000 });
+    if (wholeBudget) {
+      await expect
+        .poll(() => summaryFailures > 0 && detailFailures > 0, {
+          timeout: 12000,
+        })
+        .toBe(true);
+      await expect(budgetTotals(page)).toHaveCount(0);
+    }
+    await expect(label(page, "Částka (Kč)")).toHaveCount(0);
+    expect(writes).toHaveLength(1);
+    await expect(
+      dialog(page).getByRole("button", { name: "Zkusit znovu" }),
+    ).toBeDisabled();
+    if (wholeBudget) {
+      const restoredDetail = page.waitForResponse(
+        (response) =>
+          response.url().includes("/rpc/partner_ledger_details") &&
+          response.ok(),
+      );
+      detailUnavailable = false;
+      await restoredDetail;
+      await expect(budgetTotals(page)).toHaveCount(0);
+      await expect(overview(page)).toHaveCount(0);
+      await expect(
+        dialog(page).getByRole("button", { name: "Zkusit znovu" }),
+      ).toBeDisabled();
+    }
+    detailUnavailable = false;
+    summaryUnavailable = false;
+    await dialog(page).getByRole("button", { name: "Načíst znovu" }).click();
+    await dialog(page).getByRole("button", { name: "Zkusit znovu" }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    expect(writes[1]).toEqual(writes[0]);
+    const movements = () =>
+      db
+        .query(
+          "select amount_minor from svdt_finance.movements order by created_at",
+        )
+        .then((r) => r.rows);
+    const audit = () =>
+      db
+        .query("select request_id from svdt_finance.ledger_changes")
+        .then((r) => r.rows);
+    expect(await movements()).toEqual([{ amount_minor: 1200000 }]);
+    expect(await audit()).toHaveLength(1);
+
+    // A separate entry with exactly the same fields is intentional.
+    await startPayment(page, "12 000");
+    await save(page);
+    await expect(dialog(page)).toHaveCount(0);
+    expect(await movements()).toEqual([
+      { amount_minor: 1200000 },
+      { amount_minor: 1200000 },
+    ]);
+    expect(await audit()).toHaveLength(2);
+    expect(writes[2]).not.toEqual(writes[0]);
+
+    // Revoke the grant while the next committed payment is still unresolved in the UI.
+    dropNext = true;
+    await startPayment(page, "123,45");
+    await save(page);
+    await expect(dialog(page).getByRole("alert")).toContainText(
+      "nepodařilo ověřit",
+    );
+    await expect(
+      dialog(page).getByText(/Pohyby se nepodařilo načíst/),
+    ).toBeVisible({ timeout: 12000 });
+    await db.query(
+      "delete from svdt_finance.partner_grants where edition_id=$1 and user_id=$2",
+      [f.edition, f.vojta],
+    );
+    if (wholeBudget) {
+      // The summary is the first read to recover and confirms the lost grant.
+      summaryUnavailable = false;
+    } else {
+      detailUnavailable = false;
+    }
+    await expect(dialog(page)).toHaveCount(0, { timeout: 12000 });
+    await expect(budgetTotals(page)).toHaveCount(0);
+    await expect(page.getByText("123,45 Kč", { exact: false })).toHaveCount(0);
+    await expect(
+      page.getByText(
+        "V tomto ročníku nemáš přístup k žádným partnerským příjmům.",
+      ),
+    ).toBeVisible();
+    expect(await audit()).toHaveLength(3);
+    expect(writes).toHaveLength(4);
+  } finally {
+    await db.close();
+  }
+}
+
+test("partner payment survives a lost reply and returning to the tab during an outage", async ({
+  page,
+}) => {
+  const database = await setupLedgerDatabase();
+  const { db } = database;
+  try {
+    let dropNext = true;
+    let summaryUnavailable = false;
+    let detailUnavailable = false;
+    const writes: { id: string; change: unknown }[] = [];
+    await signInLedger(page, f.vlasta, database, {
+      summaryUnavailable: () => summaryUnavailable,
+      detailUnavailable: () => detailUnavailable,
+      dropReply: ({ p_request, p_change }) => {
+        writes.push({ id: p_request, change: p_change });
+        if (!dropNext) return false;
+        dropNext = false;
+        summaryUnavailable = true;
+        detailUnavailable = true;
+        return true;
+      },
+    });
+    await cashCell(page).click();
+
+    async function returnToTab(status: number) {
+      const summary = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname.endsWith("/rpc/partner_ledger") &&
+          response.status() === status,
+      );
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await summary;
+    }
+
+    const retry = dialog(page).getByRole("button", { name: "Zkusit znovu" });
+    async function confirmLost() {
+      await expect(dialog(page).getByRole("alert")).toContainText(
+        "nepodařilo ověřit",
+      );
+      const detail = page.waitForResponse(
+        (response) =>
+          response.url().includes("/rpc/partner_ledger_details") &&
+          response.status() === 503,
+      );
+      await Promise.all([returnToTab(503), detail]);
+      await expect(
+        dialog(page).getByText("Pohyby se nepodařilo načíst."),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("region", {
+          name: "Platby a barter",
+          includeHidden: true,
+        }),
+      ).toHaveCount(0);
+      await expect(label(page, "Částka (Kč)")).toHaveCount(0);
+      await expect(retry).toBeDisabled();
+    }
+    const movements = async () =>
+      (
+        await db.query<{ id: string; amount_minor: number }>(
+          "select id, amount_minor from svdt_finance.movements",
+        )
+      ).rows;
+    const audit = async () =>
+      (
+        await db.query(
+          "select request_id, movement_id from svdt_finance.ledger_changes",
+        )
+      ).rows;
+
+    await startPayment(page, "12 000");
+    await save(page);
+    await confirmLost();
+    expect(writes).toHaveLength(1);
+    expect(await movements()).toEqual([
+      { id: expect.any(String), amount_minor: 1200000 },
+    ]);
+
+    summaryUnavailable = false;
+    detailUnavailable = false;
+    await dialog(page).getByRole("button", { name: "Načíst znovu" }).click();
+    await retry.click();
+    await expect(dialog(page)).toHaveCount(0);
+    expect(writes).toHaveLength(2);
+    expect(writes[1]).toEqual(writes[0]);
+    const saved = await movements();
+    expect(saved).toEqual([{ id: expect.any(String), amount_minor: 1200000 }]);
+    expect(await audit()).toEqual([
+      { request_id: writes[0].id, movement_id: saved[0].id },
+    ]);
+
+    await startPayment(page, "12 000");
+    await save(page);
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(overview(page)).toContainText(inCzk("24 000"));
+    expect(writes[2].id).not.toBe(writes[0].id);
+    expect(writes[2].change).toEqual(writes[0].change);
+    expect(await movements()).toHaveLength(2);
+    expect(await audit()).toHaveLength(2);
+
+    dropNext = true;
+    await startPayment(page, "123,45");
+    await save(page);
+    await confirmLost();
+    await db.query(
+      "delete from svdt_finance.partner_grants where edition_id=$1 and user_id=$2",
+      [f.edition, f.vlasta],
+    );
+    summaryUnavailable = false;
+    await returnToTab(200);
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(overview(page)).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Platby a barter", exact: true }),
+    ).toHaveCount(0);
+    expect(writes).toHaveLength(4);
+    expect(await audit()).toHaveLength(3);
+  } finally {
+    await db.close();
+  }
+});
+
+test("an open budget discovers a partner and receipt created in another account", async ({
+  page,
+  browser,
+}) => {
+  const database = await setupLedgerDatabase();
+  const otherAccount = await browser.newContext();
+  try {
+    const vlasta = await otherAccount.newPage();
+    await signInLedger(page, f.vojta, database);
+    await signInLedger(vlasta, f.vlasta, database);
+    await budget(page).click();
+    await expect(budgetTotals(page)).toContainText(inCzk("0"));
+
+    const name = "Nová fiktivní firma";
+    await vlasta
+      .getByRole("button", { name: "+ Přidat partnera", exact: true })
+      .click();
+    await vlasta.getByLabel("Název organizace").fill(name);
+    await vlasta
+      .getByRole("combobox", { name: "Owner *", exact: true })
+      .selectOption(f.vlasta);
+    await vlasta.getByLabel("Stav spolupráce *").selectOption("neosloven");
+    await vlasta
+      .getByRole("button", { name: "Uložit partnera", exact: true })
+      .click();
+    await vlasta
+      .getByRole("button", { name: "Platby a barter", exact: true })
+      .click();
+    await startPayment(vlasta, "4 200");
+    await label(vlasta, "Poznámka").fill("První příjem nové firmy");
+    await save(vlasta);
+    await expect(overview(vlasta)).toContainText(inCzk("4 200"));
+
+    await expect(budgetTotals(page)).toContainText(inCzk("4 200"), {
+      timeout: 12000,
+    });
+    await page.getByRole("button", { name, exact: true }).click();
+    await page
+      .getByRole("listitem")
+      .filter({ hasText: "První příjem nové firmy" })
+      .getByRole("button", { name: "Otevřít partnera" })
+      .click();
+    await expect(
+      page.getByRole("heading", { name, exact: true }),
+    ).toBeVisible();
+    await expect(overview(page)).toContainText(inCzk("4 200"));
+  } finally {
+    await otherAccount.close();
+    await database.db.close();
+  }
+});
+
+test("partner allocation conflict loads the current amount and version before saving again", async ({
+  page,
+  browser,
+}) => {
+  const database = await setupLedgerDatabase();
+  const otherAccount = await browser.newContext();
+  try {
+    const { write, details, read } = database;
+    const id = await write(f.vlasta, {
+      kind: "payment",
+      amount_minor: 1200000,
+      posted_on: "2027-03-01",
+      note: "",
+    });
+    await write(f.vlasta, {
+      kind: "allocation",
+      payment_id: id,
+      invoice_id: f.invoice,
+      amount_minor: 200000,
+      version: 0,
+    });
+    const vojta = await otherAccount.newPage();
+    await signInLedger(page, f.vlasta, database);
+    await signInLedger(vojta, f.vojta, database);
+    for (const p of [page, vojta]) {
+      await cashCell(p).click();
+      await p.getByRole("button", { name: "Přiřadit k faktuře" }).click();
+      await p
+        .getByRole("combobox", { name: "Faktura", exact: true })
+        .selectOption(f.invoice);
+      await expect(label(p, "Přiřazená částka (Kč)")).toHaveValue("2000");
+    }
+    await label(vojta, "Přiřazená částka (Kč)").fill("3 000");
+    await save(vojta);
+    await expect(dialog(vojta)).toHaveCount(0);
+    await label(page, "Přiřazená částka (Kč)").fill("4 000");
+    await save(page);
+    await expect(dialog(page).getByRole("alert")).toContainText(
+      "Přiřazení se mezitím změnilo",
+    );
+    await expect(label(page, "Přiřazená částka (Kč)")).toHaveValue("3000");
+    const assignment = async () =>
+      (await details(f.vlasta))?.movements.find(
+        (movement) => movement.id === id,
+      )?.allocations[0];
+    expect(await assignment()).toMatchObject({
+      amount_minor: 300000,
+      version: 2,
+    });
+    await label(page, "Přiřazená částka (Kč)").fill("4 000");
+    await save(page);
+    await expect(dialog(page)).toHaveCount(0);
+    expect(await assignment()).toMatchObject({
+      amount_minor: 400000,
+      version: 3,
+    });
+    expect((await read(f.vlasta))[0].received_minor).toBe(1200000);
+    expect(
+      (await database.db.query("select * from svdt_finance.ledger_changes"))
+        .rows,
+    ).toHaveLength(4);
+  } finally {
+    await otherAccount.close();
+    await database.db.close();
+  }
+});

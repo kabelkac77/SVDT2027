@@ -456,31 +456,33 @@ tr:hover td {
 .partners-table th:nth-child(7),
 .partners-table td:nth-child(7),
 .partners-table th:nth-child(8),
-.partners-table td:nth-child(8) {
-  width: 104px;
-}
+.partners-table td:nth-child(8),
 .partners-table th:nth-child(9),
 .partners-table td:nth-child(9) {
-  width: 260px;
+  width: 104px;
 }
 .partners-table th:nth-child(10),
 .partners-table td:nth-child(10) {
-  width: 112px;
+  width: 260px;
 }
 .partners-table th:nth-child(11),
 .partners-table td:nth-child(11) {
-  width: 120px;
+  width: 112px;
 }
 .partners-table th:nth-child(12),
 .partners-table td:nth-child(12) {
-  width: 128px;
+  width: 120px;
 }
 .partners-table th:nth-child(13),
 .partners-table td:nth-child(13) {
-  width: 240px;
+  width: 128px;
 }
 .partners-table th:nth-child(14),
 .partners-table td:nth-child(14) {
+  width: 240px;
+}
+.partners-table th:nth-child(15),
+.partners-table td:nth-child(15) {
   width: 105px;
 }
 .partners-table .badge {
@@ -1302,4 +1304,57 @@ table:not(.crew-sheet) > tbody > tr > td,
   .partners-shell .deliverable-actions {
     min-width: 0;
   }
+}
+
+
+.ledger-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.ledger-totals > div {
+  padding: 8px 12px;
+  border: 1px solid var(--svdt-border);
+  border-radius: 6px;
+}
+.ledger-totals dd {
+  margin: 0;
+  font-weight: 700;
+}
+.ledger-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 16px;
+}
+.ledger-rows {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+}
+.ledger-rows li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--svdt-border);
+  overflow-wrap: anywhere;
+}
+.ledger-rows p {
+  margin: 4px 0 0;
+}
+.budget-partners .partner-link {
+  min-width: 0;
+  min-height: 44px;
+  font-size: 15px;
+}
+.ledger-dialog fieldset {
+  min-width: 0;
+}
+.ledger-panel .ledger-actions button {
+  min-height: 44px;
+}
+.partner-compact-finance {
+  min-height: 44px;
+  max-width: 100%;
+  text-align: left;
+  white-space: normal;
 }

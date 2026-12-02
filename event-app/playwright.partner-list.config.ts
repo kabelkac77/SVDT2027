@@ -14,5 +14,6 @@ export default defineConfig({
     "browser-extension.spec.ts",
     "partners.spec.ts",
     "partners-inline.spec.ts",
+    "partner-ledger.spec.ts",
   ],
 });

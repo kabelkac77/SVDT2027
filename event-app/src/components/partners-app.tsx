@@ -1,7 +1,14 @@
 "use client";
 import { appPath } from "@/lib/app-path";
 
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import {
+  FormEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Data,
   Deliverable,
@@ -43,6 +50,14 @@ import {
 import { Intake } from "./intake";
 import { InlineTextarea } from "./inline-textarea";
 import { Finance } from "./finance";
+import { PartnerBudget } from "./partner-budget";
+import { PartnerLedger } from "./partner-ledger";
+import {
+  barterLabel,
+  readLedger,
+  type LedgerIndex,
+} from "@/lib/partner-ledger";
+import { czk } from "@/lib/finance";
 import { SocialLogin } from "./social-login";
 import { routeRecoveryCallback } from "@/lib/password-recovery";
 import { PartnerMultiFilter } from "./partner-list-controls";
@@ -183,11 +198,92 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  const [partnerFinance, setPartnerFinance] = useState(false);
+  const [budgetPartner, setBudgetPartner] = useState<string | null>(null);
   const [financeOrganization, setFinanceOrganization] = useState("");
   const [draft, setDraft] = useState<PartnerInput | null>(null);
   const [view, setView] = useState<"partners" | "intake" | "finance">(
     "partners",
   );
+  const [ledgerSnapshot, setLedgerSnapshot] = useState<{
+    edition: string;
+    rows?: LedgerIndex;
+    unavailable: boolean;
+  }>();
+  const [ledgerRevision, setLedgerRevision] = useState(0);
+  const currentLedger =
+    ledgerSnapshot?.edition === editionId ? ledgerSnapshot : undefined;
+  const ledger = currentLedger?.unavailable ? null : currentLedger?.rows;
+  const reloadLedger = useCallback(() => setLedgerRevision((n) => n + 1), []);
+  useEffect(() => {
+    if (demo || !data || !editionId) return;
+    const snapshot = data;
+    let active = true;
+    let pending = false;
+    async function read() {
+      if (pending) return;
+      pending = true;
+      let rows: LedgerIndex | null;
+      try {
+        rows = await readLedger(supabase()!, editionId);
+        if (active && rows && view === "finance") {
+          const organizations = new Set(
+            snapshot.organizations.map((organization) => organization.id),
+          );
+          const known = new Set(
+            snapshot.prospects
+              .filter((prospect) => organizations.has(prospect.organization_id))
+              .map((prospect) => prospect.id),
+          );
+          if (Object.keys(rows).some((prospect) => !known.has(prospect))) {
+            try {
+              const latest = await loadData();
+              const available = new Set(
+                latest.organizations.map((organization) => organization.id),
+              );
+              if (
+                active &&
+                latest.prospects.some(
+                  (prospect) =>
+                    rows?.[prospect.id] &&
+                    !known.has(prospect.id) &&
+                    available.has(prospect.organization_id),
+                )
+              ) {
+                setData(latest);
+              }
+            } catch {
+              // Keep the available rows and try missing partner metadata on the next poll.
+            }
+          }
+        }
+      } catch {
+        rows = null;
+      } finally {
+        pending = false;
+      }
+      if (active) {
+        setLedgerSnapshot((previous) => ({
+          edition: editionId,
+          // A transient failure must leave the selected payment editor mounted.
+          rows:
+            rows ??
+            (previous?.edition === editionId ? previous.rows : undefined),
+          unavailable: rows === null,
+        }));
+      }
+    }
+    void read();
+    window.addEventListener("focus", read);
+    const timer =
+      view === "finance" ? window.setInterval(read, 5000) : undefined;
+    return () => {
+      active = false;
+      window.removeEventListener("focus", read);
+      window.clearInterval(timer);
+    };
+  }, [demo, data, editionId, view, ledgerRevision]);
+
   const [amounts, setAmounts] = useState<AmountIndex | null>();
   const [amountRevision, setAmountRevision] = useState(0);
   function reloadAmounts() {
@@ -240,6 +336,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   }, [data, demo, editionId, view, invoiceRevision]);
   function reloadFinancialAccess() {
     reloadAmounts();
+    reloadLedger();
     reloadInvoices("Finanční přístup nebo stav ročníku se změnil.");
   }
   const [search, setSearch] = useState("");
@@ -292,6 +389,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   const prospects =
     data?.prospects.filter((p) => p.edition_id === editionId) || [];
   const p = prospects.find((p) => p.id === selected);
+  const selectedLedger = p && currentLedger?.rows?.[p.id];
   const records = prospects.filter((p) => {
     const o = data!.organizations.find((o) => o.id === p.organization_id);
     const c = data!.people.find((c) => c.id === o?.primary_contact_id);
@@ -305,7 +403,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     );
   });
   const sortedRecords = data
-    ? sortPartners(records, data, sort, amounts, invoices)
+    ? sortPartners(records, data, sort, amounts, invoices, ledger)
     : records;
   async function logout() {
     const { error } = await supabase()!.auth.signOut();
@@ -384,7 +482,9 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       setInlineSaving(null);
     }
   }
-  function openPartner(id: string) {
+  function openPartner(id: string, finance = false) {
+    setPartnerFinance(finance);
+    setView("partners");
     setSelected(id);
     setNotice("");
   }
@@ -397,6 +497,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   function changeEdition(id: string) {
     setInlineEdits({});
     setEditionId(id);
+    setBudgetPartner(null);
     setSelected(null);
     setDraft(null);
     setNotice("");
@@ -462,6 +563,19 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
             Finance <span>↗</span>
           </button>
         )}
+        {!demo &&
+          (Object.keys(ledger ?? {}).length > 0 || view === "finance") && (
+            <button
+              className={view === "finance" ? "nav active" : "nav"}
+              onClick={() => {
+                setView("finance");
+                setDraft(null);
+                setBudgetPartner(null);
+              }}
+            >
+              Rozpočet <span>↗</span>
+            </button>
+          )}
         {!demo && (
           <button
             className={view === "intake" ? "nav active" : "nav"}
@@ -587,6 +701,17 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   setView("partners");
                 }}
               />
+            ) : view === "finance" ? (
+              <PartnerBudget
+                data={data}
+                edition={edition}
+                ledger={currentLedger?.rows}
+                unavailable={currentLedger?.unavailable ?? false}
+                selected={budgetPartner}
+                onSelect={setBudgetPartner}
+                onPartner={(id) => openPartner(id, true)}
+                onChange={reloadLedger}
+              />
             ) : draft ? (
               <PartnerForm
                 key={draft.id || draft.organization_id || draft.name || "new"}
@@ -633,6 +758,17 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   onEdit={() => setDraft(partnerInput(data, p))}
                   onSave={savedDeliverable}
                   onReload={refresh}
+                  initialFinance={partnerFinance}
+                  finance={
+                    selectedLedger && (
+                      <PartnerLedger
+                        edition={editionId}
+                        row={selectedLedger}
+                        summaryUnavailable={currentLedger?.unavailable}
+                        onChange={reloadLedger}
+                      />
+                    )
+                  }
                 />
               </>
             ) : (
@@ -774,6 +910,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                         const organization = data.organizations.find(
                           (o) => o.id === record.organization_id,
                         )!;
+                        const payments = ledger?.[record.id];
                         return (
                           <li key={record.id}>
                             <button
@@ -791,6 +928,17 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                 </span>
                               )}
                             </div>
+                            {payments && (
+                              <button
+                                type="button"
+                                className="quiet partner-compact-finance"
+                                aria-label={`Platby a barter: ${organization.name}`}
+                                onClick={() => openPartner(record.id, true)}
+                              >
+                                Kč {czk(payments.received_minor)} · Bartr{" "}
+                                {barterLabel(payments)}
+                              </button>
+                            )}
                             {record.next_step && (
                               <p className="small">{record.next_step}</p>
                             )}
@@ -1007,9 +1155,37 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                       change,
                                     );
                                     reloadAmounts();
+                                    reloadLedger();
                                   }}
                                 />
-                                <td className="amount-cell">—</td>
+                                <td className="amount-cell">
+                                  {ledger?.[p.id] ? (
+                                    <button
+                                      type="button"
+                                      className="quiet"
+                                      aria-label={`Kč: ${o.name}`}
+                                      onClick={() => openPartner(p.id, true)}
+                                    >
+                                      {czk(ledger[p.id].received_minor)}
+                                    </button>
+                                  ) : (
+                                    "—"
+                                  )}
+                                </td>
+                                <td className="amount-cell">
+                                  {ledger?.[p.id] ? (
+                                    <button
+                                      type="button"
+                                      className="quiet"
+                                      aria-label={`Bartr: ${o.name}`}
+                                      onClick={() => openPartner(p.id, true)}
+                                    >
+                                      {barterLabel(ledger[p.id])}
+                                    </button>
+                                  ) : (
+                                    "—"
+                                  )}
+                                </td>
                                 <td className="amount-cell">
                                   {amount2025 !== null
                                     ? new Intl.NumberFormat("cs-CZ", {
@@ -1221,6 +1397,21 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                         )
                       )}
                     </div>
+                  )}
+                  {ledger === null && (
+                    <p
+                      role="status"
+                      className="partner-finance-notice muted small"
+                    >
+                      Pohyby se nepodařilo načíst.{" "}
+                      <button
+                        type="button"
+                        className="quiet"
+                        onClick={reloadLedger}
+                      >
+                        Načíst pohyby znovu
+                      </button>
+                    </p>
                   )}
                   {invoices === null && (
                     <p
@@ -1608,6 +1799,8 @@ function PartnerDetail({
   onEdit,
   onSave,
   onReload,
+  initialFinance,
+  finance,
 }: {
   data: Data;
   prospect: Prospect;
@@ -1616,6 +1809,8 @@ function PartnerDetail({
   onEdit: () => void;
   onSave: (d: DeliverableInput) => Promise<void>;
   onReload: () => Promise<void>;
+  initialFinance: boolean;
+  finance?: ReactNode;
 }) {
   const o = data.organizations.find((o) => o.id === p.organization_id)!;
   const c = data.people.find((c) => c.id === o.primary_contact_id);
@@ -1625,7 +1820,9 @@ function PartnerDetail({
     .filter((record) => record.organization_id === o.id)
     .sort((a, b) => b.year - a.year);
   const [draft, setDraft] = useState<DeliverableInput | null>(null);
-  const [tab, setTab] = useState("overview");
+  const [tab, setTab] = useState(
+    initialFinance && finance ? "finance" : "overview",
+  );
   const owner = data.members.find(
     (m) => m.edition_id === p.edition_id && m.user_id === p.owner_id,
   );
@@ -1661,6 +1858,14 @@ function PartnerDetail({
         >
           Přehled a plnění
         </button>
+        {finance && (
+          <button
+            aria-pressed={tab === "finance"}
+            onClick={() => setTab("finance")}
+          >
+            Platby a barter
+          </button>
+        )}
         <button
           aria-pressed={tab === "history"}
           onClick={() => setTab("history")}
@@ -1668,7 +1873,9 @@ function PartnerDetail({
           Historie změn ({history.length})
         </button>
       </div>
-      {tab === "history" ? (
+      {tab === "finance" && finance ? (
+        finance
+      ) : tab === "history" ? (
         <section className="panel">
           <h2>Historie změn</h2>
           {!history.length && (
