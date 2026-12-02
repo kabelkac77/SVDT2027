@@ -12,6 +12,7 @@ import {
 import { OperationsEditor } from "./operations-forms";
 import { OperationsViews, OperationView } from "./operations-views";
 import { useOperationsWorkspace } from "./use-operations-workspace";
+import { CrewStaffingPanel } from "./crew-staffing-panel";
 
 const TABS: { id: OperationView; label: string }[] = [
   { id: "tasks", label: "Úkoly" },
@@ -278,6 +279,7 @@ export function OperationsPanel({
         ))}
       </div>
 
+      {view === "service" && <CrewStaffingPanel edition={edition.id} ownOnly />}
       <div className="ops-toolbar">
         <label>
           Hledat

@@ -137,6 +137,14 @@
         "202612011830_partner_ledger.sql"
       ],
       "autoApply": false
+    },
+    {
+      "name": "202612021300_crew_staffing.sql",
+      "sha256": "ff2fd7be2b59285503ba8740d385d77bcb99001a23654e59b3be3d0490db5adc",
+      "dependsOn": [
+        "202611020001_crew.sql"
+      ],
+      "autoApply": false
     }
   ],
   "requiredBeforeDdl": [

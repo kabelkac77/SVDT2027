@@ -136,3 +136,65 @@
 }
 
 @media(max-width:760px) { .crew-app .ops-tabs button { padding-inline:8px; } }
+
+.crew-app .staffing-area { margin-block: 12px; }
+.crew-app .staffing-area > summary {
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 700;
+  padding-block: 8px;
+}
+.crew-app .staffing-shift {
+  min-width: 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--svdt-border);
+  overflow-wrap: anywhere;
+}
+.crew-app .staffing-shift p { margin: 4px 0 8px; }
+.crew-app .staffing-own { margin-block: 12px; }
+.crew-app .staffing-instructions { white-space: pre-wrap; }
+.crew-app .staffing-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.crew-app .staffing-assignments { padding: 0; list-style: none; }
+.crew-app .staffing-assignments li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--svdt-border);
+  padding: 8px 0;
+}
+.crew-app .crew-staffing button, .crew-app .staffing-own button {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
+.crew-app .staffing-dialog {
+  box-sizing: border-box;
+  width: min(460px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  overflow: auto;
+  color: var(--svdt-text);
+}
+.crew-app .staffing-dialog::backdrop { background: rgb(0 0 0 / 65%); }
+.crew-app .staffing-dialog fieldset {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.crew-app .staffing-dialog fieldset[hidden] { display: none; }
+.crew-app .staffing-dialog input,
+.crew-app .staffing-dialog select,
+.crew-app .staffing-dialog textarea {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+}
+.crew-app .staffing-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}

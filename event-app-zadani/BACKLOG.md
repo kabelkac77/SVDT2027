@@ -8,10 +8,12 @@
 - [x] Uzavřené připomínky k partnerským příjmům v PR #84 na `c880b90`.
 - [ ] Provozní přejímka partnerských příjmů po schválení databáze, migrace, práv a ověření obnovy.
 - [x] První ruční tabulka [samostatných rozpočtových položek](77-RUCNI-ROZPOCTOVE-POLOZKY.md).
-- [ ] Nezávislé review a provozní přejímka samostatných rozpočtových položek.
+- [x] Uzavřené připomínky k samostatným rozpočtovým položkám v PR #85 na `0a09bdb`.
+- [ ] Provozní přejímka samostatných rozpočtových položek.
 
 - [ ] Partneři s rychlým ručním zápisem, stavy, plněním a mobilním detailem.
-- [ ] Personál v kategoriích s ruční domluvou, časy a omezeným přístupem k odměnám.
+- [x] Personál v kategoriích s konkrétní směnou, počtem potřebných míst, samostatným potvrzením a vlastní mobilní službou. [Průchod a hranice přejímky](78-PERSONAL-SMENY-A-OBSAZENI.md).
+- [ ] Nezávislé review směn a obsazení. Správa pověření a oprávnění k odměnám podle oblasti mají vlastní návaznost.
 - [ ] Brigády s termíny, odpověďmi a skutečnými hodinami nad společným adresářem osob.
 - [ ] Ruční Rozpočet celého ročníku pro Vojtu a Vlastu. Plán, skutečné příjmy a výdaje, zůstatky a osobní proplacení, propojené s Partnery bez dvojího zápisu.
 

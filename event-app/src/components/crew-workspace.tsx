@@ -5,6 +5,7 @@ import { appPath } from "@/lib/app-path";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { CrewRosterView } from "./crew-roster-view";
 import { OperationsPanel } from "./operations-panel";
+import { CrewStaffingPanel } from "./crew-staffing-panel";
 import { CrewCategoryForm, CrewMembershipForm } from "./crew-forms";
 import { Edition } from "../lib/model";
 import {
@@ -47,7 +48,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
   const [settings, setSettings] = useState<SettingsTarget | null>(null);
   const [formEpoch, setFormEpoch] = useState(0);
 
-  const [workspaceView, setWorkspaceView] = useState<"crew" | "operations" | null>(null);
+  const [workspaceView, setWorkspaceView] = useState<"crew" | "operations" | "staffing" | null>(null);
   const operationsGuardRef = useRef<() => boolean>(() => true);
   const registerOperationsGuard = useCallback((guard: () => boolean) => { operationsGuardRef.current = guard; }, []);
 
@@ -362,8 +363,9 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
     }
   }
 
-  const showCrew = (workspaceView ?? (role === "member" ? "operations" : "crew")) === "crew";
-  function switchWorkspace(next: "crew" | "operations") {
+  const activeView = workspaceView ?? (role === "member" ? "operations" : "crew");
+  const showCrew = activeView === "crew";
+  function switchWorkspace(next: "crew" | "operations" | "staffing") {
     if (!requestLeave()) return;
     setWorkspaceView(next);
   }
@@ -380,7 +382,8 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
         <div className="wordmark crew-wordmark">SVDT<span>ORGANIZACE</span></div>
         <nav>
           <button type="button" className={`nav ${showCrew ? "active crew-nav-active" : ""}`} aria-pressed={showCrew} onClick={() => switchWorkspace("crew")} disabled={saving}>Lidi a crew</button>
-          <button type="button" className={`nav ${!showCrew ? "active crew-nav-active" : ""}`} aria-pressed={!showCrew} onClick={() => switchWorkspace("operations")} disabled={saving}>Provoz závodu</button>
+          {role && <button type="button" className={`nav ${activeView === "staffing" ? "active crew-nav-active" : ""}`} aria-pressed={activeView === "staffing"} onClick={() => switchWorkspace("staffing")} disabled={saving}>Směny a obsazení</button>}
+          <button type="button" className={`nav ${activeView === "operations" ? "active crew-nav-active" : ""}`} aria-pressed={activeView === "operations"} onClick={() => switchWorkspace("operations")} disabled={saving}>Provoz závodu</button>
           {role !== "member" && <a className="nav" href={appPath("/")} onClick={handleRouteExit}>Partneři</a>}
         </nav>
         <div className="side-bottom crew-account">
@@ -548,7 +551,8 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
           </section>
         )}
         </>}
-        {!showCrew && edition && data && <OperationsPanel key={`${userId}:${edition.id}`} edition={edition} crew={data} userId={userId} onGuardChange={registerOperationsGuard} />}
+        {activeView === "operations" && edition && data && <OperationsPanel key={`${userId}:${edition.id}`} edition={edition} crew={data} userId={userId} onGuardChange={registerOperationsGuard} />}
+        {activeView === "staffing" && edition && role && <CrewStaffingPanel key={`${userId}:${edition.id}`} edition={edition.id} />}
       </main>
     </div>
   );

@@ -1,0 +1,327 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  readShiftNames,
+  readStaffing,
+  shiftDays,
+  shiftTime,
+  type OwnShift,
+  type Staffing,
+  type StaffingEdit,
+} from "@/lib/crew-staffing";
+import { StaffingEditor } from "./staffing-editor";
+
+function OwnShiftCard({
+  edition,
+  shift,
+}: {
+  edition: string;
+  shift: OwnShift;
+}) {
+  const [names, setNames] = useState<string[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function loadNames() {
+    setLoading(true);
+    setFailed(false);
+    try {
+      setNames(await readShiftNames(edition, shift.id));
+    } catch {
+      setNames(null);
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <article className="staffing-shift" aria-label={shift.title}>
+      <h3>{shift.title}</h3>
+      <p>
+        <strong>{shiftDays[shift.day]}</strong> · {shiftTime(shift)} ·{" "}
+        {shift.confirmed ? "Potvrzeno" : "Čeká na potvrzení"}
+      </p>
+      <p>{shift.place || "Místo srazu zatím není známé"}</p>
+      {shift.contact && <p>Pracovní kontakt: {shift.contact}</p>}
+      {shift.instructions && (
+        <p className="staffing-instructions">{shift.instructions}</p>
+      )}
+      {shift.confirmed && (
+        <>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => (names ? setNames(null) : void loadNames())}
+            aria-expanded={names !== null}
+          >
+            {names ? "Skrýt spolupracovníky" : "Kdo je se mnou na směně"}
+          </button>
+          {failed && (
+            <p role="status">Jména se nepodařilo načíst. Zkus to znovu.</p>
+          )}
+          {names &&
+            (names.length ? (
+              <ul>
+                {names.map((name, i) => (
+                  <li key={i}>{name}</li>
+                ))}
+              </ul>
+            ) : (
+              <p>Další potvrzení spolupracovníci nejsou k dispozici.</p>
+            ))}
+        </>
+      )}
+    </article>
+  );
+}
+
+export function CrewStaffingPanel({
+  edition,
+  ownOnly = false,
+}: {
+  edition: string;
+  ownOnly?: boolean;
+}) {
+  const [data, setData] = useState<Staffing | null>();
+  const [unavailable, setUnavailable] = useState(false);
+  const [editing, setEditing] = useState<StaffingEdit | null>(null);
+  const [notice, setNotice] = useState("");
+  const readId = useRef(0);
+
+  const refresh = useCallback(async () => {
+    const request = ++readId.current;
+    try {
+      const current = await readStaffing(edition);
+      if (request !== readId.current) return;
+      setData(current);
+      setUnavailable(false);
+      setEditing((previous) =>
+        previous &&
+        current?.areas.some((area) => area.id === previous.area) &&
+        (previous.kind === "shift" ? current.can_manage : current.can_assign)
+          ? previous
+          : null,
+      );
+    } catch {
+      if (request === readId.current) setUnavailable(true);
+    }
+  }, [edition]);
+
+  useEffect(() => {
+    void refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      readId.current += 1;
+      window.removeEventListener("focus", refresh);
+    };
+  }, [refresh]);
+
+  const area = data?.areas.find((category) => category.id === editing?.area);
+  const alerts = unavailable ? (
+    <p role="status">
+      Směny se nepodařilo načíst.{" "}
+      <button type="button" onClick={() => void refresh()}>
+        Načíst znovu
+      </button>
+    </p>
+  ) : null;
+
+  const myShifts = data
+    ? [...data.mine].sort((a, b) => Number(b.confirmed) - Number(a.confirmed))
+    : [];
+  const ownShifts = myShifts.length ? (
+    <section className="staffing-own" aria-label="Moje směny">
+      <h2>Moje směny</h2>
+      {myShifts.map((shift) => (
+        <OwnShiftCard key={shift.id} edition={edition} shift={shift} />
+      ))}
+    </section>
+  ) : null;
+  if (ownOnly)
+    return unavailable ? (myShifts.length ? alerts : null) : ownShifts;
+
+  return (
+    <section className="crew-staffing">
+      <div className="section-heading compact">
+        <h1>Směny a obsazení</h1>
+      </div>
+      {editing &&
+        area &&
+        (editing.kind === "shift" ? data?.can_manage : data?.can_assign) && (
+          <StaffingEditor
+            edit={editing}
+            area={area}
+            edition={edition}
+            unavailable={unavailable}
+            onClose={() => setEditing(null)}
+            onReload={() => void refresh()}
+            onSaved={() => {
+              setEditing(null);
+              setNotice("Změna byla uložena.");
+              void refresh();
+            }}
+            onDenied={() => {
+              setEditing(null);
+              setNotice("");
+              setUnavailable(true);
+              void refresh();
+            }}
+          />
+        )}
+      {unavailable ? (
+        alerts
+      ) : data === undefined ? (
+        <p role="status">Načítám směny…</p>
+      ) : data === null ? (
+        <p>K přehledu směn nemáš přístup.</p>
+      ) : (
+        <>
+          {ownShifts}
+          {notice && (
+            <p role="status" className="crew-notice">
+              {notice}
+            </p>
+          )}
+          {!data.areas.length && !data.mine.length && (
+            <p>V tomto ročníku nemáš žádné dostupné směny.</p>
+          )}
+          {data.can_manage && !data.areas.length && (
+            <p>Skupinu můžeš založit v přehledu Lidi a crew.</p>
+          )}
+          {data.areas.map((category) => (
+            <details key={category.id} className="staffing-area panel">
+              <summary>{category.name}</summary>
+              {data.can_manage && (
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() =>
+                    setEditing({ kind: "shift", area: category.id })
+                  }
+                >
+                  Nová směna
+                </button>
+              )}
+              {category.shifts.length === 0 && (
+                <p>V této skupině zatím nejsou žádné směny.</p>
+              )}
+              {category.shifts.map((shift) => {
+                const confirmed = shift.assignments.filter(
+                  (a) => a.confirmed,
+                ).length;
+                return (
+                  <article
+                    key={shift.id}
+                    className="staffing-shift"
+                    aria-label={shift.title}
+                  >
+                    <h2>{shift.title}</h2>
+                    <p>
+                      <strong>{shiftDays[shift.day]}</strong> ·{" "}
+                      {shiftTime(shift)}
+                      {shift.place && ` · ${shift.place}`}
+                    </p>
+                    <p>
+                      Potvrzeno {confirmed}
+                      {shift.required_count === null
+                        ? " · Potřebný počet neurčen"
+                        : ` z ${shift.required_count} · Chybí ${Math.max(0, shift.required_count - confirmed)}`}
+                    </p>
+                    <div className="staffing-actions">
+                      {data.can_assign &&
+                        category.people.some(
+                          (p) =>
+                            !shift.assignments.some(
+                              (a) => a.roster_id === p.id,
+                            ),
+                        ) && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditing({
+                                kind: "assign",
+                                area: category.id,
+                                shift,
+                              })
+                            }
+                          >
+                            Přiřadit člověka
+                          </button>
+                        )}
+                      {data.can_manage && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditing({
+                              kind: "shift",
+                              area: category.id,
+                              shift,
+                            })
+                          }
+                        >
+                          Upravit směnu
+                        </button>
+                      )}
+                    </div>
+                    {!shift.assignments.length && (
+                      <p>Zatím bez přiřazených lidí.</p>
+                    )}
+                    <ul className="staffing-assignments">
+                      {shift.assignments.map((assignment) => (
+                        <li key={assignment.id}>
+                          <span>
+                            {assignment.name}
+                            {assignment.roster_id &&
+                              (assignment.confirmed
+                                ? " · Potvrzeno"
+                                : " · Čeká na potvrzení")}
+                          </span>
+                          {data.can_assign && (
+                            <div className="staffing-actions">
+                              {assignment.roster_id && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setEditing({
+                                      kind: "confirm",
+                                      area: category.id,
+                                      shift,
+                                      assignment,
+                                    })
+                                  }
+                                >
+                                  {assignment.confirmed
+                                    ? "Zrušit potvrzení"
+                                    : "Potvrdit"}
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setEditing({
+                                    kind: "remove",
+                                    area: category.id,
+                                    shift,
+                                    assignment,
+                                  })
+                                }
+                              >
+                                Odebrat
+                              </button>
+                            </div>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+                );
+              })}
+            </details>
+          ))}
+        </>
+      )}
+    </section>
+  );
+}
