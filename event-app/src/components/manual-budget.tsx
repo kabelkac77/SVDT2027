@@ -264,7 +264,7 @@ export function ManualBudget({
   unavailable,
   onReload,
 }: {
-  data: BudgetItems;
+  data?: BudgetItems;
   edition: string;
   unavailable: boolean;
   onReload: () => void;
@@ -273,12 +273,12 @@ export function ManualBudget({
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    if (!data.can_write) setEditing(null);
-  }, [data.can_write]);
+    if (!data?.can_write) setEditing(null);
+  }, [data?.can_write]);
 
   return (
     <section className="panel ledger-panel" aria-label="Samostatné položky">
-      {editing && data.can_write && (
+      {editing && data?.can_write && (
         <BudgetEditor
           editing={editing}
           current={data.items.find((item) => item.id === editing.item?.id)}
@@ -306,7 +306,7 @@ export function ManualBudget({
             Načíst znovu
           </button>
         </p>
-      ) : (
+      ) : data ? (
         <>
           {notice && (
             <p role="status" className="success">
@@ -384,7 +384,7 @@ export function ManualBudget({
             <p className="muted">Žádné samostatné rozpočtové položky.</p>
           )}
         </>
-      )}
+      ) : null}
     </section>
   );
 }

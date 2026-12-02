@@ -27,6 +27,12 @@ Samostatný příjem i výdaj jsou ročníkové řádky v `svdt_finance.items` b
 
 Lokálně prošel TypeScript, 322 aplikačních a databázových testů a 35 partnerských scénářů Playwright na Node.js 26.5.0. Po dvou pádech testovacího procesu na Node.js 24 v různých databázových sadách používá kontrola aplikace v CI stejnou verzi jako místní test. Limit je 15 minut, protože desetiminutový běh skončil při závěrečném úklidu po úspěšných testech a sestavení.
 
+### První výpadek načtení po review PR #85
+
+Když první čtení samostatných položek selže, v Rozpočtu se zobrazí hlášení a tlačítko **Načíst znovu**. Přehled je dostupný i při nejistém výsledku prvního čtení pro účet, který nemá partnerský finanční grant. Částky se zobrazí po úspěšném autorizovaném načtení. Po potvrzeném odebrání přístupu se samostatné položky skryjí.
+
+Dva scénáře v Playwrightu nad PGlite ověřily výpadek s existujícím výdajem, obnovu ze stejné stránky i odebrání grantu. V jednom scénáři zůstaly dostupné partnerské příjmy. Ve druhém měl účet přístup jen k samostatným položkám a mohl se k opakování dostat přes **Rozpočet**. Oba scénáře nejprve reprodukovaly nález na `37c8956`.
+
 ## Nasazení a obnova
 
 Nová migrace `202612021000_manual_budget.sql` je v [plánu s otiskem SQL](shared-deployment-plan.json). Její cílová databáze, použití migrace a finanční granty vyžadují samostatné schválení. Před vydáním ověřit cílový katalog, pokrytí nových tabulek zálohou, úplnou obnovu v izolaci a práva účtů na schváleném cíli. Při návratu ke staršímu webu data ponechat v nové struktuře. Starší web zobrazí partnerské platby podle příslušných grantů, samostatné položky zpřístupní aktuální web.

@@ -11,6 +11,7 @@ type LedgerRequest = {
 type LedgerFaults = {
   dropReply?: (request: LedgerRequest) => boolean;
   dropBudgetReply?: () => boolean;
+  budgetUnavailable?: () => boolean;
   summaryUnavailable?: () => boolean;
   detailUnavailable?: (prospect: string) => boolean;
 };
@@ -72,8 +73,15 @@ export async function signInLedger(
     const args =
       route.request().method() === "POST" ? route.request().postDataJSON() : {};
     const edition = args.p_edition ?? filters.get("p_edition");
-    if (source === "budget_items")
+    if (source === "budget_items") {
+      if (faults.budgetUnavailable?.()) {
+        return route.fulfill({
+          status: 503,
+          json: { message: "Fiktivní výpadek rozpočtových položek" },
+        });
+      }
       return route.fulfill({ json: await budget(actor, edition) });
+    }
     if (source === "save_budget_item") {
       try {
         const id = await saveBudget(actor, args.p_change, {

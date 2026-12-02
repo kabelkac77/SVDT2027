@@ -288,11 +288,14 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
 
   const [budgetSnapshot, setBudgetSnapshot] = useState<{
     edition: string;
-    data: BudgetItems | null;
+    // undefined means access is unknown, null means the server denied access.
+    data: BudgetItems | null | undefined;
     unavailable: boolean;
   }>();
-  const currentBudget =
-    budgetSnapshot?.edition === editionId ? budgetSnapshot : undefined;
+  const manualBudget =
+    budgetSnapshot?.edition === editionId && budgetSnapshot.data !== null
+      ? budgetSnapshot
+      : undefined;
   const [budgetRevision, setBudgetRevision] = useState(0);
   const reloadBudget = () => setBudgetRevision((revision) => revision + 1);
   useEffect(() => {
@@ -314,7 +317,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
         if (active)
           setBudgetSnapshot((previous) => ({
             edition: editionId,
-            data: previous?.edition === editionId ? previous.data : null,
+            data: previous?.edition === editionId ? previous.data : undefined,
             unavailable: true,
           }));
       } finally {
@@ -613,7 +616,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
         )}
         {!demo &&
           (Object.keys(ledger ?? {}).length > 0 ||
-            (currentBudget?.data && !currentBudget.unavailable) ||
+            manualBudget ||
             view === "finance") && (
             <button
               className={view === "finance" ? "nav active" : "nav"}
@@ -762,12 +765,12 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                 onPartner={(id) => openPartner(id, true)}
                 onChange={reloadLedger}
                 manualItems={
-                  currentBudget?.data && (
+                  manualBudget && (
                     <ManualBudget
                       key={editionId}
                       edition={editionId}
-                      data={currentBudget.data}
-                      unavailable={currentBudget.unavailable}
+                      data={manualBudget.data ?? undefined}
+                      unavailable={manualBudget.unavailable}
                       onReload={reloadBudget}
                     />
                   )
