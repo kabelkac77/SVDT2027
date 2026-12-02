@@ -10,6 +10,8 @@ type LedgerRequest = {
 };
 type LedgerFaults = {
   dropReply?: (request: LedgerRequest) => boolean;
+  dropBudgetReply?: () => boolean;
+  budgetUnavailable?: () => boolean;
   summaryUnavailable?: () => boolean;
   detailUnavailable?: (prospect: string) => boolean;
 };
@@ -17,7 +19,14 @@ type LedgerFaults = {
 export async function signInLedger(
   p: Page,
   actor: string,
-  { as, read, details, write }: Awaited<ReturnType<typeof setupLedgerDatabase>>,
+  {
+    as,
+    read,
+    details,
+    write,
+    budget,
+    saveBudget,
+  }: Awaited<ReturnType<typeof setupLedgerDatabase>>,
   faults: LedgerFaults = {},
 ) {
   p.setDefaultTimeout(7500);
@@ -64,6 +73,33 @@ export async function signInLedger(
     const args =
       route.request().method() === "POST" ? route.request().postDataJSON() : {};
     const edition = args.p_edition ?? filters.get("p_edition");
+    if (source === "budget_items") {
+      if (faults.budgetUnavailable?.()) {
+        return route.fulfill({
+          status: 503,
+          json: { message: "Fiktivní výpadek rozpočtových položek" },
+        });
+      }
+      return route.fulfill({ json: await budget(actor, edition) });
+    }
+    if (source === "save_budget_item") {
+      try {
+        const id = await saveBudget(actor, args.p_change, {
+          id: args.p_item,
+          version: args.p_version,
+          request: args.p_request,
+          edition,
+        });
+        if (faults.dropBudgetReply?.()) return route.abort("connectionreset");
+        return route.fulfill({ json: id });
+      } catch (error) {
+        const { code, message } = error as { code?: string; message: string };
+        return route.fulfill({
+          status: code === "42501" ? 403 : 400,
+          json: { code, message },
+        });
+      }
+    }
     if (source === "partner_ledger") {
       if (faults.summaryUnavailable?.()) {
         return route.fulfill({

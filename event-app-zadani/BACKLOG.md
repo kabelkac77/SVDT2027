@@ -5,7 +5,10 @@
 - [x] Implementace a izolované ověření [stavů Partnerů, výchozího filtru a mobilního seznamu](75-PREDANI-SOL-6-2.md).
 - [x] Nezávislé review stavů a mobilního seznamu na `b84da91`. Přejímka na schváleném cíli čeká.
 - [x] Izolované ověření [partnerských plateb, barteru a Rozpočtu](76-PARTNERSKE-PLATBY-A-BARTR.md).
-- [ ] Nezávislé review a provozní přejímka partnerských příjmů.
+- [x] Uzavřené připomínky k partnerským příjmům v PR #84 na `c880b90`.
+- [ ] Provozní přejímka partnerských příjmů po schválení databáze, migrace, práv a ověření obnovy.
+- [x] První ruční tabulka [samostatných rozpočtových položek](77-RUCNI-ROZPOCTOVE-POLOZKY.md).
+- [ ] Nezávislé review a provozní přejímka samostatných rozpočtových položek.
 
 - [ ] Partneři s rychlým ručním zápisem, stavy, plněním a mobilním detailem.
 - [ ] Personál v kategoriích s ruční domluvou, časy a omezeným přístupem k odměnám.

@@ -1,5 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFile } from "node:fs/promises";
+import type { BudgetChange, BudgetItems } from "../../src/lib/budget-items";
 import type {
   LedgerChange,
   LedgerDetails,
@@ -14,6 +15,7 @@ export const ledgerMigrations = [
   "202611300930_partner_invoices.sql",
   "202612011520_partner_statuses.sql",
   "202612011830_partner_ledger.sql",
+  "202612021000_manual_budget.sql",
 ];
 
 export const ledgerFixture = {
@@ -126,5 +128,36 @@ export async function setupLedgerDatabase() {
       )
     )[0].id;
 
-  return { db, as, read, details, write };
+  const budget = async (actor: string, edition = f.edition) =>
+    (
+      await as<{ budget: BudgetItems | null }>(
+        actor,
+        "select budget_items($1) budget",
+        [edition],
+      )
+    )[0].budget;
+  const saveBudget = async (
+    actor: string,
+    change: BudgetChange,
+    {
+      id = null,
+      version = 0,
+      request = crypto.randomUUID(),
+      edition = f.edition,
+    }: {
+      id?: string | null;
+      version?: number;
+      request?: string;
+      edition?: string;
+    } = {},
+  ) =>
+    (
+      await as<{ id: string }>(
+        actor,
+        "select save_budget_item($1,$2,$3,$4,$5::jsonb) id",
+        [edition, id, version, request, JSON.stringify(change)],
+      )
+    )[0].id;
+
+  return { db, as, read, details, write, budget, saveBudget };
 }

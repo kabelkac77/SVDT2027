@@ -50,6 +50,8 @@ import {
 import { Intake } from "./intake";
 import { InlineTextarea } from "./inline-textarea";
 import { Finance } from "./finance";
+import { ManualBudget } from "./manual-budget";
+import { readBudgetItems, type BudgetItems } from "@/lib/budget-items";
 import { PartnerBudget } from "./partner-budget";
 import { PartnerLedger } from "./partner-ledger";
 import {
@@ -283,6 +285,55 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       window.clearInterval(timer);
     };
   }, [demo, data, editionId, view, ledgerRevision]);
+
+  const [budgetSnapshot, setBudgetSnapshot] = useState<{
+    edition: string;
+    // undefined means access is unknown, null means the server denied access.
+    data: BudgetItems | null | undefined;
+    unavailable: boolean;
+  }>();
+  const manualBudget =
+    budgetSnapshot?.edition === editionId && budgetSnapshot.data !== null
+      ? budgetSnapshot
+      : undefined;
+  const [budgetRevision, setBudgetRevision] = useState(0);
+  const reloadBudget = () => setBudgetRevision((revision) => revision + 1);
+  useEffect(() => {
+    if (demo || !editionId) return;
+    let active = true;
+    let pending = false;
+    async function read() {
+      if (pending) return;
+      pending = true;
+      try {
+        const result = await readBudgetItems(supabase()!, editionId);
+        if (active)
+          setBudgetSnapshot({
+            edition: editionId,
+            data: result,
+            unavailable: false,
+          });
+      } catch {
+        if (active)
+          setBudgetSnapshot((previous) => ({
+            edition: editionId,
+            data: previous?.edition === editionId ? previous.data : undefined,
+            unavailable: true,
+          }));
+      } finally {
+        pending = false;
+      }
+    }
+    void read();
+    window.addEventListener("focus", read);
+    const timer =
+      view === "finance" ? window.setInterval(read, 5000) : undefined;
+    return () => {
+      active = false;
+      window.removeEventListener("focus", read);
+      window.clearInterval(timer);
+    };
+  }, [demo, editionId, view, budgetRevision]);
 
   const [amounts, setAmounts] = useState<AmountIndex | null>();
   const [amountRevision, setAmountRevision] = useState(0);
@@ -564,7 +615,9 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
           </button>
         )}
         {!demo &&
-          (Object.keys(ledger ?? {}).length > 0 || view === "finance") && (
+          (Object.keys(ledger ?? {}).length > 0 ||
+            manualBudget ||
+            view === "finance") && (
             <button
               className={view === "finance" ? "nav active" : "nav"}
               onClick={() => {
@@ -711,6 +764,17 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                 onSelect={setBudgetPartner}
                 onPartner={(id) => openPartner(id, true)}
                 onChange={reloadLedger}
+                manualItems={
+                  manualBudget && (
+                    <ManualBudget
+                      key={editionId}
+                      edition={editionId}
+                      data={manualBudget.data ?? undefined}
+                      unavailable={manualBudget.unavailable}
+                      onReload={reloadBudget}
+                    />
+                  )
+                }
               />
             ) : draft ? (
               <PartnerForm

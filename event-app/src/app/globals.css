@@ -1352,6 +1352,55 @@ table:not(.crew-sheet) > tbody > tr > td,
 .ledger-panel .ledger-actions button {
   min-height: 44px;
 }
+.manual-budget-table {
+  table-layout: fixed;
+}
+.manual-budget-table th:first-child {
+  width: 43%;
+}
+.manual-budget-table small {
+  display: block;
+  white-space: pre-wrap;
+}
+.manual-budget-table .partner-link {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .manual-budget-table,
+  .manual-budget-table tbody {
+    display: block;
+  }
+  .manual-budget-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .manual-budget-table tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--svdt-border);
+  }
+  .manual-budget-table td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  .manual-budget-table td:first-child {
+    grid-column: 1 / -1;
+  }
+  .manual-budget-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    color: var(--svdt-text-soft);
+  }
+}
 .partner-compact-finance {
   min-height: 44px;
   max-width: 100%;
