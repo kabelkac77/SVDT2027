@@ -145,6 +145,14 @@
         "202611020001_crew.sql"
       ],
       "autoApply": false
+    },
+    {
+      "name": "202612021400_crew_shift_reconfirmation.sql",
+      "sha256": "da53fec544e768a4b626ca4bfa331c9dccabda2a27bd51e8a46e7f86b970606c",
+      "dependsOn": [
+        "202612021300_crew_staffing.sql"
+      ],
+      "autoApply": false
     }
   ],
   "requiredBeforeDdl": [

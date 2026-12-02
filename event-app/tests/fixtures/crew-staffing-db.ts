@@ -64,6 +64,7 @@ export async function setupStaffingDatabase() {
       "202611020001_crew.sql",
       "202611020002_operations.sql",
       "202612021300_crew_staffing.sql",
+      "202612021400_crew_shift_reconfirmation.sql",
     ]) {
       await db.exec(
         await readFile(

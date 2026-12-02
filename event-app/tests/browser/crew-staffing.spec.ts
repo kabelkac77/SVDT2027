@@ -31,10 +31,12 @@ test("management defines shifts, a scoped lead confirms Saturday, and the member
     let drop = true;
     const lead = await leadContext.newPage();
     const member = await mobileContext.newPage();
-    await signInStaffing(page, database, f.admin, () => {
-      const lose = drop;
-      drop = false;
-      return lose;
+    await signInStaffing(page, database, f.admin, {
+      dropWrite: () => {
+        const lose = drop;
+        drop = false;
+        return lose;
+      },
     });
     await signInStaffing(lead, database, f.lead);
     await openBoard(page);
@@ -143,6 +145,167 @@ test("management defines shifts, a scoped lead confirms Saturday, and the member
     await expect(member.getByText(f.peer, { exact: true })).toHaveCount(0);
   } finally {
     await Promise.all([leadContext.close(), mobileContext.close()]);
+    await database.db.close();
+  }
+});
+
+const saturday = {
+  version: 0,
+  title: "Sobotní zápis",
+  category_id: f.registration,
+  day: "saturday",
+  starts_at: "08:00",
+  ends_at: "10:00",
+  place: "Stan u vstupu",
+  instructions: "Přijď k označenému vchodu.",
+  required_count: 1,
+};
+
+async function seedConfirmedSaturday(
+  database: Awaited<ReturnType<typeof setupStaffingDatabase>>,
+) {
+  const saved = await database.write(f.admin, "shift", saturday);
+  const assignment = await database.write(f.lead, "assignment", {
+    version: 0,
+    shift_id: saved.id,
+    roster_id: database.anna.id,
+    confirmed: true,
+  });
+  return { saved, assignment };
+}
+
+const refreshOnReturn = (page: Page) =>
+  page.evaluate(() => window.dispatchEvent(new Event("focus")));
+
+test("moving a shift requires a new confirmation while editing instructions preserves it", async ({
+  page,
+  browser,
+}) => {
+  const database = await setupStaffingDatabase();
+  const leadContext = await browser.newContext();
+  const mobileContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    await seedConfirmedSaturday(database);
+    const lead = await leadContext.newPage();
+    const member = await mobileContext.newPage();
+    await signInStaffing(page, database, f.admin);
+    await signInStaffing(lead, database, f.lead);
+    await signInStaffing(member, database, f.member);
+    for (const actor of [page, lead]) {
+      await openBoard(actor);
+      await area(actor, "Registrace").locator("summary").click();
+    }
+    const managed = shift(page, saturday.title);
+    const led = shift(lead, saturday.title);
+    const own = shift(member, saturday.title);
+    await expect(led).toContainText("Potvrzeno 1 z 1 · Chybí 0");
+    await expect(own).toContainText("08:00–10:00 · Potvrzeno");
+
+    await managed.getByRole("button", { name: "Upravit směnu" }).click();
+    await editor(page).getByLabel("Od", { exact: true }).fill("15:00");
+    await editor(page).getByLabel("Do", { exact: true }).fill("17:00");
+    await save(page);
+    await expect(managed).toContainText("15:00–17:00");
+    await Promise.all([refreshOnReturn(lead), refreshOnReturn(member)]);
+    await expect(led).toContainText("Potvrzeno 0 z 1 · Chybí 1");
+    await expect(led).toContainText(`${f.name} · Čeká na potvrzení`);
+    await expect(own).toContainText("15:00–17:00 · Čeká na potvrzení");
+
+    await led.getByRole("button", { name: "Potvrdit", exact: true }).click();
+    await save(lead);
+    await expect(led).toContainText("Potvrzeno 1 z 1 · Chybí 0");
+    await refreshOnReturn(member);
+    await expect(own).toContainText("15:00–17:00 · Potvrzeno");
+
+    await managed.getByRole("button", { name: "Upravit směnu" }).click();
+    await editor(page).getByLabel("Pokyny").fill("Použij boční vstup.");
+    await save(page);
+    await expect(editor(page)).toHaveCount(0);
+    await Promise.all([refreshOnReturn(lead), refreshOnReturn(member)]);
+    await expect(own).toContainText("Použij boční vstup.");
+    await expect(own).toContainText("15:00–17:00 · Potvrzeno");
+    await expect(led).toContainText("Potvrzeno 1 z 1 · Chybí 0");
+  } finally {
+    await Promise.all([leadContext.close(), mobileContext.close()]);
+    await database.db.close();
+  }
+});
+
+test("the first load of My Service offers a retry without switching tabs", async ({
+  page,
+}) => {
+  const database = await setupStaffingDatabase();
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedConfirmedSaturday(database);
+    let unavailable = true;
+    await signInStaffing(page, database, f.member, {
+      staffingUnavailable: () => unavailable,
+    });
+    const service = page.getByRole("button", {
+      name: "Moje služba",
+      exact: true,
+    });
+    await expect(service).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("Směny se nepodařilo načíst.")).toBeVisible();
+    await expect(shift(page, saturday.title)).toHaveCount(0);
+    unavailable = false;
+    await page
+      .getByRole("button", { name: "Načíst znovu", exact: true })
+      .click();
+    await expect(shift(page, saturday.title)).toContainText(
+      "08:00–10:00 · Potvrzeno",
+    );
+    await expect(service).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("Směny se nepodařilo načíst.")).toHaveCount(0);
+  } finally {
+    await database.db.close();
+  }
+});
+
+test("returning to My Service discards the open list of coworkers", async ({
+  page,
+}) => {
+  const database = await setupStaffingDatabase();
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { saved } = await seedConfirmedSaturday(database);
+    const peer = await database.write(f.lead, "assignment", {
+      version: 0,
+      shift_id: saved.id,
+      roster_id: database.peer.id,
+      confirmed: true,
+    });
+    await signInStaffing(page, database, f.member);
+    const own = shift(page, saturday.title);
+    const team = own.getByRole("button", { name: "Kdo je se mnou na směně" });
+    await team.click();
+    await expect(own.getByText(f.peer, { exact: true })).toBeVisible();
+
+    await database.write(f.admin, "shift", {
+      ...saturday,
+      id: saved.id,
+      version: saved.version,
+      place: "Druhý stan",
+    });
+    await database.write(f.lead, "remove", {
+      id: peer.id,
+      version: peer.version,
+      shift_id: saved.id,
+    });
+    await refreshOnReturn(page);
+    await expect(own).toContainText("Druhý stan");
+    await expect(own).toContainText("08:00–10:00 · Potvrzeno");
+    await expect(own.getByText(f.peer, { exact: true })).toHaveCount(0);
+    await expect(team).toHaveAttribute("aria-expanded", "false");
+    await team.click();
+    await expect(own).toContainText(
+      "Další potvrzení spolupracovníci nejsou k dispozici.",
+    );
+    await expect(own.getByText(f.peer, { exact: true })).toHaveCount(0);
+  } finally {
     await database.db.close();
   }
 });

@@ -21,6 +21,16 @@
 - Databázové kontroly ověřily zákaz změny kapacity vedoucím, odmítnutí VIP a jiného ročníku, oddělení odměn, archiv, konflikt verze a odebrání pověření. Dvě transakce v dočasném PostgreSQL 18.6 získaly po čekání stejné ID. Zůstala jedna směna, jeden audit a jedno potvrzení požadavku.
 - Prošly TypeScript, 324 aplikačních a databázových testů a 53 scénářů Playwright ve třech dotčených sadách Crew a Provozu.
 
+### Opravy po review PR #86
+
+- **Přesun směny.** Při změně začátku nebo konce zůstane člověk přiřazený a jeho stav se vrátí na **Čeká na potvrzení**. Databáze aktualizuje verze přidělení a zapíše audit v téže transakci jako nový čas. Potvrzení ze starého formuláře skončí konfliktem. Oprava samotných pokynů potvrzení zachová.
+- **První výpadek v Moje služba.** Po chybě čtení se přímo v pohledu zobrazí hlášení a **Načíst znovu**. Po obnově se otevře stejná směna bez přepnutí záložky.
+- **Spolupracovníci po návratu.** Obnovení směny zavře dříve otevřený seznam. Další otevření vyžádá aktuální jména. Odpověď z dřívějšího načítání uzavřený seznam neotevře.
+
+Všechny tři prohlížečové regrese reprodukovaly nálezy na `5d16350`. Po opravě přesun z 08:00–10:00 na 15:00–17:00 snížil obsazení na nulu a nové potvrzení ho vrátilo na jedno místo. Na 390 × 844 po výpadku fungovalo čtení ze stejného pohledu a po změně místa srazu zmizel odebraný kolega. Databázový test ověřil zachování jiné směny, odmítnutí staré verze a bezpečné opakování přesunu po novém potvrzení.
+
+V dočasném PostgreSQL 18.6 potvrzení ze starého formuláře počkalo na souběžný přesun a skončilo konfliktem. Přidělení zůstalo ve stavu **Čeká na potvrzení**. Audit obsahoval změnu času a změnu přidělení. Prošly TypeScript, 325 aplikačních a databázových testů a 56 scénářů Playwright ve třech dotčených sadách.
+
 ## Provozní vydání
 
-Nová migrace `202612021300_crew_staffing.sql` je v [plánu s otiskem SQL](shared-deployment-plan.json). Vydání vyžaduje samostatné schválení cílové databáze, migrace a skutečných oprávnění. Při předprovozní kontrole ověřit nové tabulky směn, přidělení, pověření a auditu, jejich pokrytí zálohou a úplnou obnovu v izolaci. Po schváleném nasazení provést přejímku se skutečnými účty a telefonem na cílovém HTTPS.
+Migrace `202612021300_crew_staffing.sql` a navazující `202612021400_crew_shift_reconfirmation.sql` jsou v [plánu s otiskem SQL](shared-deployment-plan.json). Vydání vyžaduje samostatné schválení cílové databáze, migrací a skutečných oprávnění. Při předprovozní kontrole ověřit nové tabulky směn, přidělení, pověření a auditu včetně pravidla znovupotvrzení, jejich pokrytí zálohou a úplnou obnovu v izolaci. Po schváleném nasazení provést přejímku se skutečnými účty a telefonem na cílovém HTTPS.

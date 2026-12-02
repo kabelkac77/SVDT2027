@@ -3,12 +3,16 @@ import type { setupStaffingDatabase } from "../../fixtures/crew-staffing-db";
 import { token } from "./operations";
 
 type Database = Awaited<ReturnType<typeof setupStaffingDatabase>>;
+type StaffFaults = {
+  dropWrite?: () => boolean;
+  staffingUnavailable?: () => boolean;
+};
 
 export async function signInStaffing(
   page: Page,
   database: Database,
   actor: string,
-  dropWrite?: () => boolean,
+  faults: StaffFaults = {},
 ) {
   page.setDefaultTimeout(7500);
   const { as, board, names, write, crew } = database;
@@ -31,8 +35,15 @@ export async function signInStaffing(
     const args = route.request().postDataJSON() ?? {};
     const edition = url.searchParams.get("edition_id")?.replace(/^eq\./, "");
     try {
-      if (source === "crew_staffing")
+      if (source === "crew_staffing") {
+        if (faults.staffingUnavailable?.()) {
+          return route.fulfill({
+            status: 503,
+            json: { message: "Fiktivní výpadek čtení směn" },
+          });
+        }
         return route.fulfill({ json: await board(actor, args.p_edition) });
+      }
       if (source === "crew_shift_names")
         return route.fulfill({
           json: await names(actor, args.p_shift, args.p_edition),
@@ -45,7 +56,7 @@ export async function signInStaffing(
           args.p_edition,
           args.p_request,
         );
-        if (dropWrite?.()) return route.abort("connectionreset");
+        if (faults.dropWrite?.()) return route.abort("connectionreset");
         return route.fulfill({ json: result });
       }
       if (source === "crew_write")

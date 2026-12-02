@@ -12,27 +12,37 @@ import {
 } from "@/lib/crew-staffing";
 import { StaffingEditor } from "./staffing-editor";
 
+type CoworkerRead =
+  | { refreshId: number; status: "loading" | "failed" }
+  | { refreshId: number; status: "loaded"; names: string[] };
+
 function OwnShiftCard({
   edition,
   shift,
+  refreshId,
 }: {
   edition: string;
   shift: OwnShift;
+  refreshId: number;
 }) {
-  const [names, setNames] = useState<string[] | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [coworkers, setCoworkers] = useState<CoworkerRead>();
+  const current = coworkers?.refreshId === refreshId ? coworkers : undefined;
+  const names = current?.status === "loaded" ? current.names : null;
 
   async function loadNames() {
-    setLoading(true);
-    setFailed(false);
+    const request = { refreshId, status: "loading" } as const;
+    setCoworkers(request);
     try {
-      setNames(await readShiftNames(edition, shift.id));
+      const names = await readShiftNames(edition, shift.id);
+      setCoworkers((previous) =>
+        previous === request
+          ? { refreshId, status: "loaded", names }
+          : previous,
+      );
     } catch {
-      setNames(null);
-      setFailed(true);
-    } finally {
-      setLoading(false);
+      setCoworkers((previous) =>
+        previous === request ? { refreshId, status: "failed" } : previous,
+      );
     }
   }
 
@@ -52,13 +62,13 @@ function OwnShiftCard({
         <>
           <button
             type="button"
-            disabled={loading}
-            onClick={() => (names ? setNames(null) : void loadNames())}
+            disabled={current?.status === "loading"}
+            onClick={() => (names ? setCoworkers(undefined) : void loadNames())}
             aria-expanded={names !== null}
           >
             {names ? "Skrýt spolupracovníky" : "Kdo je se mnou na směně"}
           </button>
-          {failed && (
+          {current?.status === "failed" && (
             <p role="status">Jména se nepodařilo načíst. Zkus to znovu.</p>
           )}
           {names &&
@@ -89,9 +99,11 @@ export function CrewStaffingPanel({
   const [editing, setEditing] = useState<StaffingEdit | null>(null);
   const [notice, setNotice] = useState("");
   const readId = useRef(0);
+  const [refreshId, setRefreshId] = useState(0);
 
   const refresh = useCallback(async () => {
     const request = ++readId.current;
+    setRefreshId(request);
     try {
       const current = await readStaffing(edition);
       if (request !== readId.current) return;
@@ -135,12 +147,16 @@ export function CrewStaffingPanel({
     <section className="staffing-own" aria-label="Moje směny">
       <h2>Moje směny</h2>
       {myShifts.map((shift) => (
-        <OwnShiftCard key={shift.id} edition={edition} shift={shift} />
+        <OwnShiftCard
+          key={shift.id}
+          edition={edition}
+          shift={shift}
+          refreshId={refreshId}
+        />
       ))}
     </section>
   ) : null;
-  if (ownOnly)
-    return unavailable ? (myShifts.length ? alerts : null) : ownShifts;
+  if (ownOnly) return unavailable ? alerts : ownShifts;
 
   return (
     <section className="crew-staffing">

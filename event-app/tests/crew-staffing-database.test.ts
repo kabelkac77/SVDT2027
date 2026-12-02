@@ -117,6 +117,104 @@ test("staffing counts only explicit confirmation on one shift and exposes only t
   }
 });
 
+test("rescheduling invalidates old confirmation forms and repeats safely in one audited write", async () => {
+  const { db, board, write, anna, peer } = await setupStaffingDatabase();
+  try {
+    const shift = await write(f.admin, "shift", saturday);
+    const friday = await write(f.admin, "shift", {
+      ...saturday,
+      day: "friday",
+    });
+    const assign = {
+      version: 0,
+      shift_id: shift.id,
+      roster_id: anna.id,
+      confirmed: true,
+    };
+    const confirmed = await write(f.lead, "assignment", assign);
+    const proposed = { ...assign, roster_id: peer.id, confirmed: false };
+    const pending = await write(f.lead, "assignment", proposed);
+    await write(f.lead, "assignment", { ...assign, shift_id: friday.id });
+
+    const move = {
+      ...saturday,
+      id: shift.id,
+      version: shift.version,
+      starts_at: "15:00",
+      ends_at: "17:00",
+    };
+    const request = crypto.randomUUID();
+    const moved = await write(f.admin, "shift", move, f.edition, request);
+    const currentShifts = async () => (await board(f.lead))!.areas[0].shifts;
+    const ownAssignments = async () =>
+      (await currentShifts()).find((current) => current.id === shift.id)!
+        .assignments;
+    const reset = (await ownAssignments()).find((a) => a.id === confirmed.id)!;
+    assert.equal(reset.confirmed, false);
+    assert.equal(reset.version, confirmed.version + 1);
+    assert.equal(
+      (await ownAssignments()).find((a) => a.id === pending.id)?.version,
+      pending.version + 1,
+    );
+    assert.equal(
+      (await currentShifts()).find((s) => s.id === friday.id)?.assignments[0]
+        .confirmed,
+      true,
+    );
+    await assert.rejects(
+      write(f.lead, "assignment", {
+        ...proposed,
+        id: pending.id,
+        version: pending.version,
+        confirmed: true,
+      }),
+      /STAFFING_CONFLICT/,
+    );
+
+    const reconfirmed = await write(f.lead, "assignment", {
+      ...assign,
+      id: reset.id,
+      version: reset.version,
+    });
+    await write(f.admin, "shift", {
+      ...move,
+      version: moved.version,
+      instructions: "Použij boční vstup.",
+    });
+    assert.deepEqual(
+      await write(f.admin, "shift", move, f.edition, request),
+      moved,
+    );
+    const preserved = (await ownAssignments()).find(
+      (a) => a.id === confirmed.id,
+    )!;
+    assert.equal(preserved.confirmed, true);
+    assert.equal(preserved.version, reconfirmed.version);
+    assert.equal(
+      (await board(f.member))?.mine.find((own) => own.id === shift.id)
+        ?.starts_at,
+      "15:00:00",
+    );
+
+    const audit = (
+      await db.query(
+        `select (before_data->>'confirmed')::boolean was_confirmed,
+        (after_data->>'confirmed')::boolean confirmed,
+        (after_data->>'version')::integer version
+       from crew_shift_audit where actor_id=$1 and kind='assignment'
+       order by was_confirmed desc`,
+        [f.admin],
+      )
+    ).rows;
+    assert.deepEqual(audit, [
+      { was_confirmed: true, confirmed: false, version: 2 },
+      { was_confirmed: false, confirmed: false, version: 2 },
+    ]);
+  } finally {
+    await db.close();
+  }
+});
+
 test("staffing enforces archive, versions, idempotency, scoped grant removal and transactional audit", async () => {
   const { db, as, board, write, anna } = await setupStaffingDatabase();
   try {
