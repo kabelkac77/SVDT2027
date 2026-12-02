@@ -15,5 +15,6 @@ export default defineConfig({
     "partners.spec.ts",
     "partners-inline.spec.ts",
     "partner-ledger.spec.ts",
+    "manual-budget.spec.ts",
   ],
 });

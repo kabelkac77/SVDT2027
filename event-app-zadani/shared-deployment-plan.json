@@ -129,6 +129,14 @@
         "202611300930_partner_invoices.sql"
       ],
       "autoApply": false
+    },
+    {
+      "name": "202612021000_manual_budget.sql",
+      "sha256": "8928bbb4291c1a225be477c1fd74617e8e958a468a1af145aff41b6d0c846842",
+      "dependsOn": [
+        "202612011830_partner_ledger.sql"
+      ],
+      "autoApply": false
     }
   ],
   "requiredBeforeDdl": [

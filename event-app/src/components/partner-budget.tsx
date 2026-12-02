@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { czk } from "@/lib/finance";
 import { barterLabel, type LedgerIndex } from "@/lib/partner-ledger";
 import type { Data, Edition } from "@/lib/model";
@@ -14,6 +15,7 @@ export function PartnerBudget({
   onSelect,
   onChange,
   onPartner,
+  manualItems,
 }: {
   data: Data;
   edition: Edition;
@@ -23,6 +25,7 @@ export function PartnerBudget({
   onSelect: (id: string | null) => void;
   onChange: () => void;
   onPartner: (id: string) => void;
+  manualItems?: ReactNode;
 }) {
   const partners = data.prospects
     .flatMap((p) => {
@@ -44,12 +47,13 @@ export function PartnerBudget({
         <div>
           <p className="eyebrow">{edition.name}</p>
           <h1>Rozpočet</h1>
-          <p>Partnerské příjmy</p>
         </div>
       </div>
+      {!partner && manualItems}
+      {!partner && <h2>Partnerské příjmy</h2>}
       {unavailable ? (
         <p role="status">
-          Rozpočet se nepodařilo načíst.{" "}
+          Partnerské příjmy se nepodařilo načíst.{" "}
           <button onClick={onChange}>Načíst znovu</button>
         </p>
       ) : ledger === undefined ? (

@@ -1,5 +1,9 @@
 # Stav implementace
 
+## 2026-12-02 · ruční rozpočtové položky
+
+Rozpočet má první editovatelnou tabulku samostatných příjmů a výdajů. Je založená na stejných ročníkových položkách jako partnerské příjmy. Přístup k samostatným položkám používá výslovný finanční grant. Prošly TypeScript, 322 aplikačních a databázových testů, 35 scénářů Playwright a souběžný zápis v dočasném PostgreSQL 18.6. Provozní vydání čeká na schválení databáze, migrace a práv a ověření obnovy. [Postup a výsledky](77-RUCNI-ROZPOCTOVE-POLOZKY.md).
+
 ## 2026-12-01 · partnerské platby, barter a Rozpočet
 
 Partneři i Rozpočet zapisují do pohybů stávající ročníkové položky. Izolovaný průchod ověřil 12 000 Kč přijatých, 5 000 Kč v barteru a doplatek 18 000 Kč i po přiřazení k faktuře. Ověřené jsou také vratka, neoceněný barter, výpadek po zápisu, omezené účty, dva ročníky stejné firmy a mobil 390 × 844. Souběžné zápisy prošly také v samostatném PostgreSQL 18.6. Sdílené vydání čeká na schválení cíle, grantů a obnovy. [Přejímka a migrace](76-PARTNERSKE-PLATBY-A-BARTR.md).
