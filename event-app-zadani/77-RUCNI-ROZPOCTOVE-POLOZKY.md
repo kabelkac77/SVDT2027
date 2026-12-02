@@ -25,7 +25,7 @@ Samostatný příjem i výdaj jsou ročníkové řádky v `svdt_finance.items` b
 - Databázový test ověřil oddělené řádky ve dvou aktivních ročnících i odmítnutí úpravy cizí položky při oprávnění zapisovat v obou ročnících.
 - V dočasném PostgreSQL 18.6 čekal druhý souběžný zápis stejného požadavku na transakční zámek. Oba dostaly stejné ID. V databázi zůstala jedna položka, jeden audit a žádný peněžní pohyb.
 
-Lokálně prošel TypeScript, 322 aplikačních a databázových testů a 35 partnerských scénářů Playwright.
+Lokálně prošel TypeScript, 322 aplikačních a databázových testů a 35 partnerských scénářů Playwright na Node.js 26.5.0. Po dvou pádech testovacího procesu na Node.js 24 v různých databázových sadách používá kontrola aplikace v CI stejnou verzi jako místní test.
 
 ## Nasazení a obnova
 
