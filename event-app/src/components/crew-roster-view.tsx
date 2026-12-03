@@ -335,7 +335,10 @@ export function CrewRosterView(props: CrewRosterProps) {
           }
 
           return [
-            <tr key={category.id} className={`crew-group-row crew-category ${colorClass}`}>
+            <tr
+              key={`category:${category.id}`}
+              className={`crew-group-row crew-category ${colorClass}`}
+            >
               <th colSpan={9}>
                 <button
                   type="button"
