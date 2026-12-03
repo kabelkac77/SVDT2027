@@ -1,11 +1,17 @@
 import { type Page, expect } from "@playwright/test";
 import type { setupStaffingDatabase } from "../../fixtures/crew-staffing-db";
+import type { setupBrigadesDatabase } from "../../fixtures/brigades-db";
 import { token } from "./operations";
 
 type Database = Awaited<ReturnType<typeof setupStaffingDatabase>>;
 type StaffFaults = {
   dropWrite?: () => boolean;
   staffingUnavailable?: () => boolean;
+  brigades?: Awaited<ReturnType<typeof setupBrigadesDatabase>>["brigades"];
+  dropBrigadeReply?: (
+    kind: string,
+    payload: Record<string, unknown>,
+  ) => boolean;
 };
 
 export async function signInStaffing(
@@ -35,6 +41,24 @@ export async function signInStaffing(
     const args = route.request().postDataJSON() ?? {};
     const edition = url.searchParams.get("edition_id")?.replace(/^eq\./, "");
     try {
+      if (source === "crew_brigades_board" && faults.brigades) {
+        return route.fulfill({
+          json: await faults.brigades.board(actor, args.p_edition),
+        });
+      }
+      if (source === "write_crew_brigade" && faults.brigades) {
+        const result = await faults.brigades.write(
+          actor,
+          args.p_kind,
+          args.p_term,
+          args.p_change,
+          args.p_edition,
+          args.p_request,
+        );
+        if (faults.dropBrigadeReply?.(args.p_kind, args.p_change))
+          return route.abort("connectionreset");
+        return route.fulfill({ json: result });
+      }
       if (source === "crew_staffing") {
         if (faults.staffingUnavailable?.()) {
           return route.fulfill({
