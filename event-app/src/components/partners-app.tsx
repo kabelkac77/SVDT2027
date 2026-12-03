@@ -1,6 +1,6 @@
 "use client";
 import { ThemeSwitch } from "@/components/theme-switch";
-import { SessionRecovery } from "./session-recovery";
+import { SessionRecovery, SessionWorkspaceAvailable } from "./session-recovery";
 import { retryAuthRead, retrySessionReadsEvent } from "@/lib/session-recovery";
 import { appPath } from "@/lib/app-path";
 
@@ -8,7 +8,9 @@ import {
   FormEvent,
   type ReactNode,
   useCallback,
+  useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -409,6 +411,10 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   }, [data, demo, editionId, view, amountRevision]);
   const [invoices, setInvoices] = useState<InvoiceIndex | null>();
   const [invoiceRevision, setInvoiceRevision] = useState(0);
+  const sessionAvailable = useContext(SessionWorkspaceAvailable);
+  useLayoutEffect(() => {
+    if (!sessionAvailable) setInvoices(undefined);
+  }, [sessionAvailable]);
   function reloadInvoices(message?: string) {
     if (message) setNotice(message);
     setInvoices(undefined);
@@ -417,7 +423,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   useEffect(() => {
     let current = true;
     setInvoices(undefined);
-    if (!demo && data && editionId && view === "partners") {
+    if (sessionAvailable && !demo && data && editionId && view === "partners") {
       readPartnerInvoices(supabase()!, editionId).then(
         (next) => {
           if (current) setInvoices(next);
@@ -430,7 +436,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     return () => {
       current = false;
     };
-  }, [data, demo, editionId, view, invoiceRevision]);
+  }, [data, demo, editionId, view, invoiceRevision, sessionAvailable]);
   function reloadFinancialAccess() {
     reloadAmounts();
     reloadLedger();
@@ -489,6 +495,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       setLedgerRevision((n) => n + 1);
       setBudgetRevision((n) => n + 1);
       setAmountRevision((n) => n + 1);
+      setInvoices(undefined);
       setInvoiceRevision((n) => n + 1);
     }
     window.addEventListener(retrySessionReadsEvent, retryReads);
@@ -1370,10 +1377,12 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                   )}
                                 </td>
                                 <PartnerInvoiceCell
+                                  key={`${editionId}:${p.id}`}
                                   edition={editionId}
                                   prospect={p.id}
                                   name={o.name}
                                   group={invoices?.[p.id]}
+                                  verified={!!invoices}
                                   hint={
                                     demo
                                       ? "Faktury se v demu neevidují"

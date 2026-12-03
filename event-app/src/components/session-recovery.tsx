@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  createContext,
   useEffect,
   useRef,
   useState,
@@ -10,6 +11,8 @@ import {
 import { appPath } from "@/lib/app-path";
 import { sessionRecovery, supabase } from "@/lib/backend";
 import { retryAuthRead, sessionMessages } from "@/lib/session-recovery";
+
+export const SessionWorkspaceAvailable = createContext(true);
 
 export function SessionRecovery({
   userId,
@@ -69,7 +72,9 @@ export function SessionRecovery({
   return (
     <>
       <div hidden={hideWorkspace} inert={hideWorkspace}>
-        {children}
+        <SessionWorkspaceAvailable.Provider value={!hideWorkspace && !issue}>
+          {children}
+        </SessionWorkspaceAvailable.Provider>
       </div>
       <dialog
         ref={dialog}
