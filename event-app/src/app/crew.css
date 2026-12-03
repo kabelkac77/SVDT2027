@@ -220,6 +220,8 @@
 .crew-app .brigade-card { margin-block: 10px; overflow-wrap: anywhere; }
 .crew-app .brigade-card h3 { margin-top: 0; }
 .crew-app .brigade-participation > * { display: block; }
-.crew-app .brigades-note { white-space: pre-wrap; overflow-wrap: anywhere; }
 .crew-app .brigades-panel button { min-height: 44px; white-space: normal; }
 .crew-app .own-brigades summary { cursor: pointer; min-height: 44px; padding-block: 8px; }
+html[data-theme="light"] .crew-app .crew-status-confirmed { background: var(--svdt-success-surface); color: var(--svdt-success); }
+html[data-theme="light"] .crew-app .crew-status-contacted { background: var(--svdt-warning-surface); color: var(--svdt-warning-text); }
+html[data-theme="light"] .crew-app .crew-status-declined { background: #fae4e6; color: var(--svdt-error); }

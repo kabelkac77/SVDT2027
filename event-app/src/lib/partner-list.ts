@@ -10,7 +10,7 @@ import { invoiceSummary, type InvoiceIndex } from "./partner-invoices";
 import type { LedgerIndex } from "./partner-ledger";
 export const partnerColumns = [
   ["name", "Partner"],
-  ["next_contact", "Úkol"],
+  ["next_contact", "Další krok"],
   ["status", "Stav"],
   ["invoice", "Fakturace"],
   ["confirmed", "Kč potvrzené"],

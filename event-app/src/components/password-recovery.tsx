@@ -1,4 +1,5 @@
 "use client";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { appPath } from "@/lib/app-path";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -52,6 +53,7 @@ export function ForgotPassword() {
   }
   return (
     <main className="auth">
+          <ThemeSwitch />
       <a className="wordmark" href={appPath("/")}>
         SVDT<span>ORGANIZACE</span>
       </a>
@@ -219,6 +221,7 @@ export function ResetPassword() {
   }
   return (
     <main className="auth">
+          <ThemeSwitch />
       <a className="wordmark" href={appPath("/")}>
         SVDT<span>ORGANIZACE</span>
       </a>

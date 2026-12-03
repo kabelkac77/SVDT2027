@@ -1,5 +1,6 @@
 "use client";
 
+import { NotePreview } from "./note-preview";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   attendanceLabel,
@@ -27,7 +28,7 @@ function TermDetails({ term }: { term: BrigadeDetails }) {
   return (
     <>
       <p>{brigadeScheduleLabel(term)}</p>
-      {term.note && <p className="brigades-note">{term.note}</p>}
+      {term.note && <NotePreview text={term.note} />}
     </>
   );
 }
@@ -37,7 +38,7 @@ function ParticipationDetails({ person }: { person: Participation }) {
     <>
       <span>{replyLabel(person.reply)}</span>
       {person.agreement && (
-        <small className="brigades-note">{person.agreement}</small>
+        <NotePreview text={person.agreement} />
       )}
       <small>
         {attendanceLabel(person.attended)}

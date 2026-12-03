@@ -1,4 +1,5 @@
 "use client";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { appPath } from "@/lib/app-path";
 
 
@@ -154,6 +155,7 @@ export function CrewApp() {
   return (
     <div className="auth">
       <header>
+          <ThemeSwitch />
         <h1>SVDT</h1>
         <p>Lidi a crew</p>
       </header>

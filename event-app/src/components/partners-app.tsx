@@ -1,4 +1,5 @@
 "use client";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { appPath } from "@/lib/app-path";
 
 import {
@@ -49,6 +50,8 @@ import {
 } from "@/lib/demo";
 import { Intake } from "./intake";
 import { InlineTextarea } from "./inline-textarea";
+import { NotePreview } from "./note-preview";
+import { PartnerInlineField, type PartnerField } from "./partner-inline-field";
 import { Finance } from "./finance";
 import { ManualBudget } from "./manual-budget";
 import { readBudgetItems, type BudgetItems } from "@/lib/budget-items";
@@ -186,6 +189,7 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
   if (checking)
     return (
       <main className="auth">
+        <ThemeSwitch />
         <p role="status">Ověřuji přihlášení…</p>
       </main>
     );
@@ -406,6 +410,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   const [inlineEdits, setInlineEdits] = useState<
     Record<string, Partial<PartnerInput>>
   >({});
+  const [editingNote, setEditingNote] = useState<string | null>(null);
   const [inlineSaving, setInlineSaving] = useState<string | null>(null);
   const inlineLock = useRef(false);
   const generation = useRef(0);
@@ -464,9 +469,11 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     input: PartnerInput,
     scope: PartnerWriteScope,
     creation?: PartnerCreation,
+    fieldRequest?: string,
   ) {
     if (demo) return writeDemoPartner(editionId, input, scope);
     if (creation) return saveNewPartnerDraft(editionId, input, creation);
+    if (fieldRequest) return savePartner(editionId, input, scope, fieldRequest);
     const fingerprint = JSON.stringify([
       editionId,
       partnerPayload(input, scope),
@@ -489,6 +496,72 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     setNotice("Partner byl uložen.");
     await refresh();
   }
+  async function savePartnerField(
+    base: PartnerInput,
+    patch: Partial<PartnerInput>,
+    request: string,
+  ) {
+    const input = { ...base, ...patch };
+    const scope = partnerWriteScope(base, input);
+    if (!scope) return;
+    if (inlineLock.current)
+      throw Error("Probíhá ukládání jiného údaje. Zkus to znovu.");
+    setInlineSaving(base.id!);
+    inlineLock.current = true;
+    try {
+      await persistPartner(input, scope, undefined, request);
+      setNotice("Partner byl uložen.");
+      await refresh();
+    } finally {
+      inlineLock.current = false;
+      setInlineSaving(null);
+    }
+  }
+  function nextStep(record: Prospect, name: string) {
+    return (
+      <PartnerInlineField
+        field={{
+          label: `Další krok: ${name}`,
+          format: "note",
+          noteTarget: "krok",
+          maxLength: 300,
+        }}
+        value={record.next_step ?? ""}
+        onSave={
+          canEdit
+            ? (next_step, request) =>
+                savePartnerField(
+                  partnerInput(data!, record),
+                  { next_step },
+                  request,
+                )
+            : undefined
+        }
+      />
+    );
+  }
+  function partnerNote(record: Prospect, name: string) {
+    return (
+      <PartnerInlineField
+        field={{
+          label: `Poznámka: ${name}`,
+          format: "note",
+          noteTarget: "poznámku",
+        }}
+        value={record.internal_note}
+        onSave={
+          canEdit
+            ? (internal_note, request) =>
+                savePartnerField(
+                  partnerInput(data!, record),
+                  { internal_note },
+                  request,
+                )
+            : undefined
+        }
+      />
+    );
+  }
   async function savedDeliverable(input: DeliverableInput) {
     if (demo) writeDemoDeliverable(editionId, input);
     else await saveDeliverable(editionId, input);
@@ -509,7 +582,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     return next;
   }
   async function saveInline(prospect: Prospect, patch: Partial<PartnerInput>) {
-    if (!data || inlineLock.current) return;
+    if (!data || inlineLock.current) return false;
     const next = editInline(prospect, patch)!;
     inlineLock.current = true;
     setInlineSaving(prospect.id);
@@ -526,8 +599,10 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       });
       setNotice("Řádek byl uložen.");
       await refresh();
+      return true;
     } catch (e) {
       setError(message(e));
+      return false;
     } finally {
       inlineLock.current = false;
       setInlineSaving(null);
@@ -664,24 +739,27 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       <div className="workspace">
         <header className="topbar">
           <span className="muted small">Svatohorský Downtown Příbram</span>
-          <label className="edition-select">
-            Ročník
-            <select
-              aria-label="Ročník"
-              disabled={!!draft || !!inlineSaving}
-              value={editionId}
-              onChange={(e) => changeEdition(e.target.value)}
-            >
-              {data?.editions
-                .toSorted((a, b) => b.year - a.year)
-                .map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name}
-                    {e.archived ? " · archiv" : ""}
-                  </option>
-                ))}
-            </select>
-          </label>
+          <div className="topbar-controls">
+            <label className="edition-select">
+              Ročník
+              <select
+                aria-label="Ročník"
+                disabled={!!draft || !!inlineSaving}
+                value={editionId}
+                onChange={(e) => changeEdition(e.target.value)}
+              >
+                {data?.editions
+                  .toSorted((a, b) => b.year - a.year)
+                  .map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.name}
+                      {e.archived ? " · archiv" : ""}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <ThemeSwitch />
+          </div>
         </header>
         <main id="content">
           <div className="banners">
@@ -820,6 +898,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   canEdit={canEdit}
                   onBack={() => setSelected(null)}
                   onEdit={() => setDraft(partnerInput(data, p))}
+                  onSavePartner={savePartnerField}
                   onSave={savedDeliverable}
                   onReload={refresh}
                   initialFinance={partnerFinance}
@@ -976,7 +1055,10 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                         )!;
                         const payments = ledger?.[record.id];
                         return (
-                          <li key={record.id}>
+                          <li
+                            key={record.id}
+                            data-partner-status={record.status}
+                          >
                             <button
                               className="partner-link"
                               onClick={() => openPartner(record.id)}
@@ -986,11 +1068,6 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                             </button>
                             <div className="partner-compact-meta">
                               <Badge value={record.status} />
-                              {record.next_contact_on && (
-                                <span className="small">
-                                  {dateLabel(record.next_contact_on)}
-                                </span>
-                              )}
                             </div>
                             {payments && (
                               <button
@@ -1003,9 +1080,38 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                 {barterLabel(payments)}
                               </button>
                             )}
-                            {record.next_step && (
-                              <p className="small">{record.next_step}</p>
-                            )}
+                            <div className="partner-compact-step">
+                              {nextStep(record, organization.name)}
+                              <div
+                                className={
+                                  contactTerm(record, todayPrague()) ===
+                                  "overdue"
+                                    ? "overdue"
+                                    : undefined
+                                }
+                              >
+                                <PartnerInlineField
+                                  field={{
+                                    label: `Další kontakt: ${organization.name}`,
+                                    type: "date",
+                                  }}
+                                  value={record.next_contact_on ?? ""}
+                                  formatted={dateLabel(record.next_contact_on)}
+                                  onSave={
+                                    canEdit
+                                      ? (next_contact_on, request) =>
+                                          savePartnerField(
+                                            partnerInput(data, record),
+                                            { next_contact_on },
+                                            request,
+                                          )
+                                      : undefined
+                                  }
+                                />
+                              </div>
+                            </div>
+                            {(record.internal_note || canEdit) &&
+                              partnerNote(record, organization.name)}
                           </li>
                         );
                       })}
@@ -1094,7 +1200,11 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                             const amount2025 = historicalAmount(history2025);
                             const edit = inlineEdits[p.id] || {};
                             return (
-                              <tr key={p.id} aria-busy={inlineSaving === p.id}>
+                              <tr
+                                key={p.id}
+                                data-partner-status={p.status}
+                                aria-busy={inlineSaving === p.id}
+                              >
                                 <td>
                                   <button
                                     className="partner-link"
@@ -1143,9 +1253,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                   ) : (
                                     dateLabel(p.next_contact_on)
                                   )}
-                                  <small>
-                                    {p.next_step || "další kontakt"}
-                                  </small>
+                                  {nextStep(p, o.name)}
                                 </td>
                                 <td>
                                   {canEdit ? (
@@ -1260,28 +1368,55 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                     : "—"}
                                 </td>
                                 <td>
-                                  {canEdit ? (
+                                  {canEdit && editingNote === p.id ? (
                                     <InlineTextarea
                                       className="cell-control note-cell"
                                       aria-label={`Poznámka: ${o.name}`}
+                                      autoFocus
                                       value={
                                         edit.internal_note ?? p.internal_note
                                       }
-                                      onChange={(e) =>
+                                      onChange={(event) =>
                                         editInline(p, {
-                                          internal_note: e.target.value,
+                                          internal_note: event.target.value,
                                         })
                                       }
                                       disabled={!!inlineSaving || loading}
-                                      onBlur={(e) => {
-                                        if (e.target.value !== p.internal_note)
-                                          void saveInline(p, {
-                                            internal_note: e.target.value,
-                                          });
+                                      onBlur={async (event) => {
+                                        const internal_note =
+                                          event.target.value;
+                                        if (
+                                          internal_note === p.internal_note ||
+                                          (await saveInline(p, {
+                                            internal_note,
+                                          }))
+                                        ) {
+                                          setEditingNote((id) =>
+                                            id === p.id ? null : id,
+                                          );
+                                        }
                                       }}
                                     />
                                   ) : (
-                                    p.internal_note || "—"
+                                    <>
+                                      {p.internal_note && (
+                                        <NotePreview text={p.internal_note} />
+                                      )}
+                                      {canEdit && (
+                                        <button
+                                          type="button"
+                                          className="quiet"
+                                          aria-label={`Upravit poznámku: ${o.name}`}
+                                          onClick={() => setEditingNote(p.id)}
+                                          disabled={!!inlineSaving || loading}
+                                        >
+                                          {p.internal_note
+                                            ? "Upravit"
+                                            : "Doplnit"}
+                                        </button>
+                                      )}
+                                      {!canEdit && !p.internal_note && "—"}
+                                    </>
                                   )}
                                 </td>
                                 <td className="empty-cell">—</td>
@@ -1547,6 +1682,7 @@ function Login({ error: authError }: { error: string }) {
   }
   return (
     <main className="auth">
+      <ThemeSwitch />
       <a className="wordmark" href={appPath("/")}>
         SVDT<span>ORGANIZACE</span>
       </a>
@@ -1861,6 +1997,7 @@ function PartnerDetail({
   canEdit,
   onBack,
   onEdit,
+  onSavePartner,
   onSave,
   onReload,
   initialFinance,
@@ -1871,6 +2008,11 @@ function PartnerDetail({
   canEdit: boolean;
   onBack: () => void;
   onEdit: () => void;
+  onSavePartner: (
+    base: PartnerInput,
+    patch: Partial<PartnerInput>,
+    request: string,
+  ) => Promise<void>;
   onSave: (d: DeliverableInput) => Promise<void>;
   onReload: () => Promise<void>;
   initialFinance: boolean;
@@ -1887,9 +2029,40 @@ function PartnerDetail({
   const [tab, setTab] = useState(
     initialFinance && finance ? "finance" : "overview",
   );
-  const owner = data.members.find(
-    (m) => m.edition_id === p.edition_id && m.user_id === p.owner_id,
-  );
+  const base = partnerInput(data, p);
+  const owners = data.members
+    .filter(
+      (member) =>
+        member.edition_id === p.edition_id && member.role !== "viewer",
+    )
+    .map((member) => ({ value: member.user_id, label: member.display_name }));
+  function detailField(
+    key: keyof Omit<
+      PartnerInput,
+      "id" | "version" | "organization_version" | "organization_id"
+    >,
+    field: PartnerField,
+    formatted?: ReactNode,
+  ) {
+    return (
+      <div key={key}>
+        <dt>{field.label}</dt>
+        <dd>
+          <PartnerInlineField
+            field={field}
+            value={base[key] ?? ""}
+            formatted={formatted}
+            onSave={
+              canEdit
+                ? (value, request) =>
+                    onSavePartner(base, { [key]: value }, request)
+                : undefined
+            }
+          />
+        </dd>
+      </div>
+    );
+  }
   const history = data.audit
     .filter(
       (a) =>
@@ -1900,6 +2073,23 @@ function PartnerDetail({
   const closed = p.status === "uzavřeno";
   const editable = canEdit && (p.status === "potvrzen" || closed);
   const edit = (d: Deliverable) => setDraft({ ...d, due_on: d.due_on || "" });
+  function deliveryEditor(input: DeliverableInput) {
+    return (
+      <DeliverableForm
+        initial={input}
+        closed={closed}
+        onCancel={() => setDraft(null)}
+        onSave={async (value) => {
+          await onSave(value);
+          setDraft(null);
+        }}
+        onReload={async () => {
+          setDraft(null);
+          await onReload();
+        }}
+      />
+    );
+  }
   return (
     <section>
       <button className="back" onClick={onBack}>
@@ -1975,41 +2165,76 @@ function PartnerDetail({
         <div className="detail-grid">
           <aside>
             <section className="panel">
-              <h2>Aktuální kontakt firmy</h2>
-              <p>{c?.name || "Kontakt zatím nedoplněn"}</p>
-              {c?.email && (
-                <p>
-                  <a href={`mailto:${c.email}`}>{c.email}</a>
+              <h2>Kontakt</h2>
+              {canEdit && (
+                <p className="small muted">
+                  Firemní údaje a kontakt platí i v dalších ročnících této
+                  firmy.
                 </p>
               )}
-              {c?.phone && <p>{c.phone}</p>}
-              {o.website && isHttpUrl(o.website) && (
-                <a href={o.website} target="_blank" rel="noopener noreferrer">
-                  Web partnera ↗
-                </a>
-              )}
-              <hr />
-              <dl>
-                <div>
-                  <dt>Owner</dt>
-                  <dd>{owner?.display_name}</dd>
-                </div>
-                {p.next_step && (
-                  <div>
-                    <dt>Další krok</dt>
-                    <dd>{p.next_step}</dd>
-                  </div>
+              <dl className="partner-detail-fields">
+                {detailField("name", { label: "Název firmy", required: true })}
+                {detailField("contact_name", { label: "Kontaktní osoba" })}
+                {detailField("contact_phone", {
+                  label: "Telefon",
+                  type: "tel",
+                })}
+                {detailField("contact_email", {
+                  label: "E-mail",
+                  type: "email",
+                })}
+                {detailField("website", { label: "Web", type: "url" })}
+                {detailField("registration_id", { label: "IČO" })}
+                {detailField("country_code", {
+                  label: "Země",
+                  required: true,
+                  maxLength: 2,
+                })}
+              </dl>
+              <div className="partner-contact-actions">
+                {c?.phone && /^[+\d\s().-]+$/.test(c.phone) && (
+                  <a href={`tel:${c.phone.replace(/[^+\d]/g, "")}`}>Zavolat</a>
                 )}
-                <div>
-                  <dt>Další kontakt</dt>
-                  <dd>{dateLabel(p.next_contact_on)}</dd>
-                </div>
-                <div>
-                  <dt>IČO / země</dt>
-                  <dd>
-                    {o.registration_id || "Neuvedeno"} / {o.country_code}
-                  </dd>
-                </div>
+                {c?.email && <a href={`mailto:${c.email}`}>Napsat e-mail</a>}
+                {o.website && isHttpUrl(o.website) && (
+                  <a href={o.website} target="_blank" rel="noopener noreferrer">
+                    Otevřít web ↗
+                  </a>
+                )}
+              </div>
+              <hr />
+              <dl className="partner-detail-fields">
+                {detailField(
+                  "status",
+                  {
+                    label: "Stav",
+                    required: true,
+                    options: statuses.map((value) => ({
+                      value,
+                      label: statusLabel(value),
+                    })),
+                  },
+                  <Badge value={p.status} />,
+                )}
+                {detailField(
+                  "owner_id",
+                  { label: "Odpovědná osoba", options: owners, required: true },
+                  data.members.find(
+                    (member) =>
+                      member.edition_id === p.edition_id &&
+                      member.user_id === p.owner_id,
+                  )?.display_name,
+                )}
+                {detailField("next_step", {
+                  label: "Další krok",
+                  format: "note",
+                  maxLength: 300,
+                })}
+                {detailField(
+                  "next_contact_on",
+                  { label: "Datum dalšího kontaktu", type: "date" },
+                  dateLabel(p.next_contact_on),
+                )}
               </dl>
             </section>
             <section className="panel">
@@ -2035,7 +2260,7 @@ function PartnerDetail({
                   </p>
                   {record.position && <p>Pozice: {record.position}</p>}
                   {record.fulfillment && (
-                    <p className="preserve">Plnění: {record.fulfillment}</p>
+                    <NotePreview text={`Plnění: ${record.fulfillment}`} />
                   )}
                 </div>
               ))}
@@ -2043,7 +2268,7 @@ function PartnerDetail({
             <section className="panel">
               <p className="eyebrow">Pouze interně</p>
               <h2>Poznámka</h2>
-              <p className="preserve">{p.internal_note || "Bez poznámky."}</p>
+              <NotePreview text={p.internal_note || "Bez poznámky."} />
             </section>
           </aside>
           <div>
@@ -2083,27 +2308,27 @@ function PartnerDetail({
                   Plnění lze upravovat po potvrzení spolupráce.
                 </div>
               )}
-              {draft && editable && (!closed || draft.id) ? (
-                <DeliverableForm
-                  key={draft.id || "new"}
-                  initial={draft}
-                  closed={closed}
-                  onCancel={() => setDraft(null)}
-                  onSave={async (d) => {
-                    await onSave(d);
-                    setDraft(null);
-                  }}
-                  onReload={async () => {
-                    setDraft(null);
-                    await onReload();
-                  }}
-                />
-              ) : (
-                <>
-                  {ds.map((d) => (
-                    <article className="deliverable" key={d.id}>
+              {ds.map((d) => (
+                <article className="deliverable" key={d.id}>
+                  {draft?.id === d.id && editable ? (
+                    deliveryEditor(draft)
+                  ) : (
+                    <>
                       <div>
-                        <h3>{d.title}</h3>
+                        <h3>
+                          {editable && !draft ? (
+                            <button
+                              type="button"
+                              className="partner-inline-trigger"
+                              onClick={() => edit(d)}
+                              aria-label={`Upravit plnění ${d.title}`}
+                            >
+                              {d.title} <span aria-hidden="true">✎</span>
+                            </button>
+                          ) : (
+                            d.title
+                          )}
+                        </h3>
                         <p className="muted small">{dateLabel(d.due_on)}</p>
                         {d.evidence_url && isHttpUrl(d.evidence_url) && (
                           <a
@@ -2117,28 +2342,18 @@ function PartnerDetail({
                       </div>
                       <div className="deliverable-actions">
                         <Badge value={d.status} />
-                        {editable && (
-                          <button
-                            className="quiet"
-                            onClick={() => edit(d)}
-                            aria-label={`Upravit plnění ${d.title}`}
-                          >
-                            Upravit
-                          </button>
-                        )}
                       </div>
-                    </article>
-                  ))}
-                  {!ds.length && (
-                    <div className="empty">
-                      <h3>Zatím bez plnění</h3>
-                      <p>
-                        Každý domluvený závazek bude mít vlastní stav a
-                        volitelný důkaz.
-                      </p>
-                    </div>
+                    </>
                   )}
-                </>
+                </article>
+              ))}
+              {draft &&
+                !draft.id &&
+                editable &&
+                !closed &&
+                deliveryEditor(draft)}
+              {!ds.length && !draft && (
+                <p className="muted">Zatím bez plnění.</p>
               )}
             </section>
           </div>

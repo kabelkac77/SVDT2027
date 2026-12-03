@@ -82,7 +82,7 @@ test("CRB03 clicking a day cell opens the detail directly under its original row
       el.nextElementSibling?.classList.contains("crew-detail"),
     ),
   ).toBe(true);
-  expect(await detail(page).locator("td").getAttribute("colspan")).toBe("8");
+  expect(await detail(page).locator("td").getAttribute("colspan")).toBe("9");
   await expect(detail(page).getByLabel("E-mail", { exact: true })).toHaveValue(
     "private-crew@example.invalid",
   );
@@ -526,4 +526,46 @@ test("CRB18 browser paginates501 rows without counting duplicate person identiti
   await group(page, "Registrace").getByRole("button").click();
   await expect(person(page, "Zkušební řádek 500")).toBeVisible();
   expect(api.writes()).toHaveLength(0);
+});
+
+test("Crew distinguishes an unready database and retries in place without losing notes during expansion", async ({
+  page,
+}) => {
+  const api = await crewFixture(page);
+  const original = "Původní poznámka.\n\n" + "Dlouhý odstavec s domluvou. ".repeat(24);
+  api.state.entries.find((entry) => entry.id === eva)!.notes = original;
+  api.state.entries.find((entry) => entry.name === "Petr Testovací")!.notes = "Krátká poznámka.";
+  const path = "**/rest/v1/rpc/crew_role";
+  let unavailable = true;
+  await page.route(path, (route) =>
+    unavailable
+      ? route.fulfill({ status: 404, json: { code: "PGRST202" } })
+      : route.fallback(),
+  );
+  await page.reload();
+  const error = page.getByRole("alert").filter({ hasText: "Sdílená databáze" });
+  await expect(error).toBeVisible();
+  await expect(page.getByLabel("Ročník")).toBeDisabled();
+  await expect(page.getByText("Eva Zkušební")).toHaveCount(0);
+  unavailable = false;
+  await error.getByRole("button", { name: "Načíst znovu" }).click();
+  await expect(error).toHaveCount(0);
+  await expect(page.getByLabel("Ročník")).toHaveValue(ed);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Světlý" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await openPerson(page);
+  const note = detail(page).getByLabel("Poznámka pro crew");
+  await expect(note).toHaveValue(original);
+  await note.fill(original + "\nRozepsaná změna.");
+  const row = person(page).locator("xpath=ancestor::tr");
+  const more = row.getByRole("button", { name: "Více", exact: true });
+  await more.focus();
+  await page.keyboard.press("Enter");
+  await expect(row.getByRole("button", { name: "Méně" })).toHaveAttribute("aria-expanded", "true");
+  await expect(note).toHaveValue(original + "\nRozepsaná změna.");
+  await row.getByRole("button", { name: "Méně" }).click();
+  await expect(person(page, "Petr Testovací").locator("xpath=ancestor::tr").getByRole("button", { name: "Více" })).toHaveCount(0);
+  expect(api.state.commits).toBe(0);
 });

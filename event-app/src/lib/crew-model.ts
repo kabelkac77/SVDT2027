@@ -218,7 +218,7 @@ export function crewMessage(error: unknown, operation: "load" | "save" = "save")
   if (text.includes("CREW_ACCOUNT_AMBIGUOUS"))
     return "Stejný e-mail odpovídá více účtům. Správce musí upřesnit konkrétní účet.";
   if (text.includes("CREW_SERVICE_NOT_READY"))
-    return "Sdílená Crew zatím není připravená. Je potřeba dokončit nastavení databáze.";
+    return "Lidi a crew se nepodařilo načíst. Sdílená databáze zatím nezpřístupňuje potřebnou funkci. Nastavení může ověřit správce aplikace.";
   if (text.includes("CREW_CONFIG_MISSING"))
     return "Sdílená evidence čeká na dokončení nastavení správcem.";
   if (text.includes("CREW_ACCOUNT_NOT_FOUND"))

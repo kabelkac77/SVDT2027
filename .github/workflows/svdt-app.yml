@@ -66,4 +66,11 @@ jobs:
         run: npx playwright test -c playwright.partner-list.config.ts
         env:
           PLAYWRIGHT_CHANNEL: chromium
+          SVDT_REVIEW_SCREENSHOTS: '1'
+      - name: Přiložit snímky fiktivních Partnerů
+        uses: actions/upload-artifact@v4
+        with:
+          name: svdt-partneri-ukazky
+          path: event-app/test-results/workspace-polish-*/*.png
+          if-no-files-found: error
       - run: npm run build
