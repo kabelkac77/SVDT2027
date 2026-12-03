@@ -42,3 +42,9 @@ Existující transakční importer a kontrola rozporů jsou pro historickou Crew
 - Kontrola inventáře kolektoru odmítne syntetický archiv, v němž chybí vyžadovaná data směn, brigád nebo finančních pohybů. Rozšířený inventář zahrnuje i příslušná soukromá schémata.
 - V obnovené fiktivní databázi prošlo dalších 18 místních SQL migrací registrací. Poté stále prošly stejné kontroly Crew a Rozpočtu. Jde o kontrolu souběhu schémat ze současných pracovních kopií. Provoz registrací, poskytovatelé plateb a pošta v této zkoušce neběželi.
 - Provozní katalog, úplná obnova reálné zálohy do odděleného Supabase, doručování pozvánek, přidělení živých práv, porovnání skutečných podkladů 2026 a vydání vyžadují potvrzený cíl a samostatný souhlas. Izolovaná databáze použila fiktivní účetní tabulky Auth a metadata Storage. Globální role PostgreSQL byly při obnově znovu použity uvnitř jednorázového kontejneru. Obnovu skutečné platformní autentizace a vzdálených příloh ověří až samostatná přejímka.
+
+## Opravy po nezávislé kontrole
+
+- Při souběhu opakovaného čtení a uložení má přednost úplné načtení po zápisu. Opožděný starý seznam ani opožděné odmítnutí přístupu už úspěšně načtená data nepřepíšou. Přejímka ověřila jeden zápis, stejnou poznámku v seznamu a detailu a ukončený stav načítání.
+- Pokud jiná relace přesune osobu, rozepsaný detail se zobrazí v aktuální kategorii, i když byla sbalená. Průchod při šířce 390 px přesunul fiktivní osobu z Registrace do VIP a ponechal otevřený formulář. Zápis se starou verzí skončil konfliktem a zachoval přesun i rozepsaný text. Aktuální odmítnutí přístupu detail skryje a po navrácení práv se zobrazí uložená hodnota.
+- Po potvrzeném uložení a úspěšném úplném načtení zmizí dřívější hláška výpadku čtení. Konflikt i neúspěšné načtení po zápisu mají vlastní zprávy a ponechají návrh k vyřešení.

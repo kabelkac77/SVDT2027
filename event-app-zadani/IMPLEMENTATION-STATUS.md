@@ -4,6 +4,8 @@
 
 Veřejný vstup Crew je dostupný. Neosobní kontrola téhož API vrátila HTTP 404 / PGRST202 pro role, směny i brigády. Kód rozlišuje opakování čtení, které zachová otevřený návrh, od vědomého zahození změn. Rozšířený katalogový dotaz běží v transakci jen pro čtení. Izolovaná zkouška PostgreSQL obnovila syntetický stav, oprávnění a vazby příloh. V obnovené databázi se ověřila slučitelnost s dalšími 18 místními SQL migracemi registrací. Skutečný katalog, obnova cíle, účty, práva a vydání zůstávají k potvrzení. [Postup, matice oprávnění a důkazy](82-PREJIMKA-A-AKTIVACE-CREW.md).
 
+Po review PR #90 má načtení po uložení přednost před opožděným pokusem o čtení a úspěšné načtení odstraní staré hlášení nedostupnosti. Při přesunu osoby mezi kategoriemi zůstává otevřený detail s původní verzí pro kontrolu souběhu. Regrese zahrnují mobil 390 px, opožděnou odpověď i aktuální odebrání přístupu. [Průchody po review](82-PREJIMKA-A-AKTIVACE-CREW.md#opravy-po-nezávislé-kontrole).
+
 ## Obnova přihlášení při dočasné chybě nebo vypršení
 
 Společný klient znovu čte po chybě času vydání tokenu a při skutečném vypršení obnovuje přihlášení. Po odmítnuté obnově zůstává návrh v otevřené záložce a je znovu dostupný po přihlášení stejným účtem. Druhý účet předchozí návrh nepřevezme. Syntetická přejímka pokrývá čtení Partnerů a Crew, souběh obnovy i rozepsaný zápis. Ověření příčiny na používané instanci a provozní vydání jsou samostatné kroky. [Příčina, pracovní průchod a přejímka](81-OBNOVA-PRIHLASENI.md).
