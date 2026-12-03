@@ -32,12 +32,18 @@ type SettingsTarget = { kind: "category" | "member"; id: string | null };
 type Filters = { search: string; status: string; includeArchived: boolean };
 type CrewView = "crew" | "operations" | "staffing" | "brigades";
 
+function accessDenied(value: unknown): boolean {
+  const message = (value as { message?: unknown })?.message;
+  return typeof message === "string" && message.includes("CREW_ACCESS_DENIED");
+}
+
 export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProps) {
   const [editions, setEditions] = useState<Edition[]>([]);
   const [editionId, setEditionId] = useState<string | null>(null);
   const [data, setData] = useState<CrewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({
@@ -63,6 +69,22 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
   const pendingKindRef = useRef<CrewWriteKind | null>(null);
   const requestIdsRef = useRef<Map<string, string>>(new Map());
 
+  const clearPending = useCallback(() => {
+    pendingKindRef.current = null;
+    setPendingKind(null);
+  }, []);
+
+  const clearProtected = useCallback(() => {
+    setData(null);
+    setDraft(null);
+    setAnchorCategoryId(null);
+    setSettings(null);
+    clearPending();
+    requestIdsRef.current.clear();
+    setNotice(null);
+    setFormEpoch(value => value + 1);
+  }, [clearPending]);
+
   useEffect(() => {
     liveRef.current = true;
     return () => {
@@ -78,7 +100,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
     generationRef.current += 1;
     const generation = generationRef.current;
     setLoading(true);
-    setError(null);
+    setLoadError(null);
     loadCrewEditions()
       .then((eds) => {
         if (!liveRef.current || generation !== generationRef.current) return;
@@ -91,13 +113,13 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
           setEditionId(null);
           setData(null);
           setLoading(false);
-          setError("Pro přihlášený účet není dostupný žádný ročník Crew. Přístup k ročníku může ověřit správce.");
+          setLoadError("Pro přihlášený účet není dostupný žádný ročník Crew. Přístup k ročníku může ověřit správce.");
         }
       })
       .catch((e) => {
         if (!liveRef.current || generation !== generationRef.current) return;
         setLoading(false);
-        setError(crewMessage(e, "load"));
+        setLoadError(crewMessage(e, "load"));
       });
   }, []);
 
@@ -106,7 +128,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
     const generation = generationRef.current;
     if (!keepCurrent) setData(null);
     setLoading(true);
-    setError(null);
+    setLoadError(null);
     loadCrew(id)
       .then((result) => {
         if (!liveRef.current || generation !== generationRef.current) return;
@@ -115,11 +137,11 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
       })
       .catch((e) => {
         if (!liveRef.current || generation !== generationRef.current) return;
-        if ((e as Error)?.message === "CREW_ACCESS_DENIED") setData(null);
+        if (accessDenied(e)) clearProtected();
         setLoading(false);
-        setError(crewMessage(e, "load"));
+        setLoadError(crewMessage(e, "load"));
       });
-  }, []);
+  }, [clearProtected]);
 
   useEffect(() => {
     loadEditionsList();
@@ -130,15 +152,16 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
   }, [editionId, refreshCrew]);
 
 
-  useEffect(() => {
-    function retryReads() {
-      if (writeLockRef.current) return;
-      if (editionId) refreshCrew(editionId, true);
-      else loadEditionsList();
-    }
-    window.addEventListener(retrySessionReadsEvent, retryReads);
-    return () => window.removeEventListener(retrySessionReadsEvent, retryReads);
+  const retryRead = useCallback(() => {
+    if (writeLockRef.current) return;
+    if (editionId) refreshCrew(editionId, true);
+    else loadEditionsList();
   }, [editionId, loadEditionsList, refreshCrew]);
+
+  useEffect(() => {
+    window.addEventListener(retrySessionReadsEvent, retryRead);
+    return () => window.removeEventListener(retrySessionReadsEvent, retryRead);
+  }, [retryRead]);
 
   useEffect(() => {
     function handler(e: BeforeUnloadEvent) {
@@ -155,6 +178,12 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
   const role = data?.role ?? null;
   const canEditActive = (role === "admin" || role === "coordinator") && Boolean(edition) && !edition?.archived;
   const canEditMembers = role === "admin";
+  const storedDraft = draft && data?.entries.find(
+    (entry) => entry.id === draft.id && entry.edition_id === editionId &&
+      (role !== "member" || entry.linked_user_id === userId),
+  );
+  const openCategoryId =
+    storedDraft?.category_id ?? (draft?.version === 0 ? anchorCategoryId : null);
   const selectedCategory =
     settings?.kind === "category" && settings.id
       ? data?.categories.find((c) => c.id === settings.id)
@@ -170,16 +199,27 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
     if (settings.kind === "member" && !canEditMembers) setSettings(null);
   }, [settings, canEditActive, canEditMembers]);
 
-  function clearPending() { pendingKindRef.current = null; setPendingKind(null); }
-  function accessDenied(value: unknown): boolean {
-    const message = (value as {message?: unknown})?.message;
-    return typeof message === "string" && message.includes("CREW_ACCESS_DENIED");
-  }
-  function clearProtected() {
-    setData(null); setDraft(null); setAnchorCategoryId(null); setSettings(null);
-    clearPending(); requestIdsRef.current.clear(); setNotice(null);
-    setFormEpoch(value => value + 1);
-  }
+  useEffect(() => {
+    if (!data || !draft) return;
+    const lostRow = draft.version > 0 && !storedDraft;
+    const lostRosterWrite = pendingKind === "roster" && !canEditActive;
+    const lostCompensationWrite =
+      pendingKind === "compensation" && (!canEditActive || !data.canFinance);
+    if (lostRow || lostRosterWrite || lostCompensationWrite) {
+      setDraft(null);
+      setAnchorCategoryId(null);
+      clearPending();
+      requestIdsRef.current.clear();
+    }
+  }, [data, draft, storedDraft, pendingKind, canEditActive, clearPending]);
+
+  useEffect(() => {
+    if (openCategoryId) {
+      setExpanded((prev) =>
+        prev.includes(openCategoryId) ? prev : [...prev, openCategoryId],
+      );
+    }
+  }, [openCategoryId]);
 
   function requestLeave(): boolean {
     if (writeLockRef.current) return false;
@@ -207,6 +247,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
 
   function retry() {
     if (!requestLeave()) return;
+    setError(null);
     if (editionId) refreshCrew(editionId);
     else loadEditionsList();
   }
@@ -224,10 +265,12 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
   }
 
   function handleToggle(categoryId: string) {
-    const collapsingAnchor = categoryId === anchorCategoryId && expanded.includes(categoryId);
+    const collapsingAnchor = categoryId === openCategoryId;
     if (collapsingAnchor && !requestLeave()) return;
     setExpanded((prev) =>
-      prev.includes(categoryId) ? prev.filter((id) => id !== categoryId) : [...prev, categoryId],
+      collapsingAnchor || prev.includes(categoryId)
+        ? prev.filter((id) => id !== categoryId)
+        : [...prev, categoryId],
     );
   }
 
@@ -236,8 +279,6 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
     const entry = data?.entries.find((e) => e.id === entryId);
     if (!entry) return;
     setDraft({ ...entry });
-    setAnchorCategoryId(entry.category_id);
-    setExpanded((prev) => (prev.includes(entry.category_id) ? prev : [...prev, entry.category_id]));
   }
 
   function handleChange(next: CrewEntry) {
@@ -250,7 +291,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
   }
 
   function handleNewEntry() {
-    const previousAnchor = anchorCategoryId;
+    const previousAnchor = openCategoryId;
     if (!requestLeave()) return;
     if (!edition || edition.archived || !canEditActive) return;
     const categoryId = previousAnchor ?? data?.categories[0]?.id ?? null;
@@ -263,7 +304,6 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
     entry.edition_id = edition.id;
     setDraft(entry);
     setAnchorCategoryId(categoryId);
-    setExpanded((prev) => (prev.includes(categoryId) ? prev : [...prev, categoryId]));
   }
 
   function openSettings(target: SettingsTarget) {
@@ -323,7 +363,9 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
     writeLockRef.current = true;
     setSaving(true);
     const operation = ++operationRef.current;
-    const generation = generationRef.current;
+    // The read after this write takes precedence over any already pending read.
+    const generation = ++generationRef.current;
+    setLoading(false);
     setError(null); setNotice(null);
     try {
       const fingerprint = crewRequestFingerprint(edition.id, kind, payload);
@@ -345,18 +387,13 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
       if (generation !== generationRef.current || !liveRef.current) return false;
       requestIdsRef.current.delete(fingerprint);
       setData(refreshed);
+      setLoadError(null);
       setError(null);
       setNotice("Uloženo.");
       if (kind === "roster" || kind === "compensation") {
         const savedId = payload.id as string;
         const savedEntry = refreshed.entries.find((e) => e.id === savedId);
-        if (savedEntry) {
-          setDraft({ ...savedEntry });
-          setAnchorCategoryId(savedEntry.category_id);
-          setExpanded((prev) =>
-            prev.includes(savedEntry.category_id) ? prev : [...prev, savedEntry.category_id],
-          );
-        }
+        if (savedEntry) setDraft({ ...savedEntry });
         clearPending();
       } else {
         const r = result as { id?: string; user_id?: string } | null;
@@ -436,6 +473,14 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
         {pendingKind && <p className="muted">Nejdřív ulož nebo zahoď rozepsanou část.</p>}
 
         {loading && <p role="status">Načítání…</p>}
+        {loadError && (
+          <p role="alert" className="crew-error">
+            {loadError}{" "}
+            <button type="button" onClick={retryRead} disabled={saving}>
+              Načíst znovu
+            </button>
+          </p>
+        )}
         {error && (
           <p role="alert" className="crew-error">
             {error}{" "}
@@ -497,7 +542,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
             filters={filters}
             expanded={expanded}
             draft={draft}
-            anchorCategoryId={anchorCategoryId}
+            anchorCategoryId={openCategoryId}
             pendingKind={pendingKind}
             saving={saving}
             onToggle={handleToggle}

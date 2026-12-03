@@ -96,15 +96,29 @@ function currentCatalogRelations() {
   );
   return [
     ...sql.matchAll(
-      /\('((?:public|auth|storage)\.[a-z_]+)','(?:application|platform)'\)/g,
+      /\('([a-z_]+\.[a-z_]+)','(?:application|platform)'\)/g,
     ),
   ].map((match) => match[1]);
 }
 
-test("operator-supplied current catalog includes every crew import and provenance relation", async () => {
+const requiredCrewRestoreRelations = [
+  "public.crew_transfer_packages",
+  "public.crew_transfer_links",
+  "public.crew_import_approvals",
+  "public.crew_import_revocations",
+  "public.crew_import_requests",
+  "public.crew_import_source_rows",
+  "public.crew_shifts",
+  "public.crew_shift_assignments",
+  "public.crew_brigades",
+  "public.crew_brigade_participants",
+  "svdt_finance.movements",
+  "svdt_finance.budget_grants",
+];
+
+test("operator-supplied catalog includes crew history, staffing, brigades and finance", async () => {
   const relations = currentCatalogRelations();
-  assert.equal(relations.length, 30);
-  assert.equal(new Set(relations).size, 30);
+  assert.equal(new Set(relations).size, relations.length);
   const f = fixture({ relations });
   f.options.requiredRelations = relations;
   try {
@@ -113,15 +127,8 @@ test("operator-supplied current catalog includes every crew import and provenanc
       files.find((file) => file.path === "postgres/manifest.json").bytes,
     );
     assert.deepEqual(manifest.requiredRelations, relations);
-    for (const table of [
-      "crew_transfer_packages",
-      "crew_transfer_links",
-      "crew_import_approvals",
-      "crew_import_revocations",
-      "crew_import_requests",
-      "crew_import_source_rows",
-    ])
-      assert.ok(manifest.requiredRelations.includes(`public.${table}`));
+    for (const relation of requiredCrewRestoreRelations)
+      assert.ok(manifest.requiredRelations.includes(relation), relation);
     assert.equal(manifest.restoreTested, false);
     assert.equal(manifest.storageObjectsIncluded, false);
     assert.equal(manifest.serverRolesIncluded, false);
@@ -130,17 +137,10 @@ test("operator-supplied current catalog includes every crew import and provenanc
   }
 });
 
-test("missing importer or provenance table data rejects a dump against the current approved inventory", async () => {
+test("missing crew or finance table data rejects a dump against the current approved inventory", async () => {
   const relations = currentCatalogRelations();
-  for (const table of [
-    "crew_transfer_packages",
-    "crew_transfer_links",
-    "crew_import_approvals",
-    "crew_import_revocations",
-    "crew_import_requests",
-    "crew_import_source_rows",
-  ]) {
-    const f = fixture({ relations, omit: `public.${table}` });
+  for (const relation of requiredCrewRestoreRelations) {
+    const f = fixture({ relations, omit: relation });
     f.options.requiredRelations = relations;
     try {
       await fail(() => collectPostgres(f.options));

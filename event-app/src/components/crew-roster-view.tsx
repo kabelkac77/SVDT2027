@@ -1,7 +1,7 @@
 "use client";
 
 import { NotePreview } from "./note-preview";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Edition } from "../lib/model";
 import {
   coverageFor,
@@ -171,14 +171,16 @@ export function CrewRosterView(props: CrewRosterProps) {
     .slice()
     .sort((a, b) => a.name.localeCompare(b.name, "cs"));
 
-  const draftVisible =
-    hasRole &&
-    !!draft &&
-    draft.edition_id === edition.id &&
+  const storedDraft = draft && scope.entries.find((entry) => entry.id === draft.id);
+  const draftInScope =
+    !!draft && draft.edition_id === edition.id &&
     (isTeamRole || draft.linked_user_id === userId);
+  const canEditDraft =
+    isTeamRole && !edition.archived && (storedDraft || draft?.version === 0);
+  const editorDraft = draftInScope ? (canEditDraft ? draft : storedDraft) : null;
 
   function renderDetail(entry: CrewEntry) {
-    if (!draft) return null;
+    if (!editorDraft) return null;
     const entryReadOnly = edition.archived || !isTeamRole;
     const compDisabled =
       saving ||
@@ -190,11 +192,11 @@ export function CrewRosterView(props: CrewRosterProps) {
           Zavřít
         </button>
         <CrewEntryEditor
-          draft={draft}
+          draft={editorDraft}
           data={scope}
           onChange={onChange}
           onSave={() => {
-            void onSave("roster", crewEntryPayload(draft));
+            void onSave("roster", crewEntryPayload(editorDraft));
           }}
           onCancel={onCancel}
           disabled={editorDisabled}
@@ -252,8 +254,9 @@ export function CrewRosterView(props: CrewRosterProps) {
         </tr>
       </thead>
       <tbody>
-        {categories.map((category) => {
-          const isExpanded = expanded.includes(category.id);
+        {categories.flatMap((category) => {
+          const anchorsDraft = !!editorDraft && anchorCategoryId === category.id;
+          const isExpanded = expanded.includes(category.id) || anchorsDraft;
           const filtered = visibleEntries(
             category,
             scope,
@@ -275,21 +278,16 @@ export function CrewRosterView(props: CrewRosterProps) {
               displayList.push(entry);
               if (entry.id) shown.add(entry.id);
             }
-            if (draftVisible && draft?.id && anchorCategoryId === category.id) {
-              const stored = scope.entries.find((e) => e.id === draft.id);
-              if (
-                stored &&
-                stored.category_id === category.id &&
-                stored.id &&
-                !shown.has(stored.id)
-              ) {
-                displayList.push(stored);
-              }
+            if (
+              anchorsDraft && storedDraft?.category_id === category.id &&
+              storedDraft.id && !shown.has(storedDraft.id)
+            ) {
+              displayList.push(storedDraft);
             }
 
             for (const entry of displayList) {
               const isOpen =
-                draftVisible && !!draft && !!entry.id && draft.id === entry.id;
+                !!editorDraft && !!entry.id && editorDraft.id === entry.id;
               rows.push(
                 <tr
                   key={entry.id}
@@ -312,7 +310,7 @@ export function CrewRosterView(props: CrewRosterProps) {
                   {entryCells(entry)}
                 </tr>,
               );
-              if (isOpen && draft) {
+              if (isOpen) {
                 rows.push(
                   <tr key={`${entry.id}-detail`} className="crew-detail">
                     <td colSpan={9}>{renderDetail(entry)}</td>
@@ -321,59 +319,55 @@ export function CrewRosterView(props: CrewRosterProps) {
               }
             }
 
-            if (
-              draftVisible &&
-              draft &&
-              !scope.entries.some((saved) => saved.id === draft.id) &&
-              anchorCategoryId === category.id
-            ) {
+            if (anchorsDraft && editorDraft && !storedDraft) {
               rows.push(
                 <tr key="new-draft" className={colorClass}>
-                  <td data-label="Jméno">{draft.name || "(bez jména)"}</td>
-                  {entryCells(draft)}
+                  <td data-label="Jméno">{editorDraft.name || "(bez jména)"}</td>
+                  {entryCells(editorDraft)}
                 </tr>,
               );
               rows.push(
                 <tr key="new-draft-detail" className="crew-detail">
-                  <td colSpan={9}>{renderDetail(draft)}</td>
+                  <td colSpan={9}>{renderDetail(editorDraft)}</td>
                 </tr>,
               );
             }
           }
 
-          return (
-            <Fragment key={category.id}>
-              <tr className={`crew-group-row crew-category ${colorClass}`}>
-                <th colSpan={9}>
-                  <button
-                    type="button"
-                    aria-expanded={isExpanded}
-                    onClick={() => onToggle(category.id)}
-                  >
-                    {category.name} ({filtered.length})
-                    <span className="crew-summary">
-                      {counts
-                        .filter((item) => item.count > 0)
-                        .map(({ status, count }) => (
-                          <span
-                            key={status}
-                            className={`crew-status-${status} badge`}
-                          >
-                            {crewStatuses[status]}: {count}
-                          </span>
-                        ))}
-                    </span>
-                    <span className="crew-coverage">
-                      {isTeamRole
-                        ? coverageLabel(category, scope.entries)
-                        : "Moje přiřazení"}
-                    </span>
-                  </button>
-                </th>
-              </tr>
-              {rows}
-            </Fragment>
-          );
+          return [
+            <tr
+              key={`category:${category.id}`}
+              className={`crew-group-row crew-category ${colorClass}`}
+            >
+              <th colSpan={9}>
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  onClick={() => onToggle(category.id)}
+                >
+                  {category.name} ({filtered.length})
+                  <span className="crew-summary">
+                    {counts
+                      .filter((item) => item.count > 0)
+                      .map(({ status, count }) => (
+                        <span
+                          key={status}
+                          className={`crew-status-${status} badge`}
+                        >
+                          {crewStatuses[status]}: {count}
+                        </span>
+                      ))}
+                  </span>
+                  <span className="crew-coverage">
+                    {isTeamRole
+                      ? coverageLabel(category, scope.entries)
+                      : "Moje přiřazení"}
+                  </span>
+                </button>
+              </th>
+            </tr>,
+            ...rows,
+          ];
         })}
       </tbody>
     </table>

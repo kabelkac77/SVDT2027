@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+import { deferred } from "./fixtures/operations";
 import {
   crewFixture,
   sheet,
@@ -568,4 +569,150 @@ test("Crew distinguishes an unready database and retries in place without losing
   await row.getByRole("button", { name: "Méně" }).click();
   await expect(person(page, "Petr Testovací").locator("xpath=ancestor::tr").getByRole("button", { name: "Více" })).toHaveCount(0);
   expect(api.state.commits).toBe(0);
+});
+
+const rosterRead = "**/rest/v1/crew_roster?*";
+const crewLoading = (page: Page) => page.getByText("Načítání…", { exact: true });
+
+async function openDraftWithReadFailure(page: Page) {
+  const api = await crewFixture(page);
+  await openPerson(page);
+  const note = detail(page).getByLabel("Poznámka pro crew");
+  const draft = "Rozepsaná domluva posádky";
+  await note.fill(draft);
+  let unavailable = true;
+  await page.route(rosterRead, (route) =>
+    unavailable
+      ? route.fulfill({ status: 404, json: { code: "PGRST205" } })
+      : route.fallback(),
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event("svdt:retry-session-reads")));
+  const error = page.getByRole("alert").filter({ hasText: "Sdílená databáze" });
+  await expect(error).toBeVisible();
+  await expect(note).toHaveValue(draft);
+  return {
+    api, note, draft, error,
+    retry: error.getByRole("button", { name: "Načíst znovu" }),
+    restore: () => { unavailable = false; },
+  };
+}
+
+test("Crew can retry a failed read without discarding the open form", async ({ page }) => {
+  const { api, note, draft, error, retry, restore } =
+    await openDraftWithReadFailure(page);
+  restore();
+  await retry.click();
+  await expect(error).toHaveCount(0);
+  await expect(note).toHaveValue(draft);
+  expect(api.writes()).toHaveLength(0);
+  await rosterSave(page);
+  await saved(page);
+  expect(api.state.entries.find((entry) => entry.id === eva)?.notes).toBe(draft);
+});
+
+for (const status of [200, 403]) {
+  test(`Crew discards an older read with HTTP ${status} after accepting the saved roster`, async ({ page }) => {
+    const { api, note, draft, retry, restore } = await openDraftWithReadFailure(page);
+    const started = deferred();
+    const release = deferred();
+    const snapshot = structuredClone(api.state.entries.filter((entry) => entry.edition_id === ed));
+    try {
+      restore();
+      await page.route(rosterRead, async (route) => {
+        started.release();
+        await release.promise;
+        await route.fulfill(status === 200
+          ? { json: snapshot }
+          : { status, json: { code: "42501" } });
+      }, { times: 1 });
+      await retry.click();
+      await started.promise;
+      await expect(crewLoading(page)).toBeVisible();
+
+      await rosterSave(page);
+      await saved(page);
+      const cell = person(page).locator("xpath=ancestor::tr").locator('[data-label="Poznámka"]');
+      await expect(cell).toContainText(draft);
+      await expect(crewLoading(page)).toHaveCount(0);
+      const lastResponse = page.waitForResponse((response) =>
+        status === 200
+          ? response.url().includes("/crew_member_directory?")
+          : response.url().includes("/crew_roster?") && response.status() === 403,
+      );
+      release.release();
+      await (await lastResponse).finished();
+      await page.evaluate(() => new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ));
+
+      await expect(crewLoading(page)).toHaveCount(0);
+      await expect(page.locator(".crew-error")).toHaveCount(0);
+      await expect(note).toHaveValue(draft);
+      await expect(cell).toContainText(draft);
+      expect(api.writes()).toHaveLength(1);
+      expect(api.state.commits).toBe(1);
+      expect(api.state.entries.find((entry) => entry.id === eva)?.notes).toBe(draft);
+    } finally {
+      release.release();
+    }
+  });
+}
+
+test("Crew moves an open mobile draft under a remotely changed category and retains its write version", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { api, note, draft, retry, restore } = await openDraftWithReadFailure(page);
+  const vipGroup = group(page, "VIP");
+  const vipButton = vipGroup.getByRole("button");
+  await expect(vipButton).toHaveAttribute("aria-expanded", "false");
+  const original = api.state.entries.find((entry) => entry.id === eva)!;
+  api.commit({
+    e: ed, k: "roster", request_id: "synthetic-second-session",
+    p: { id: eva, version: original.version, category_id: vip },
+  });
+  const originalInput = (await note.elementHandle())!;
+
+  restore();
+  await retry.click();
+  await expect(crewLoading(page)).toHaveCount(0);
+  await expect(vipButton).toHaveAttribute("aria-expanded", "true");
+  await expect(person(page)).toHaveAttribute("aria-expanded", "true");
+  await expect(note).toHaveValue(draft);
+  expect(await originalInput.evaluate((input) => input.isConnected)).toBe(true);
+  expect(api.writes()).toHaveLength(0);
+
+  await rosterSave(page);
+  await expect(page.locator(".crew-error")).toContainText("Záznam mezitím upravil někdo jiný");
+  await expect(note).toHaveValue(draft);
+  expect(api.writes()[0].body.p.version).toBe(original.version);
+  expect(api.state.commits).toBe(1);
+  expect(api.state.entries.find((entry) => entry.id === eva)).toMatchObject({
+    category_id: vip, version: original.version + 1, notes: original.notes,
+  });
+});
+
+test("Crew clears the earlier read failure after a confirmed save and complete reload", async ({ page }) => {
+  const { api, note, draft, error, restore } = await openDraftWithReadFailure(page);
+  restore();
+  await rosterSave(page);
+  await saved(page);
+  await expect(error).toHaveCount(0);
+  await expect(note).toHaveValue(draft);
+  expect(api.writes()).toHaveLength(1);
+  expect(api.state.commits).toBe(1);
+});
+
+test("Crew closes the draft when the new read confirms revoked access", async ({ page }) => {
+  const { api, note, retry, restore } = await openDraftWithReadFailure(page);
+  api.base.state.denied = true;
+  restore();
+  await retry.click();
+  await expect(page.locator(".crew-error")).toContainText("nemáš oprávnění");
+  await expect(note).toHaveCount(0);
+  await expect(sheet(page)).toHaveCount(0);
+  expect(api.writes()).toHaveLength(0);
+
+  api.base.state.denied = false;
+  await page.locator(".crew-error").getByRole("button", { name: "Načíst znovu" }).click();
+  await openPerson(page);
+  await expect(note).toHaveValue("");
 });
