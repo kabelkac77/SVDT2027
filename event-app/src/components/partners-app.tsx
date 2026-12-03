@@ -1,5 +1,7 @@
 "use client";
 import { ThemeSwitch } from "@/components/theme-switch";
+import { SessionRecovery } from "./session-recovery";
+import { retryAuthRead, retrySessionReadsEvent } from "@/lib/session-recovery";
 import { appPath } from "@/lib/app-path";
 
 import {
@@ -39,6 +41,7 @@ import {
   saveDeliverable,
   savePartner,
   saveNewPartnerDraft,
+  sessionRecovery,
   type PartnerCreation,
   supabase,
 } from "@/lib/backend";
@@ -143,6 +146,7 @@ function Field({
 export function PartnersApp({ demo = false }: { demo?: boolean }) {
   const [user, setUser] = useState<string | null>(demo ? demoUser : null);
   const [checking, setChecking] = useState(!demo);
+  const [authAttempt, setAuthAttempt] = useState(0);
   const [error, setError] = useState("");
   useEffect(() => {
     if (demo) return;
@@ -171,19 +175,29 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
     }
     let alive = true;
     let sessionChanged = false;
-    db.auth.getUser().then(({ data, error }) => {
-      if (alive && !sessionChanged) {
-        setUser(data.user?.id || null);
+    retryAuthRead(() => db.auth.getUser())
+      .then(({ data, error }) => {
+        if (alive && !sessionChanged) {
+          setUser(data.user?.id || null);
+          setChecking(false);
+          if (error && error.name !== "AuthSessionMissingError")
+            setError("Přihlášení se nepodařilo ověřit. Přihlas se znovu.");
+        }
+      })
+      .catch(() => {
+        if (!alive || sessionChanged) return;
         setChecking(false);
-        if (error && error.name !== "AuthSessionMissingError")
-          setError("Přihlášení se nepodařilo ověřit. Přihlas se znovu.");
-      }
-    });
+        setError("Přihlášení se nepodařilo ověřit. Zkus to znovu.");
+      });
     const { data: subscription } = db.auth.onAuthStateChange(
       (event, session) => {
         if (!alive || event === "INITIAL_SESSION") return;
         sessionChanged = true;
-        setUser(session?.user.id || null);
+        setUser(
+          (previous) =>
+            session?.user.id ??
+            (sessionRecovery.keepWorkspace(previous) ? previous : null),
+        );
         setError("");
         setChecking(false);
       },
@@ -192,7 +206,7 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
       alive = false;
       subscription.subscription.unsubscribe();
     };
-  }, [demo]);
+  }, [demo, authAttempt]);
   if (checking)
     return (
       <main className="auth">
@@ -200,8 +214,27 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
         <p role="status">Ověřuji přihlášení…</p>
       </main>
     );
-  if (!user) return <Login error={error} />;
-  return <PartnersWorkspace key={user} demo={demo} user={user} />;
+  if (!user)
+    return (
+      <Login
+        error={error}
+        onRetry={
+          error
+            ? () => {
+                setError("");
+                setChecking(true);
+                setAuthAttempt((attempt) => attempt + 1);
+              }
+            : undefined
+        }
+      />
+    );
+  if (demo) return <PartnersWorkspace key={user} demo user={user} />;
+  return (
+    <SessionRecovery key={user} userId={user} loginPath="/">
+      <PartnersWorkspace demo={false} user={user} />
+    </SessionRecovery>
+  );
 }
 
 function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
@@ -449,6 +482,18 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  useEffect(() => {
+    if (demo) return;
+    function retryReads() {
+      void refresh();
+      setLedgerRevision((n) => n + 1);
+      setBudgetRevision((n) => n + 1);
+      setAmountRevision((n) => n + 1);
+      setInvoiceRevision((n) => n + 1);
+    }
+    window.addEventListener(retrySessionReadsEvent, retryReads);
+    return () => window.removeEventListener(retrySessionReadsEvent, retryReads);
+  }, [demo, refresh]);
   const edition = data?.editions.find((e) => e.id === editionId);
   const member = data?.members.find(
     (m) => m.edition_id === editionId && m.user_id === user,
@@ -474,6 +519,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     ? sortPartners(records, data, sort, amounts, invoices, ledger)
     : records;
   async function logout() {
+    sessionRecovery.abandon();
     const { error } = await supabase()!.auth.signOut();
     if (error) setError(message(error));
   }
@@ -1702,7 +1748,13 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   );
 }
 
-function Login({ error: authError }: { error: string }) {
+function Login({
+  error: authError,
+  onRetry,
+}: {
+  error: string;
+  onRetry?: () => void;
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const db = supabase();
@@ -1745,6 +1797,11 @@ function Login({ error: authError }: { error: string }) {
             {(error || authError) && (
               <p className="error" role="alert">
                 {error || authError}
+                {authError && !error && onRetry && (
+                  <button type="button" onClick={onRetry}>
+                    Zkusit znovu
+                  </button>
+                )}
               </p>
             )}
             <button className="primary" disabled={busy}>

@@ -56,16 +56,20 @@ export async function savePartnerFieldEdit({
   write: (write: FieldWrite) => Promise<unknown>;
   read: () => Promise<PartnerInput>;
 }) {
-  async function confirm(writeRequest: FieldWrite) {
+  async function confirm(writeRequest: FieldWrite, replay = false) {
     try {
       if (!writeRequest.confirmed) {
         await write(writeRequest);
         writeRequest.confirmed = true;
       }
     } catch (error) {
-      // Permission checks precede receipts, so denial might hide an earlier success.
+      // Session and permission failures can occur before consulting receipts.
       if (error instanceof PartnerWriteRejected) {
-        if (error.code !== "42501") edit.pending = undefined;
+        if (
+          error.code !== "42501" &&
+          !(replay && error.code.startsWith("SVDT_SESSION_"))
+        )
+          edit.pending = undefined;
         throw error;
       }
       throw Error(
@@ -88,7 +92,7 @@ export async function savePartnerFieldEdit({
   if (pending) {
     // The full scoped payload and request ID belong to the first submission.
     // Resolve it before using the latest draft, even if it matches the original value.
-    current = await confirm(pending);
+    current = await confirm(pending, true);
     if (value === pending.input[key]) return;
     if (
       version(current, pending.scope) !==

@@ -6,6 +6,7 @@ import { setImmediate } from "node:timers/promises";
 import { transformSync } from "esbuild";
 import * as domain from "../src/lib/operations-model";
 import { emptyCrewEntry } from "../src/lib/crew-model";
+import { retrySessionReadsEvent } from "../src/lib/session-recovery";
 // Unit harness for the hook's state/effect boundary; this does not emulate browser rendering or React scheduling.
 const source = readFileSync(
   new URL("../src/components/use-operations-workspace.ts", import.meta.url),
@@ -35,6 +36,7 @@ function harness(options: any = {}) {
   let current: any;
   const requests: any[] = [],
     confirmations: string[] = [];
+  const listeners = new Map<string, () => void>();
   let guard: () => boolean = () => true;
   const snapshot: any = {
     zones: [{ ...domain.newZone("e1", "z"), name: "Zone" }],
@@ -137,9 +139,11 @@ function harness(options: any = {}) {
                   return writer(...a);
                 },
               }
-            : (() => {
-                throw Error("Unexpected test import");
-              })(),
+            : name === "@/lib/session-recovery"
+              ? { retrySessionReadsEvent }
+              : (() => {
+                  throw Error("Unexpected test import");
+                })(),
     crypto: {
       randomUUID: () => {
         if (options.uuidFail) throw Error("synthetic crypto error");
@@ -151,8 +155,9 @@ function harness(options: any = {}) {
         confirmations.push(text);
         return options.confirm !== false;
       },
-      addEventListener: () => {},
-      removeEventListener: () => {},
+      addEventListener: (event: string, handler: () => void) =>
+        listeners.set(event, handler),
+      removeEventListener: (event: string) => listeners.delete(event),
     },
     Map,
     Set,
@@ -176,6 +181,9 @@ function harness(options: any = {}) {
     requests,
     snapshot,
     confirmations,
+    retrySessionReads() {
+      listeners.get(retrySessionReadsEvent)?.();
+    },
     get guard() {
       return guard;
     },
@@ -194,6 +202,26 @@ function harness(options: any = {}) {
     },
   };
 }
+test("retrying reads after session recovery preserves an open draft and respects role denial", async () => {
+  const h = harness();
+  await h.flush();
+  h.state.open("task", "t");
+  await h.flush();
+  h.state.change({ ...h.state.selection.value, title: "Kept draft" });
+  await h.flush();
+  h.retrySessionReads();
+  await h.flush();
+  assert.equal(h.state.selection.value.title, "Kept draft");
+  assert.equal(h.state.dirty, true);
+  assert.equal(h.requests.length, 0);
+
+  h.setLoader(() => Promise.reject(Error("OPERATIONS_ACCESS_DENIED")));
+  h.retrySessionReads();
+  await h.flush();
+  assert.equal(h.state.data, null);
+  assert.equal(h.state.selection, null);
+});
+
 test("hook accepted navigation discard clears draft and rejected discard preserves it", async () => {
   const h = harness();
   await h.flush();

@@ -5,7 +5,9 @@ import { appPath } from "@/lib/app-path";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { supabase } from '../lib/backend';
+import { sessionRecovery, supabase } from '../lib/backend';
+import { retryAuthRead } from '../lib/session-recovery';
+import { SessionRecovery } from './session-recovery';
 import { CrewWorkspace } from './crew-workspace';
 import { SocialLogin } from './social-login';
 import { routeRecoveryCallback } from '../lib/password-recovery';
@@ -26,6 +28,7 @@ export function CrewApp() {
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState('');
   const [checking, setChecking] = useState(true);
+  const [authAttempt, setAuthAttempt] = useState(0);
   const [configError, setConfigError] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -77,19 +80,20 @@ export function CrewApp() {
     const { data: authListener } = client.auth.onAuthStateChange((_event, session) => {
       if (!live()) return;
       eventSeqRef.current += 1;
-      applyUserId(session?.user?.id ?? null, session?.user?.email ?? '');
+      if (session || !sessionRecovery.keepWorkspace(currentUserIdRef.current))
+        applyUserId(session?.user?.id ?? null, session?.user?.email ?? '');
       setChecking(false);
     });
 
     const seqAtRequest = eventSeqRef.current;
-    client.auth.getSession().then(({ data, error: sessionError }) => {
+    retryAuthRead(() => client.auth.getSession()).then(({ data, error: sessionError }) => {
       if (!live() || eventSeqRef.current !== seqAtRequest) return;
-      if (sessionError) setError('Přihlášení se nepodařilo ověřit. Zkus obnovit stránku.');
+      if (sessionError) setError('Přihlášení se nepodařilo ověřit. Zkus to znovu.');
       else applyUserId(data.session?.user?.id ?? null, data.session?.user?.email ?? '');
       setChecking(false);
     }).catch(() => {
       if (!live() || eventSeqRef.current !== seqAtRequest) return;
-      setError('Přihlášení se nepodařilo ověřit. Zkus obnovit stránku.');
+      setError('Přihlášení se nepodařilo ověřit. Zkus to znovu.');
       setChecking(false);
     });
 
@@ -98,7 +102,7 @@ export function CrewApp() {
         effectGenerationRef.current += 1;
       authListener.subscription.unsubscribe();
     };
-  }, [applyUserId]);
+  }, [applyUserId, authAttempt]);
 
   const logout = useCallback(async () => {
     setError(null);
@@ -106,6 +110,7 @@ export function CrewApp() {
     try {
       const client = getClient();
       if (!client) throw Error(LOGOUT_ERROR);
+      sessionRecovery.abandon();
       const result = await client.auth.signOut();
       if (result.error) throw Error(LOGOUT_ERROR);
     } catch {
@@ -149,7 +154,10 @@ export function CrewApp() {
   );
 
   if (userId) {
-    return <>{error && <p className="crew-auth-error" role="alert">{error}</p>}<CrewWorkspace key={userId} userId={userId} userEmail={userEmail} onLogout={logout} /></>;
+    return <SessionRecovery key={userId} userId={userId} loginPath="/crew">
+      {error && <p className="crew-auth-error" role="alert">{error}</p>}
+      <CrewWorkspace userId={userId} userEmail={userEmail} onLogout={logout} />
+    </SessionRecovery>;
   }
 
   return (
@@ -185,7 +193,11 @@ export function CrewApp() {
               onChange={(event) => setPassword(event.target.value)}
             />
           </label>
-          {error ? <p role="alert">{error}</p> : null}
+          {error ? <p role="alert">{error} <button type="button" disabled={signingIn} onClick={() => {
+            setError(null);
+            setChecking(true);
+            setAuthAttempt((attempt) => attempt + 1);
+          }}>Zkusit znovu</button></p> : null}
           <button type="submit" disabled={signingIn}>
             Přihlásit se
           </button>

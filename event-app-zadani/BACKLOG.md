@@ -2,6 +2,8 @@
 
 ## První vydání pro organizaci a ekonomiku ročníku
 
+- [x] [Obnova přihlášení při chybě času a vypršení relace](81-OBNOVA-PRIHLASENI.md) ve vývojové větvi se syntetickou přejímkou.
+- [ ] Ověření příčiny na používané instanci a provozní přejímka obnovy přihlášení.
 - [x] Implementace a izolované ověření [stavů Partnerů, výchozího filtru a mobilního seznamu](75-PREDANI-SOL-6-2.md).
 - [x] Nezávislé review stavů a mobilního seznamu na `b84da91`. Přejímka na schváleném cíli čeká.
 - [x] Izolované ověření [partnerských plateb, barteru a Rozpočtu](76-PARTNERSKE-PLATBY-A-BARTR.md).

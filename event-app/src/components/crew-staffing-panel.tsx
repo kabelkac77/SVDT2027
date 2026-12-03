@@ -1,5 +1,6 @@
 "use client";
 
+import { retrySessionReadsEvent } from "@/lib/session-recovery";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   readShiftNames,
@@ -124,9 +125,11 @@ export function CrewStaffingPanel({
   useEffect(() => {
     void refresh();
     window.addEventListener("focus", refresh);
+    window.addEventListener(retrySessionReadsEvent, refresh);
     return () => {
       readId.current += 1;
       window.removeEventListener("focus", refresh);
+      window.removeEventListener(retrySessionReadsEvent, refresh);
     };
   }, [refresh]);
 

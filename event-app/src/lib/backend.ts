@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { createSessionRecovery } from "./session-recovery";
 import {
   Data,
   PartnerInput,
@@ -19,11 +20,17 @@ export class PartnerWriteRejected extends Error {
   }
 }
 let client: SupabaseClient | null = null;
+export const sessionRecovery = createSessionRecovery(() => client?.auth);
 export function supabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return null;
-  client ??= createClient(url, key);
+  if (!client) {
+    client = createClient(url, key, {
+      global: { fetch: sessionRecovery.fetchFor(url) },
+    });
+    client.auth.onAuthStateChange(sessionRecovery.observe);
+  }
   return client;
 }
 async function allRows(table: string) {
