@@ -1,5 +1,6 @@
 "use client";
 
+import { retrySessionReadsEvent } from "@/lib/session-recovery";
 import { useEffect, useRef, useState } from "react";
 import type { CrewData } from "../lib/crew-model";
 import type { Edition } from "../lib/model";
@@ -90,10 +91,10 @@ export function useOperationsWorkspace({
     return true;
   }
 
-  function performLoad() {
+  function performLoad(keepCurrent = false) {
     const token = ++requestRef.current;
     setLoading(true);
-    setData(null);
+    if (!keepCurrent) setData(null);
     setError(null);
     loadOperations(edition.id)
       .then((result) => {
@@ -104,7 +105,12 @@ export function useOperationsWorkspace({
       })
       .catch((err) => {
         if (!aliveRef.current || requestRef.current !== token) return;
-        setData(null);
+        if (!keepCurrent || isOperationAccessError(err)) setData(null);
+        if (isOperationAccessError(err)) {
+          dirtyRef.current = false;
+          setDirty(false);
+          setSelection(null);
+        }
         setLoading(false);
         setError(operationsMessage(err));
       });
@@ -113,7 +119,12 @@ export function useOperationsWorkspace({
   useEffect(() => {
     aliveRef.current = true;
     performLoad();
+    function retryReads() {
+      if (!savingRef.current) performLoad(true);
+    }
+    window.addEventListener(retrySessionReadsEvent, retryReads);
     return () => {
+      window.removeEventListener(retrySessionReadsEvent, retryReads);
       aliveRef.current = false;
       requestRef.current += 1;
     };

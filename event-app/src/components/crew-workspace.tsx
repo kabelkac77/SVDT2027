@@ -1,5 +1,6 @@
 "use client";
 import { ThemeSwitch } from "@/components/theme-switch";
+import { retrySessionReadsEvent } from "@/lib/session-recovery";
 import { appPath } from "@/lib/app-path";
 
 
@@ -100,10 +101,10 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
       });
   }, []);
 
-  const refreshCrew = useCallback((id: string) => {
+  const refreshCrew = useCallback((id: string, keepCurrent = false) => {
     generationRef.current += 1;
     const generation = generationRef.current;
-    setData(null);
+    if (!keepCurrent) setData(null);
     setLoading(true);
     setError(null);
     loadCrew(id)
@@ -114,6 +115,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
       })
       .catch((e) => {
         if (!liveRef.current || generation !== generationRef.current) return;
+        if ((e as Error)?.message === "CREW_ACCESS_DENIED") setData(null);
         setLoading(false);
         setError(crewMessage(e, "load"));
       });
@@ -126,6 +128,17 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
   useEffect(() => {
     if (editionId) refreshCrew(editionId);
   }, [editionId, refreshCrew]);
+
+
+  useEffect(() => {
+    function retryReads() {
+      if (writeLockRef.current) return;
+      if (editionId) refreshCrew(editionId, true);
+      else loadEditionsList();
+    }
+    window.addEventListener(retrySessionReadsEvent, retryReads);
+    return () => window.removeEventListener(retrySessionReadsEvent, retryReads);
+  }, [editionId, loadEditionsList, refreshCrew]);
 
   useEffect(() => {
     function handler(e: BeforeUnloadEvent) {

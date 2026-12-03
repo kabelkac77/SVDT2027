@@ -31,12 +31,13 @@ export async function readPartnerInvoices(
   const index: InvoiceIndex = {};
   let offset = 0;
   for (;;) {
-    const { data, error, count } = await db
+    const { data, error, count, status } = await db
       .rpc("partner_invoices", { p_edition: edition }, { count: "exact" })
       .order("prospect_id")
       .order("issued_on", { ascending: false, nullsFirst: false })
       .order("invoice_id")
       .range(offset, offset + 499);
+    if (status === 401 || status === 403 || error?.code === "42501") return {};
     if (error || !Array.isArray(data)) return null;
     if (!data.length) return index;
     for (const { prospect_id, can_write, ...document } of data) {
@@ -65,6 +66,7 @@ export async function writePartnerInvoice(
   db: SupabaseClient,
   change: InvoiceChange,
 ) {
-  const { error } = await db.rpc("save_partner_invoice", change);
+  const { error, status } = await db.rpc("save_partner_invoice", change);
+  if (status === 401 || status === 403) throw { ...error, code: "42501" };
   if (error) throw error;
 }

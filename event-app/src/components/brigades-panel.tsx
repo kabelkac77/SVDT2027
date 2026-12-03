@@ -1,5 +1,6 @@
 "use client";
 
+import { retrySessionReadsEvent } from "@/lib/session-recovery";
 import { NotePreview } from "./note-preview";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -286,9 +287,11 @@ export function BrigadesPanel({ edition }: { edition: string }) {
   useEffect(() => {
     void refresh();
     window.addEventListener("focus", refresh);
+    window.addEventListener(retrySessionReadsEvent, refresh);
     return () => {
       readId.current += 1;
       window.removeEventListener("focus", refresh);
+      window.removeEventListener(retrySessionReadsEvent, refresh);
     };
   }, [refresh]);
 

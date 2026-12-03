@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { loadCrewHistoryIndex, loadCrewHistoryRow } from "../lib/crew-backend";
+import { retrySessionReadsEvent } from "../lib/session-recovery";
 import {
   historyError,
   historyMessage,
@@ -127,6 +128,18 @@ export function CrewHistoryPanel({
       } else setRow({ kind: "error", error: safe });
     }
   }
+  useEffect(() => {
+    if (!open) return;
+    function retry() {
+      if (index.kind === "error") void loadIndex();
+      if (index.kind !== "ready" || row.kind !== "error") return;
+      const source = index.value.find((entry) => entry.packageId === selected);
+      if (source) void select(source);
+    }
+    window.addEventListener(retrySessionReadsEvent, retry);
+    return () => window.removeEventListener(retrySessionReadsEvent, retry);
+  }, [open, index, row, selected, editionId, rosterId]);
+
   return (
     <section className="crew-history">
       <h3>

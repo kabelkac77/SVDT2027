@@ -169,7 +169,7 @@ export async function signInLedger(
     exp: Math.floor(Date.now() / 1000) + 3600,
     role: "authenticated",
     session_id: actor,
-  })}.fixture`;
+  })}.${crypto.randomUUID()}`;
   await p.goto(
     `/#access_token=${token}&refresh_token=fixture&expires_in=3600&token_type=bearer&type=signup`,
   );

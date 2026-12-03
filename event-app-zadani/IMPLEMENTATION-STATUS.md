@@ -1,5 +1,11 @@
 # Stav implementace
 
+## Obnova přihlášení při dočasné chybě nebo vypršení
+
+Společný klient znovu čte po chybě času vydání tokenu a při skutečném vypršení obnovuje přihlášení. Po odmítnuté obnově zůstává návrh v otevřené záložce a je znovu dostupný po přihlášení stejným účtem. Druhý účet předchozí návrh nepřevezme. Syntetická přejímka pokrývá čtení Partnerů a Crew, souběh obnovy i rozepsaný zápis. Ověření příčiny na používané instanci a provozní vydání jsou samostatné kroky. [Příčina, pracovní průchod a přejímka](81-OBNOVA-PRIHLASENI.md).
+
+Oprava po review #89 zachovává rozepsanou nebo nejistě uloženou fakturu během obnovy přihlášení a opětovného ověření zápisu. Nový doklad po časové chybě a úprava po vypršení relace prošly na fiktivních datech. U každého vznikl jediný záznam historie. Po odebrání práva zápisu aplikace rozepsaný návrh zahodila. [Regrese faktur](81-OBNOVA-PRIHLASENI.md#faktura-po-obnově-přihlášení).
+
 ## 2026-12-03 · Přehledy a rychlé úpravy Partnerů
 
 Oprava po review PR #88 ověřuje původní zápis ještě před uložením novějšího návrhu, použije aktuální verzi pro jiné otevřené pole a zachová jeho návrh i při přepnutí do Historie. Regrese používají izolovanou databázi na mobilu 390 px a na desktopu. [Průchody po review](80-PREHLEDY-A-RYCHLE-UPRAVY.md#opravy-po-review-pr-88).

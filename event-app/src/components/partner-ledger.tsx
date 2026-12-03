@@ -1,5 +1,6 @@
 "use client";
 
+import { retrySessionReadsEvent } from "@/lib/session-recovery";
 import {
   useCallback,
   useEffect,
@@ -387,10 +388,12 @@ export function PartnerLedger({
     }
     void read();
     if (!budgetView) window.addEventListener("focus", read);
+    window.addEventListener(retrySessionReadsEvent, read);
     const timer = budgetView ? window.setInterval(read, 5000) : undefined;
     return () => {
       detailRequest.current += 1;
       window.removeEventListener("focus", read);
+      window.removeEventListener(retrySessionReadsEvent, read);
       window.clearInterval(timer);
     };
   }, [

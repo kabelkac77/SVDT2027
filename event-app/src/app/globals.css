@@ -1544,3 +1544,10 @@ table:not(.crew-sheet) > tbody > tr > td,
 .partner-inline-date { white-space: nowrap; }
 .overdue .partner-inline-trigger,
 .partners-table .overdue .cell-date { color: var(--svdt-due); }
+
+.session-recovery {
+  width: min(460px, calc(100vw - 24px));
+  margin: auto;
+  color: var(--svdt-text);
+}
+.session-recovery::backdrop { background: rgb(0 0 0 / 65%); }
