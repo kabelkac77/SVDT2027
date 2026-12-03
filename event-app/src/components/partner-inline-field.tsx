@@ -16,27 +16,28 @@ export type PartnerField = {
   maxLength?: number;
 };
 
-type Save = (value: string, edit: PartnerFieldEdit) => Promise<void>;
+type Finish = (value: string | null, edit: PartnerFieldEdit) => Promise<void>;
 
 export function PartnerInlineField({
   field,
   value,
   formatted,
-  onSave,
+  onFinish,
 }: {
   field: PartnerField;
   value: string;
   formatted?: ReactNode;
-  onSave?: Save;
+  onFinish?: Finish;
 }) {
   const { label, type, format, noteTarget, options, required, maxLength } =
     field;
   const [draft, setDraft] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"saving" | "checking" | null>(null);
   const [error, setError] = useState("");
   const edit = useRef<PartnerFieldEdit | null>(null);
   const locked = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
   const inputId = useId();
 
   function close() {
@@ -46,32 +47,42 @@ export function PartnerInlineField({
     requestAnimationFrame(() => trigger.current?.focus());
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!onSave || !edit.current || locked.current || draft === null) return;
+  async function finish(value: string | null) {
+    if (!onFinish || !edit.current || locked.current) return;
+    if (value === null && !edit.current.pending) {
+      close();
+      return;
+    }
     locked.current = true;
-    setBusy(true);
+    setBusy(value === null ? "checking" : "saving");
     setError("");
     try {
-      await onSave(draft, edit.current);
+      await onFinish(value, edit.current);
       close();
     } catch (failure) {
       setError(message(failure));
+      if (value === null)
+        requestAnimationFrame(() => cancelButton.current?.focus());
     } finally {
       locked.current = false;
-      setBusy(false);
+      setBusy(null);
     }
   }
 
-  if (onSave && draft !== null) {
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (draft !== null) void finish(draft);
+  }
+
+  if (onFinish && draft !== null) {
     return (
       <form
         className="partner-inline-editor"
         onSubmit={submit}
         onKeyDown={(event) => {
-          if (event.key === "Escape" && !locked.current) {
+          if (event.key === "Escape") {
             event.preventDefault();
-            close();
+            void finish(null);
           }
         }}
       >
@@ -82,7 +93,7 @@ export function PartnerInlineField({
           <select
             id={inputId}
             autoFocus
-            disabled={busy}
+            disabled={!!busy}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             required={required}
@@ -97,7 +108,7 @@ export function PartnerInlineField({
           <InlineTextarea
             id={inputId}
             autoFocus
-            disabled={busy}
+            disabled={!!busy}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             maxLength={maxLength}
@@ -107,7 +118,7 @@ export function PartnerInlineField({
             id={inputId}
             autoFocus
             type={type ?? "text"}
-            disabled={busy}
+            disabled={!!busy}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             required={required}
@@ -119,11 +130,17 @@ export function PartnerInlineField({
             {error}
           </p>
         )}
+        {busy === "checking" && <p role="status">Ověřuji aktuální hodnotu…</p>}
         <div className="partner-inline-actions">
-          <button type="submit" disabled={busy}>
-            {busy ? "Ukládám…" : "Uložit"}
+          <button type="submit" disabled={!!busy}>
+            {busy === "saving" ? "Ukládám…" : "Uložit"}
           </button>
-          <button type="button" onClick={close} disabled={busy}>
+          <button
+            ref={cancelButton}
+            type="button"
+            onClick={() => void finish(null)}
+            disabled={!!busy}
+          >
             Zrušit
           </button>
         </div>
@@ -156,7 +173,7 @@ export function PartnerInlineField({
     return (
       <>
         {value && <NotePreview text={value} />}
-        {onSave
+        {onFinish
           ? editButton(
               [value ? "Upravit" : "Doplnit", noteTarget]
                 .filter(Boolean)
@@ -165,5 +182,5 @@ export function PartnerInlineField({
           : !value && "—"}
       </>
     );
-  return onSave ? editButton(shown || "Doplnit") : shown || "—";
+  return onFinish ? editButton(shown || "Doplnit") : shown || "—";
 }

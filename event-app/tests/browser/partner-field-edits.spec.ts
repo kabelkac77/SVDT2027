@@ -262,3 +262,179 @@ test("History preserves the failed write and draft until the user can finish it"
     await db.close();
   }
 });
+
+for (const { width, field, original, changed, trigger, scope } of [
+  {
+    width: 390,
+    field: nextStep,
+    original: originalStep,
+    changed: "Domluva po skutečném zápisu",
+    trigger: "Zrušit",
+    scope: "edition",
+  },
+  {
+    width: 1440,
+    field: "Název firmy",
+    original: f.name,
+    changed: "Fiktivní změněný název",
+    trigger: "Escape",
+    scope: "profile",
+  },
+]) {
+  test(`${trigger} verifies the current value without writing after a lost reply on ${width}px`, async ({
+    page,
+  }) => {
+    const database = await seed();
+    const { db, as } = database;
+    try {
+      await page.setViewportSize({ width, height: 844 });
+      await signInLedger(page, f.vlasta, database);
+      const requests: Record<string, unknown>[] = [];
+      let readUnavailable = false;
+      await page.route("**/rest/v1/partner_prospects?*", (route) =>
+        readUnavailable
+          ? route.fulfill({
+              status: 404,
+              json: { message: "Fiktivní výpadek čtení" },
+            })
+          : route.fallback(),
+      );
+      await page.route("**/rest/v1/rpc/save_partner", async (route) => {
+        const { e, payload } = route.request().postDataJSON();
+        requests.push(payload);
+        const [result] = await as<{ id: string }>(
+          f.vlasta,
+          "select save_partner($1, $2::jsonb) id",
+          [e, JSON.stringify(payload)],
+        );
+        if (requests.length === 1) return route.abort("connectionreset");
+        await route.fulfill({ json: result.id });
+      });
+      const stored = async () =>
+        (
+          await db.query<{ value: string; version: number; audits: number }>(
+            `select ${scope === "edition" ? "p.next_step" : "o.name"} as value,
+                  ${scope === "edition" ? "p.version" : "o.version"} as version,
+                  (select count(*)::int from audit_log where entity_id=p.id) as audits
+             from partner_prospects p join organizations o on o.id=p.organization_id
+            where p.id=$1`,
+            [f.prospect],
+          )
+        ).rows[0];
+
+      const cancel = () =>
+        trigger === "Escape"
+          ? input(page, field).press("Escape")
+          : editing(page, field)
+              .getByRole("button", { name: "Zrušit" })
+              .click();
+      await open(page);
+      await edit(page, field);
+      await input(page, field).fill(changed);
+      await save(page, field);
+      await expect(editing(page, field).getByRole("alert")).toBeVisible();
+      expect(await stored()).toEqual({ value: changed, version: 2, audits: 1 });
+
+      // The unsubmitted replacement must not be written during cancellation.
+      await input(page, field).fill(original);
+      readUnavailable = true;
+      await cancel();
+      await expect(editing(page, field).getByRole("alert")).toContainText(
+        "Aktuální hodnotu se nepodařilo ověřit",
+      );
+      await expect(input(page, field)).toHaveValue(original);
+      await expect(
+        page.getByRole("button", {
+          name: `Upravit ${field.toLocaleLowerCase("cs")}`,
+          exact: true,
+        }),
+      ).toHaveCount(0);
+      expect(requests).toHaveLength(1);
+      expect(await stored()).toEqual({ value: changed, version: 2, audits: 1 });
+
+      readUnavailable = false;
+      await cancel();
+      await expect(input(page, field)).toHaveCount(0);
+      expect(requests).toHaveLength(1);
+      expect(await stored()).toEqual({ value: changed, version: 2, audits: 1 });
+      await expect(
+        page.getByText("Partner byl uložen.", { exact: true }),
+      ).toHaveCount(0);
+      await edit(page, field);
+      await expect(input(page, field)).toHaveValue(changed);
+      await input(page, field).fill(original);
+      await save(page, field);
+      await expect(input(page, field)).toHaveCount(0);
+      expect(requests).toHaveLength(2);
+      expect(requests[1].request_id).not.toEqual(requests[0].request_id);
+      expect(await stored()).toEqual({
+        value: original,
+        version: 3,
+        audits: 2,
+      });
+      await page.reload();
+      await open(page);
+      await edit(page, field);
+      await expect(input(page, field)).toHaveValue(original);
+    } finally {
+      await db.close();
+    }
+  });
+}
+
+test("cancellation does not turn a still unresolved request into a write", async ({
+  page,
+}) => {
+  const database = await seed();
+  const { db, as } = database;
+  try {
+    await signInLedger(page, f.vlasta, database);
+    let submitted: { e: string; payload: Record<string, unknown> } | undefined;
+    let writes = 0;
+    await page.route("**/rest/v1/rpc/save_partner", async (route) => {
+      writes++;
+      submitted = route.request().postDataJSON();
+      await route.abort("connectionreset");
+    });
+    const cancel = () =>
+      editing(page, nextStep).getByRole("button", { name: "Zrušit" }).click();
+    await open(page);
+    await edit(page, nextStep);
+    await input(page, nextStep).fill("Opožděný zápis");
+    await save(page, nextStep);
+    await expect(editing(page, nextStep).getByRole("alert")).toBeVisible();
+
+    await cancel();
+    await expect(editing(page, nextStep).getByRole("alert")).toContainText(
+      "Výsledek původního zápisu zatím není známý",
+    );
+    expect(writes).toBe(1);
+    expect(
+      (
+        await db.query("select id from audit_log where entity_id=$1", [
+          f.prospect,
+        ])
+      ).rows,
+    ).toHaveLength(0);
+
+    // The dropped browser reply did not stop the delayed original request.
+    await as(f.vlasta, "select save_partner($1, $2::jsonb)", [
+      submitted!.e,
+      JSON.stringify(submitted!.payload),
+    ]);
+    await cancel();
+    await expect(input(page, nextStep)).toHaveCount(0);
+    await edit(page, nextStep);
+    await expect(input(page, nextStep)).toHaveValue("Opožděný zápis");
+    expect(writes).toBe(1);
+    expect(
+      (
+        await db.query("select id from audit_log where entity_id=$1", [
+          f.prospect,
+        ])
+      ).rows,
+    ).toHaveLength(1);
+  } finally {
+    await db.close();
+  }
+});

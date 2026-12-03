@@ -54,6 +54,7 @@ import { InlineTextarea } from "./inline-textarea";
 import { NotePreview } from "./note-preview";
 import { PartnerInlineField, type PartnerField } from "./partner-inline-field";
 import {
+  cancelPartnerFieldEdit,
   savePartnerFieldEdit,
   type PartnerFieldEdit,
   type PartnerFieldKey,
@@ -505,10 +506,10 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     setNotice("Partner byl uložen.");
     await refresh();
   }
-  async function savePartnerField(
+  async function finishPartnerField(
     prospectId: string,
     key: PartnerFieldKey,
-    value: string,
+    value: string | null,
     edit: PartnerFieldEdit,
   ) {
     if (inlineLock.current)
@@ -518,7 +519,11 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
         (row) => row.id === prospectId && row.edition_id === editionId,
       );
       if (!data || !current)
-        throw Error("Aktuální údaje se nepodařilo načíst. Zkus Uložit znovu.");
+        throw Error(
+          value === null
+            ? "Aktuální hodnotu se nepodařilo ověřit. Zkus Zrušit znovu."
+            : "Aktuální údaje se nepodařilo načíst. Zkus Uložit znovu.",
+        );
       const record = data.editions.find((row) => row.id === editionId);
       const role = data.members.find(
         (row) => row.edition_id === editionId && row.user_id === user,
@@ -531,6 +536,11 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     setInlineSaving(prospectId);
     setNotice("");
     try {
+      const read = async () => findCurrent(await refresh());
+      if (value === null) {
+        await cancelPartnerFieldEdit(edit, read);
+        return;
+      }
       await savePartnerFieldEdit({
         current: findCurrent(latestData.current),
         key,
@@ -544,7 +554,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
             throw new PartnerWriteRejected(message(error), "DEMO_REJECTED");
           }
         },
-        read: async () => findCurrent(await refresh()),
+        read,
       });
       setNotice("Partner byl uložen.");
     } catch (error) {
@@ -566,10 +576,10 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
           maxLength: 300,
         }}
         value={record.next_step ?? ""}
-        onSave={
+        onFinish={
           canEdit
             ? (value, edit) =>
-                savePartnerField(record.id, "next_step", value, edit)
+                finishPartnerField(record.id, "next_step", value, edit)
             : undefined
         }
       />
@@ -584,10 +594,10 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
           noteTarget: "poznámku",
         }}
         value={record.internal_note}
-        onSave={
+        onFinish={
           canEdit
             ? (value, edit) =>
-                savePartnerField(record.id, "internal_note", value, edit)
+                finishPartnerField(record.id, "internal_note", value, edit)
             : undefined
         }
       />
@@ -929,7 +939,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   canEdit={canEdit}
                   onBack={() => setSelected(null)}
                   onEdit={() => setDraft(partnerInput(data, p))}
-                  onSavePartner={savePartnerField}
+                  onFinishPartner={finishPartnerField}
                   onSave={savedDeliverable}
                   onReload={async () => {
                     await refresh();
@@ -1130,10 +1140,10 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                   }}
                                   value={record.next_contact_on ?? ""}
                                   formatted={dateLabel(record.next_contact_on)}
-                                  onSave={
+                                  onFinish={
                                     canEdit
                                       ? (value, edit) =>
-                                          savePartnerField(
+                                          finishPartnerField(
                                             record.id,
                                             "next_contact_on",
                                             value,
@@ -2031,7 +2041,7 @@ function PartnerDetail({
   canEdit,
   onBack,
   onEdit,
-  onSavePartner,
+  onFinishPartner,
   onSave,
   onReload,
   initialFinance,
@@ -2042,10 +2052,10 @@ function PartnerDetail({
   canEdit: boolean;
   onBack: () => void;
   onEdit: () => void;
-  onSavePartner: (
+  onFinishPartner: (
     prospectId: string,
     key: PartnerFieldKey,
-    value: string,
+    value: string | null,
     edit: PartnerFieldEdit,
   ) => Promise<void>;
   onSave: (d: DeliverableInput) => Promise<void>;
@@ -2084,9 +2094,9 @@ function PartnerDetail({
             field={field}
             value={base[key] ?? ""}
             formatted={formatted}
-            onSave={
+            onFinish={
               canEdit
-                ? (value, edit) => onSavePartner(p.id, key, value, edit)
+                ? (value, edit) => onFinishPartner(p.id, key, value, edit)
                 : undefined
             }
           />

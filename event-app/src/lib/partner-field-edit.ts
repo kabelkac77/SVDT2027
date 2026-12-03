@@ -22,10 +22,23 @@ function version(input: PartnerInput, scope: FieldWrite["scope"]) {
   const value =
     scope === "profile" ? input.organization_version : input.version;
   if (value === undefined)
-    throw Error(
-      "Aktuální verzi údaje se nepodařilo načíst. Zkus Uložit znovu.",
-    );
+    throw Error("Aktuální verzi údaje se nepodařilo načíst.");
   return value;
+}
+
+export async function cancelPartnerFieldEdit(
+  edit: PartnerFieldEdit,
+  read: () => Promise<PartnerInput>,
+) {
+  const pending = edit.pending;
+  if (!pending) return;
+  const current = await read();
+  // The original request might still commit against the version it started on.
+  if (version(current, pending.scope) <= version(pending.input, pending.scope))
+    throw Error(
+      "Výsledek původního zápisu zatím není známý. Zkus Zrušit znovu. K dokončení úpravy použij Uložit.",
+    );
+  edit.pending = undefined;
 }
 
 export async function savePartnerFieldEdit({

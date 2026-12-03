@@ -35,3 +35,8 @@ Změny rozhraní používají stávající ročníková a globální oprávněn�
 - Po ztraceném potvrzení tlačítko **Uložit** nejdřív zopakuje původní požadavek se stejným ID a stejným obsahem. Při výpadku čtení zůstane formulář s posledním zadaným textem otevřený. Pokud se uživatel vrátil k původní hodnotě a databáze mezitím uložila jinou, po ověření ji vrátí nový zápis s aktuální verzí. V izolované databázi zůstaly dva vědomé zápisy a dva audity. Stejný průchod je ověřený pro ročníkový další krok na 390 px i globální název firmy na desktopu.
 - Druhé otevřené pole může pokračovat s aktuální verzí, pokud jeho původní hodnota stále platí. Na desktopu šlo postupně uložit další krok i datum. Když stejný termín mezitím změnil druhý účet, jeho novější hodnota zůstala v databázi a starší návrh zůstal v otevřeném formuláři.
 - Přechod do **Historie změn** ponechá formuláře Přehledu připravené. Po návratu zůstane text, hlášení i původní požadavek. Na telefonu při 390 px šlo po přerušení zápis dokončit s jedinou změnou v auditu.
+
+### Zrušení po ztraceném potvrzení
+
+- **Zrušit** i **Escape** po nejistém zápisu pouze načtou aktuální záznam. Pokud čtení selže nebo je verze stále původní a zápis může ještě doběhnout, editor zůstane otevřený s vysvětlením. Po načtení novější verze se editor zavře a ukáže uloženou hodnotu. Rušení neposílá požadavek na zápis.
+- Na šířce 390 px a na desktopu ověř regresi po skutečném zápisu a ztraceném potvrzení. Během výpadku zůstane formulář otevřený. Po dostupnosti databáze rušení načte novou hodnotu a audit zůstane jediný. Původní hodnotu lze potom vrátit výslovným uložením, které přidá druhý audit. Při opožděném původním zápisu otevřený formulář vyčká na novější verzi.
