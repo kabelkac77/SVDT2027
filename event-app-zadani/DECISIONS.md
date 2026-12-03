@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-12-03 · přímé review a samostatná provozní aktivace
+
+Vojta povolil přímé předávání ověřených výsledků mezi vývojovým chatem Sol a řídicím chatem Astra. Pro sdílené Crew se zachovává samostatné schválení cíle, migrací, skutečných práv, importu a vydání, včetně ověření úplné obnovy. Cesta /aplikace-test/ používá sdílený cíl. [Postup přejímky a aktivace](82-PREJIMKA-A-AKTIVACE-CREW.md).
+
 ## 2026-12-01 · vývoj v Sol 6.2 a nezávislá kontrola
 
 Sol 6.2 implementuje jednotlivé karty, provádí testy, průběžně aktualizuje Markdown a opravuje nálezy. Řídicí chat posuzuje produktový směr a kontroluje konkrétní verzi změny podle SHA a důkazů. Karta je připravená k review po otevření Draft PR. Místní přejímka a ověření na skutečném cíli se evidují zvlášť. [Větev, první karta a předávací postup](75-PREDANI-SOL-6-2.md).

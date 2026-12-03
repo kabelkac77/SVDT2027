@@ -14,8 +14,10 @@
 - [ ] Provozní přejímka samostatných rozpočtových položek.
 
 - [x] [Rychlé úpravy Partnerů, další krok, barevné stavy, poznámky a režimy](80-PREHLEDY-A-RYCHLE-UPRAVY.md) ve vývojové větvi.
-- [ ] Nezávislé review a schválené vydání úprav rozhraní.
-- [ ] [Zprovoznění sdíleného Crew](80-PREHLEDY-A-RYCHLE-UPRAVY.md#pořadí-zprovoznění) po potvrzení cílového schématu, úplné obnovy a oprávnění.
+- [x] Nezávislé funkční review úprav rozhraní v PR #88 na `9e8a0d5`. Sdílené vydání čeká.
+- [x] [Příprava aktivace Crew](82-PREJIMKA-A-AKTIVACE-CREW.md) zahrnuje diagnostiku API, rozšířený katalogový dotaz, obnovu fiktivních dat a kontrolu souběhu schématu registrací.
+- [ ] Provozní katalog podle potvrzené identity cíle, ověřená obnova skutečné zálohy a schválené vydání s právy obou správců.
+- [ ] Správa pozvánek a omezených pověření napříč moduly a ročníky. Samostatně připravit náhled převodu skutečných Brigád 2026.
 - [x] Personál v kategoriích s konkrétní směnou, počtem potřebných míst, samostatným potvrzením a vlastní mobilní službou. [Průchod a hranice přejímky](78-PERSONAL-SMENY-A-OBSAZENI.md).
 - [x] Uzavřené připomínky ke směnám a obsazení v PR #86 na `fff20e2`.
 - [ ] Provozní přejímka směn a obsazení. Správa pověření a oprávnění k odměnám podle oblasti mají vlastní návaznost.
