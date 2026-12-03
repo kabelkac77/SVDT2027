@@ -11,9 +11,11 @@ export default defineConfig({
   },
   testMatch: [
     "partner-list.spec.ts",
+    "workspace-polish.spec.ts",
     "browser-extension.spec.ts",
     "partners.spec.ts",
     "partners-inline.spec.ts",
+    "partner-field-edits.spec.ts",
     "partner-ledger.spec.ts",
     "manual-budget.spec.ts",
   ],

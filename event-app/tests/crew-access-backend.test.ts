@@ -185,7 +185,7 @@ test("missing crew RPC/table reports setup pending, while denied access keeps pr
       () => loadCrew("e1"),
       (error) => {
         assert.match(String(error), /CREW_SERVICE_NOT_READY/);
-        assert.match(crewMessage(error, "load"), /nastavení databáze/);
+        assert.match(crewMessage(error, "load"), /Sdílená databáze zatím nezpřístupňuje/);
         assert.ok(!crewMessage(error, "load").includes("PRIVATE SYNTHETIC"));
         return true;
       },

@@ -121,12 +121,20 @@ export async function signInLedger(
     }
     if (source === "save_partner") {
       const { e, payload } = args;
-      const [saved] = await as<{ id: string }>(
-        actor,
-        "select save_partner($1, $2::jsonb) id",
-        [e, JSON.stringify(payload)],
-      );
-      return route.fulfill({ json: saved.id });
+      try {
+        const [saved] = await as<{ id: string }>(
+          actor,
+          "select save_partner($1, $2::jsonb) id",
+          [e, JSON.stringify(payload)],
+        );
+        return route.fulfill({ json: saved.id });
+      } catch (error) {
+        const { code, message } = error as { code?: string; message: string };
+        return route.fulfill({
+          status: code === "42501" ? 403 : 400,
+          json: { code, message },
+        });
+      }
     }
     if (source === "partner_amounts" || source === "partner_invoices")
       return route.fulfill({
@@ -144,10 +152,14 @@ export async function signInLedger(
         "partner_historical_records",
         "audit_log",
       ].includes(source)
-    )
-      return route.fulfill({
-        json: await as(actor, `select * from ${source}`),
-      });
+    ) {
+      // Match the REST JSON date format instead of PGlite's JavaScript Dates.
+      const rows = await as<{ body: unknown }>(
+        actor,
+        `select to_jsonb(row_data) body from ${source} row_data`,
+      );
+      return route.fulfill({ json: rows.map((row) => row.body) });
+    }
     return route.fulfill({ status: 404, json: {} });
   });
   const encode = (value: object) =>

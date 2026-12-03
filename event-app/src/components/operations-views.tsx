@@ -1,5 +1,6 @@
 "use client";
 
+import { NotePreview } from "./note-preview";
 import { useId, type ReactNode } from "react";
 import type { Edition } from "../lib/model";
 import type { CrewData } from "../lib/crew-model";
@@ -334,7 +335,7 @@ export function OperationsViews(props: OperationsViewsProps) {
                   <span>Telefon: {z.contact_phone || "Neurčen"}</span>
                   {tel && <a href={tel}>Zavolat</a>}
                   {z.instructions && (
-                    <p style={{ whiteSpace: "pre-wrap" }}>{z.instructions}</p>
+                    <NotePreview text={z.instructions} />
                   )}
                   {content}
                 </li>
@@ -459,9 +460,7 @@ export function OperationsViews(props: OperationsViewsProps) {
                   <div>
                     <p>Zóna: {zone.name || "Zóna bez názvu"}</p>
                     {zone.instructions && (
-                      <p style={{ whiteSpace: "pre-wrap" }}>
-                        {zone.instructions}
-                      </p>
+                      <NotePreview text={zone.instructions} />
                     )}
                     <p>Kontakt: {zone.contact_name || "Neurčen"}</p>
                     <p>Telefon: {zone.contact_phone || "Neurčen"}</p>

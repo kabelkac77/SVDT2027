@@ -1,4 +1,5 @@
 "use client";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { appPath } from "@/lib/app-path";
 
 
@@ -89,7 +90,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
           setEditionId(null);
           setData(null);
           setLoading(false);
-          setError("Nenašel se žádný ročník, do kterého máš přístup ke crew.");
+          setError("Pro přihlášený účet není dostupný žádný ročník Crew. Přístup k ročníku může ověřit správce.");
         }
       })
       .catch((e) => {
@@ -400,7 +401,8 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
         <div className="topbar crew-topbar">
           <label>
             Ročník
-            <select disabled={saving} value={editionId ?? ""} onChange={(e) => handleEditionChange(e.target.value)}>
+            <select disabled={saving || !editions.length} value={editionId ?? ""} onChange={(e) => handleEditionChange(e.target.value)}>
+              {!editions.length && <option value="">Nedostupný</option>}
               {editions.map((ed) => (
                 <option key={ed.id} value={ed.id}>
                   {ed.year}
@@ -415,6 +417,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
             Sdílená evidence. Současná místní data se sem nepřenášejí automaticky; změny od ostatních načteš tlačítkem Obnovit.
           </p>
           <button type="button" onClick={retry} disabled={saving}>Obnovit</button>
+          <ThemeSwitch />
         </div>
         {showCrew && <div className="section-heading compact"><h1>Lidi a crew</h1></div>}
         {pendingKind && <p className="muted">Nejdřív ulož nebo zahoď rozepsanou část.</p>}

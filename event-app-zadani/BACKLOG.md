@@ -11,7 +11,9 @@
 - [x] Uzavřené připomínky k samostatným rozpočtovým položkám v PR #85 na `0a09bdb`.
 - [ ] Provozní přejímka samostatných rozpočtových položek.
 
-- [ ] Partneři s rychlým ručním zápisem, stavy, plněním a mobilním detailem.
+- [x] [Rychlé úpravy Partnerů, další krok, barevné stavy, poznámky a režimy](80-PREHLEDY-A-RYCHLE-UPRAVY.md) ve vývojové větvi.
+- [ ] Nezávislé review a schválené vydání úprav rozhraní.
+- [ ] [Zprovoznění sdíleného Crew](80-PREHLEDY-A-RYCHLE-UPRAVY.md#pořadí-zprovoznění) po potvrzení cílového schématu, úplné obnovy a oprávnění.
 - [x] Personál v kategoriích s konkrétní směnou, počtem potřebných míst, samostatným potvrzením a vlastní mobilní službou. [Průchod a hranice přejímky](78-PERSONAL-SMENY-A-OBSAZENI.md).
 - [x] Uzavřené připomínky ke směnám a obsazení v PR #86 na `fff20e2`.
 - [ ] Provozní přejímka směn a obsazení. Správa pověření a oprávnění k odměnám podle oblasti mají vlastní návaznost.

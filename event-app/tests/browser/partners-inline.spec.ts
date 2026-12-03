@@ -5,6 +5,11 @@ import { PGlite } from "@electric-sql/pglite";
 
 const name = "Ukázka · Horský servis";
 
+const openTableNote = (page: Page) =>
+  page
+    .getByRole("button", { name: `Upravit poznámku: ${name}`, exact: true })
+    .click();
+
 test("inline fields persist, failed validation retains draft, and archive has no editors", async ({
   page,
 }) => {
@@ -25,6 +30,7 @@ test("inline fields persist, failed validation retains draft, and archive has no
   await expect(
     page.getByLabel(`Další kontakt: ${name}`, { exact: true }),
   ).toBeEnabled();
+  await openTableNote(page);
   const note = page.getByLabel(`Poznámka: ${name}`, { exact: true });
   const multilineNote =
     "Domluva partnera a podklady ".repeat(18) +
@@ -39,7 +45,7 @@ test("inline fields persist, failed validation retains draft, and archive has no
     )
     .toBe(true);
   await note.press("Tab");
-  await expect(note).toBeEnabled();
+  await expect(note).toHaveCount(0);
   const email = page.getByLabel(`E-mail kontaktu: ${name}`, { exact: true });
   await email.fill("invalid");
   await email.press("Tab");
@@ -57,6 +63,7 @@ test("inline fields persist, failed validation retains draft, and archive has no
   await expect(page.getByLabel(`Owner: ${name}`, { exact: true })).toHaveValue(
     "demo-owner",
   );
+  await openTableNote(page);
   await expect(note).toHaveValue(multilineNote);
   await expect
     .poll(() =>
@@ -177,6 +184,7 @@ test("pending RPC locks all row editors; version conflict preserves draft until 
       json: { code: "P0001", message: "VERSION_CONFLICT" },
     });
   });
+  await openTableNote(page);
   const note = page.getByLabel(`Poznámka: ${name}`, { exact: true });
   await note.fill("Retain failed draft");
   await note.press("Tab");
@@ -316,6 +324,7 @@ test("uncertain financial write keeps its request and a missing finance backend 
     page.getByText("Partnerské částky se nepodařilo načíst.", { exact: false }),
   ).toBeVisible();
   await expect(amount).toHaveCount(0);
+  await openTableNote(page);
   await expect(
     page.getByLabel(`Poznámka: ${name}`, { exact: true }),
   ).toBeEditable();
@@ -384,6 +393,7 @@ test("invoice entry remains usable on mobile and a missing invoice API leaves co
     page.getByRole("button", { name: "Načíst faktury znovu" }),
   ).toBeVisible();
   await expect(cell).toHaveCount(0);
+  await openTableNote(page);
   await expect(
     page.getByLabel("Poznámka: " + name, { exact: true }),
   ).toBeEditable();
@@ -744,3 +754,66 @@ async function verifyCreationAfterLostResponse(
     await db.close();
   }
 }
+
+test("partner detail keeps the entered value and repeats a scoped request after losing its reply", async ({
+  page,
+}) => {
+  const { data, id } = await loginFixture(page, "manager");
+  const requests: Record<string, unknown>[] = [];
+  await page.route("**/rest/v1/rpc/save_partner", async (route) => {
+    const { e, payload } = route.request().postDataJSON();
+    requests.push(payload);
+    if (requests.length === 1) {
+      const row = data.prospects.find((partner) => partner.id === payload.id)!;
+      const before = { ...row };
+      expect(payload.version).toBe(row.version);
+      Object.assign(row, {
+        next_step: payload.next_step,
+        version: row.version + 1,
+      });
+      data.audit.push({
+        id: "fixture-step-1",
+        edition_id: e,
+        actor_id: id,
+        entity: "partner",
+        entity_id: row.id,
+        action: "updated",
+        old_data: { prospect: before },
+        new_data: { prospect: row },
+        created_at: "2027-01-01T10:00:00Z",
+      });
+      return route.abort("connectionreset");
+    }
+    await route.fulfill({ json: payload.id });
+  });
+
+  await page.getByRole("button", { name: name + " ↗", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Upravit další krok", exact: true })
+    .click();
+  const field = page.getByRole("textbox", { name: "Další krok", exact: true });
+  const form = field.locator("..");
+  await field.fill("Ověřit počet cen.");
+  const save = form.getByRole("button", { name: "Uložit", exact: true });
+  await save.click();
+  await expect(form.getByRole("alert")).toBeVisible();
+  await expect(field).toHaveValue("Ověřit počet cen.");
+  await save.click();
+  await expect(field).toHaveCount(0);
+  expect(requests).toHaveLength(2);
+  expect(requests[0]).toMatchObject({
+    scope: "edition",
+    next_step: "Ověřit počet cen.",
+  });
+  expect(requests[1]).toEqual(requests[0]);
+  await page.getByRole("button", { name: "Historie změn (1)" }).click();
+  await expect(page.locator("details.audit")).toHaveCount(1);
+  await page.getByRole("button", { name: "Všichni partneři" }).click();
+  await expect(page.locator(".partners-table")).toContainText(
+    "Ověřit počet cen.",
+  );
+  await page.reload();
+  await expect(page.locator(".partners-table")).toContainText(
+    "Ověřit počet cen.",
+  );
+});

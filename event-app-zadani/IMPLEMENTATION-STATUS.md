@@ -1,5 +1,13 @@
 # Stav implementace
 
+## 2026-12-03 · Přehledy a rychlé úpravy Partnerů
+
+Oprava po review PR #88 ověřuje původní zápis ještě před uložením novějšího návrhu, použije aktuální verzi pro jiné otevřené pole a zachová jeho návrh i při přepnutí do Historie. Regrese používají izolovanou databázi na mobilu 390 px a na desktopu. [Průchody po review](80-PREHLEDY-A-RYCHLE-UPRAVY.md#opravy-po-review-pr-88).
+
+**Zrušit** a **Escape** po ztraceném potvrzení pouze načítají aktuální záznam. Při výpadku nebo nepotvrzené verzi zůstává formulář otevřený. Opětovné otevření po úspěšném zrušení začne na skutečně uložené hodnotě. [Regrese rušení](80-PREHLEDY-A-RYCHLE-UPRAVY.md#zrušení-po-ztraceném-potvrzení).
+
+Vývojová větev přidává barevný režim, třířádkové poznámky, podbarvení stavů, sloupec **Další krok** a úpravy v detailu bez překlopení do velkého formuláře. Rozlišuje výpadek rozhraní Crew a účet bez dostupného ročníku. Veřejný testovací vstup Crew vrací HTTP 200. Předaná kontrola sdíleného `crew_role` skončila HTTP 404 / PGRST202 a překážka zůstává provozní. [Přejímka a pořadí zprovoznění](80-PREHLEDY-A-RYCHLE-UPRAVY.md).
+
 ## 2026-12-03 · Brigády během roku
 
 Oprava přesunu v PR #87 vyžaduje novou odpověď a odmítá staré formuláře. Datum a čas jsou po evidenci skutečné účasti nebo hodin uzamčené, poznámku lze upravit. Při přejímce v prohlížeči prošly současně otevřené formuláře organizátora a člena na 390 px, ztracené potvrzení přesunu a nové potvrzení termínu. V dočasném PostgreSQL 18.6 prošly oba směry souběhu přesunu se zápisem účasti. [Pravidla a přejímka přesunu](79-BRIGADY-BEHEM-ROKU.md#oprava-přesunu-v-pr-87).
