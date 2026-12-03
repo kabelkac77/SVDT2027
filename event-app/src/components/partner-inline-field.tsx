@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { message } from "@/lib/model";
+import type { PartnerFieldEdit } from "@/lib/partner-field-edit";
 import { InlineTextarea } from "./inline-textarea";
 import { NotePreview } from "./note-preview";
 
@@ -15,7 +16,7 @@ export type PartnerField = {
   maxLength?: number;
 };
 
-type Save = (value: string, request: string) => Promise<void>;
+type Save = (value: string, edit: PartnerFieldEdit) => Promise<void>;
 
 export function PartnerInlineField({
   field,
@@ -33,31 +34,26 @@ export function PartnerInlineField({
   const [draft, setDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const initialSave = useRef<Save | undefined>(undefined);
-  const request = useRef<{ value: string; id: string } | null>(null);
+  const edit = useRef<PartnerFieldEdit | null>(null);
   const locked = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const inputId = useId();
 
   function close() {
     setDraft(null);
-    initialSave.current = undefined;
-    request.current = null;
+    edit.current = null;
     setError("");
     requestAnimationFrame(() => trigger.current?.focus());
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!onSave || !initialSave.current || locked.current || draft === null)
-      return;
-    if (!request.current || request.current.value !== draft)
-      request.current = { value: draft, id: crypto.randomUUID() };
+    if (!onSave || !edit.current || locked.current || draft === null) return;
     locked.current = true;
     setBusy(true);
     setError("");
     try {
-      await initialSave.current(draft, request.current.id);
+      await onSave(draft, edit.current);
       close();
     } catch (failure) {
       setError(message(failure));
@@ -149,7 +145,7 @@ export function PartnerInlineField({
           : undefined
       }
       onClick={() => {
-        initialSave.current = onSave;
+        edit.current = { expected: value };
         setDraft(value);
       }}
     >

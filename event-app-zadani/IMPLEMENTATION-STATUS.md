@@ -2,6 +2,8 @@
 
 ## 2026-12-03 · Přehledy a rychlé úpravy Partnerů
 
+Oprava po review PR #88 ověřuje původní zápis ještě před uložením novějšího návrhu, použije aktuální verzi pro jiné otevřené pole a zachová jeho návrh i při přepnutí do Historie. Regrese používají izolovanou databázi na mobilu 390 px a na desktopu. [Průchody po review](80-PREHLEDY-A-RYCHLE-UPRAVY.md#opravy-po-review-pr-88).
+
 Vývojová větev přidává barevný režim, třířádkové poznámky, podbarvení stavů, sloupec **Další krok** a úpravy v detailu bez překlopení do velkého formuláře. Rozlišuje výpadek rozhraní Crew a účet bez dostupného ročníku. Veřejný testovací vstup Crew vrací HTTP 200. Předaná kontrola sdíleného `crew_role` skončila HTTP 404 / PGRST202 a překážka zůstává provozní. [Přejímka a pořadí zprovoznění](80-PREHLEDY-A-RYCHLE-UPRAVY.md).
 
 ## 2026-12-03 · Brigády během roku

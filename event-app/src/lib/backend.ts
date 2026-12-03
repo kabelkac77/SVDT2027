@@ -10,7 +10,7 @@ import {
   validateDeliverable,
 } from "./model";
 
-class PartnerWriteRejected extends Error {
+export class PartnerWriteRejected extends Error {
   constructor(
     message: string,
     readonly code: string,

@@ -1,0 +1,97 @@
+import { PartnerWriteRejected } from "./backend";
+import { partnerWriteScope, validatePartner, type PartnerInput } from "./model";
+
+export type PartnerFieldKey = Exclude<
+  keyof PartnerInput,
+  "id" | "version" | "organization_version" | "organization_id"
+>;
+
+type FieldWrite = {
+  input: PartnerInput;
+  scope: "edition" | "profile";
+  requestId: string;
+  confirmed?: boolean;
+};
+
+export type PartnerFieldEdit = {
+  expected: string;
+  pending?: FieldWrite;
+};
+
+function version(input: PartnerInput, scope: FieldWrite["scope"]) {
+  const value =
+    scope === "profile" ? input.organization_version : input.version;
+  if (value === undefined)
+    throw Error(
+      "Aktuální verzi údaje se nepodařilo načíst. Zkus Uložit znovu.",
+    );
+  return value;
+}
+
+export async function savePartnerFieldEdit({
+  current,
+  key,
+  value,
+  edit,
+  write,
+  read,
+}: {
+  current: PartnerInput;
+  key: PartnerFieldKey;
+  value: string;
+  edit: PartnerFieldEdit;
+  write: (write: FieldWrite) => Promise<unknown>;
+  read: () => Promise<PartnerInput>;
+}) {
+  async function confirm(writeRequest: FieldWrite) {
+    try {
+      if (!writeRequest.confirmed) {
+        await write(writeRequest);
+        writeRequest.confirmed = true;
+      }
+    } catch (error) {
+      // Permission checks precede receipts, so denial might hide an earlier success.
+      if (error instanceof PartnerWriteRejected) {
+        if (error.code !== "42501") edit.pending = undefined;
+        throw error;
+      }
+      throw Error(
+        "Uložení se nepodařilo ověřit. Další Uložit nejprve ověří původní zápis.",
+      );
+    }
+    const saved = await read();
+    if (
+      version(saved, writeRequest.scope) <=
+      version(writeRequest.input, writeRequest.scope)
+    )
+      throw Error(
+        "Zápis byl potvrzen. Aktuální hodnotu se nepodařilo načíst. Zkus Uložit znovu.",
+      );
+    edit.pending = undefined;
+    return saved;
+  }
+
+  const pending = edit.pending;
+  if (pending) {
+    // The full scoped payload and request ID belong to the first submission.
+    // Resolve it before using the latest draft, even if it matches the original value.
+    current = await confirm(pending);
+    if (value === pending.input[key]) return;
+    if (
+      version(current, pending.scope) !==
+      version(pending.input, pending.scope) + 1
+    )
+      throw Error("VERSION_CONFLICT");
+    edit.expected = current[key] ?? "";
+  }
+
+  if ((current[key] ?? "") !== edit.expected) throw Error("VERSION_CONFLICT");
+  const input = { ...current, [key]: value };
+  const scope = partnerWriteScope(current, input);
+  if (!scope) return;
+  if (scope === "both") throw Error("Neplatná rychlá úprava partnera.");
+  validatePartner(input, scope);
+  const writeRequest = { input, scope, requestId: crypto.randomUUID() };
+  edit.pending = writeRequest;
+  await confirm(writeRequest);
+}

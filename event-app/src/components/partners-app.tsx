@@ -35,6 +35,7 @@ import {
 } from "@/lib/model";
 import {
   loadData,
+  PartnerWriteRejected,
   saveDeliverable,
   savePartner,
   saveNewPartnerDraft,
@@ -52,6 +53,11 @@ import { Intake } from "./intake";
 import { InlineTextarea } from "./inline-textarea";
 import { NotePreview } from "./note-preview";
 import { PartnerInlineField, type PartnerField } from "./partner-inline-field";
+import {
+  savePartnerFieldEdit,
+  type PartnerFieldEdit,
+  type PartnerFieldKey,
+} from "@/lib/partner-field-edit";
 import { Finance } from "./finance";
 import { ManualBudget } from "./manual-budget";
 import { readBudgetItems, type BudgetItems } from "@/lib/budget-items";
@@ -199,6 +205,7 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
 
 function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   const [data, setData] = useState<Data | null>(null);
+  const latestData = useRef<Data | null>(null);
   const [editionId, setEditionId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -256,6 +263,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                     available.has(prospect.organization_id),
                 )
               ) {
+                latestData.current = latest;
                 setData(latest);
               }
             } catch {
@@ -420,7 +428,8 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     setError("");
     try {
       const d = demo ? readDemo() : await loadData();
-      if (ticket !== generation.current) return;
+      if (ticket !== generation.current) return null;
+      latestData.current = d;
       setData(d);
       const byYear = d.editions.toSorted((a, b) => b.year - a.year);
       setEditionId((id) =>
@@ -428,8 +437,10 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
           ? id
           : byYear.find((e) => !e.archived)?.id || byYear[0]?.id || "",
       );
+      return d;
     } catch (e) {
       if (ticket === generation.current) setError(message(e));
+      return null;
     } finally {
       if (ticket === generation.current) setLoading(false);
     }
@@ -469,11 +480,9 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     input: PartnerInput,
     scope: PartnerWriteScope,
     creation?: PartnerCreation,
-    fieldRequest?: string,
   ) {
     if (demo) return writeDemoPartner(editionId, input, scope);
     if (creation) return saveNewPartnerDraft(editionId, input, creation);
-    if (fieldRequest) return savePartner(editionId, input, scope, fieldRequest);
     const fingerprint = JSON.stringify([
       editionId,
       partnerPayload(input, scope),
@@ -497,21 +506,51 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     await refresh();
   }
   async function savePartnerField(
-    base: PartnerInput,
-    patch: Partial<PartnerInput>,
-    request: string,
+    prospectId: string,
+    key: PartnerFieldKey,
+    value: string,
+    edit: PartnerFieldEdit,
   ) {
-    const input = { ...base, ...patch };
-    const scope = partnerWriteScope(base, input);
-    if (!scope) return;
     if (inlineLock.current)
       throw Error("Probíhá ukládání jiného údaje. Zkus to znovu.");
-    setInlineSaving(base.id!);
+    function findCurrent(data: Data | null) {
+      const current = data?.prospects.find(
+        (row) => row.id === prospectId && row.edition_id === editionId,
+      );
+      if (!data || !current)
+        throw Error("Aktuální údaje se nepodařilo načíst. Zkus Uložit znovu.");
+      const record = data.editions.find((row) => row.id === editionId);
+      const role = data.members.find(
+        (row) => row.edition_id === editionId && row.user_id === user,
+      )?.role;
+      if (!record || record.archived) throw Error("EDITION_ARCHIVED");
+      if (!role || role === "viewer") throw Error("ACCESS_DENIED");
+      return partnerInput(data, current);
+    }
     inlineLock.current = true;
+    setInlineSaving(prospectId);
+    setNotice("");
     try {
-      await persistPartner(input, scope, undefined, request);
+      await savePartnerFieldEdit({
+        current: findCurrent(latestData.current),
+        key,
+        value,
+        edit,
+        write: async ({ input, scope, requestId }) => {
+          if (!demo) return savePartner(editionId, input, scope, requestId);
+          try {
+            return writeDemoPartner(editionId, input, scope);
+          } catch (error) {
+            throw new PartnerWriteRejected(message(error), "DEMO_REJECTED");
+          }
+        },
+        read: async () => findCurrent(await refresh()),
+      });
       setNotice("Partner byl uložen.");
-      await refresh();
+    } catch (error) {
+      if ((error as Error).message?.includes("VERSION_CONFLICT"))
+        await refresh();
+      throw error;
     } finally {
       inlineLock.current = false;
       setInlineSaving(null);
@@ -529,12 +568,8 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
         value={record.next_step ?? ""}
         onSave={
           canEdit
-            ? (next_step, request) =>
-                savePartnerField(
-                  partnerInput(data!, record),
-                  { next_step },
-                  request,
-                )
+            ? (value, edit) =>
+                savePartnerField(record.id, "next_step", value, edit)
             : undefined
         }
       />
@@ -551,12 +586,8 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
         value={record.internal_note}
         onSave={
           canEdit
-            ? (internal_note, request) =>
-                savePartnerField(
-                  partnerInput(data!, record),
-                  { internal_note },
-                  request,
-                )
+            ? (value, edit) =>
+                savePartnerField(record.id, "internal_note", value, edit)
             : undefined
         }
       />
@@ -900,7 +931,9 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   onEdit={() => setDraft(partnerInput(data, p))}
                   onSavePartner={savePartnerField}
                   onSave={savedDeliverable}
-                  onReload={refresh}
+                  onReload={async () => {
+                    await refresh();
+                  }}
                   initialFinance={partnerFinance}
                   finance={
                     selectedLedger && (
@@ -1099,11 +1132,12 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                   formatted={dateLabel(record.next_contact_on)}
                                   onSave={
                                     canEdit
-                                      ? (next_contact_on, request) =>
+                                      ? (value, edit) =>
                                           savePartnerField(
-                                            partnerInput(data, record),
-                                            { next_contact_on },
-                                            request,
+                                            record.id,
+                                            "next_contact_on",
+                                            value,
+                                            edit,
                                           )
                                       : undefined
                                   }
@@ -2009,9 +2043,10 @@ function PartnerDetail({
   onBack: () => void;
   onEdit: () => void;
   onSavePartner: (
-    base: PartnerInput,
-    patch: Partial<PartnerInput>,
-    request: string,
+    prospectId: string,
+    key: PartnerFieldKey,
+    value: string,
+    edit: PartnerFieldEdit,
   ) => Promise<void>;
   onSave: (d: DeliverableInput) => Promise<void>;
   onReload: () => Promise<void>;
@@ -2037,10 +2072,7 @@ function PartnerDetail({
     )
     .map((member) => ({ value: member.user_id, label: member.display_name }));
   function detailField(
-    key: keyof Omit<
-      PartnerInput,
-      "id" | "version" | "organization_version" | "organization_id"
-    >,
+    key: PartnerFieldKey,
     field: PartnerField,
     formatted?: ReactNode,
   ) {
@@ -2054,8 +2086,7 @@ function PartnerDetail({
             formatted={formatted}
             onSave={
               canEdit
-                ? (value, request) =>
-                    onSavePartner(base, { [key]: value }, request)
+                ? (value, edit) => onSavePartner(p.id, key, value, edit)
                 : undefined
             }
           />
@@ -2127,9 +2158,8 @@ function PartnerDetail({
           Historie změn ({history.length})
         </button>
       </div>
-      {tab === "finance" && finance ? (
-        finance
-      ) : tab === "history" ? (
+      {tab === "finance" && finance}
+      {tab === "history" && (
         <section className="panel">
           <h2>Historie změn</h2>
           {!history.length && (
@@ -2161,7 +2191,8 @@ function PartnerDetail({
             </details>
           ))}
         </section>
-      ) : (
+      )}
+      <div hidden={tab === "history" || (tab === "finance" && !!finance)}>
         <div className="detail-grid">
           <aside>
             <section className="panel">
@@ -2358,7 +2389,7 @@ function PartnerDetail({
             </section>
           </div>
         </div>
-      )}
+      </div>
     </section>
   );
 }

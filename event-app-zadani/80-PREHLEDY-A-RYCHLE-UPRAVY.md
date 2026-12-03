@@ -29,3 +29,9 @@ Ve vývojové větvi stav vysvětluje hlášení **Lidi a crew se nepodařilo na
 Prošly TypeScript, 330 aplikačních a databázových testů, všech 41 scénářů Partnerů a Rozpočtu a všech 26 scénářů Crew. V prohlížeči prošly filtry Partnerů při 390, 480, 500 a 600 px, přepnutí režimu před spuštěním klientského kódu, třířádkový náhled na desktopu i telefonu a opakování úpravy po ztraceném potvrzení v simulaci API. Vedlejší text má při najetí nebo fokusu na podbarveném řádku kontrast nejméně 4,5 : 1 v obou režimech. Snímky s fiktivními daty obsahuje artefakt `svdt-partneri-ukazky` u běhu CI.
 
 Změny rozhraní používají stávající ročníková a globální oprávnění, verze a audit. Tato karta nepřidává migraci. Provozní aktivace a přejímka Crew čekají na potvrzení cíle, obnovu a schválení změn.
+
+## Opravy po review PR #88
+
+- Po ztraceném potvrzení tlačítko **Uložit** nejdřív zopakuje původní požadavek se stejným ID a stejným obsahem. Při výpadku čtení zůstane formulář s posledním zadaným textem otevřený. Pokud se uživatel vrátil k původní hodnotě a databáze mezitím uložila jinou, po ověření ji vrátí nový zápis s aktuální verzí. V izolované databázi zůstaly dva vědomé zápisy a dva audity. Stejný průchod je ověřený pro ročníkový další krok na 390 px i globální název firmy na desktopu.
+- Druhé otevřené pole může pokračovat s aktuální verzí, pokud jeho původní hodnota stále platí. Na desktopu šlo postupně uložit další krok i datum. Když stejný termín mezitím změnil druhý účet, jeho novější hodnota zůstala v databázi a starší návrh zůstal v otevřeném formuláři.
+- Přechod do **Historie změn** ponechá formuláře Přehledu připravené. Po návratu zůstane text, hlášení i původní požadavek. Na telefonu při 390 px šlo po přerušení zápis dokončit s jedinou změnou v auditu.
