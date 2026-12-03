@@ -21,6 +21,14 @@ WITH expected(name,scope) AS (VALUES
  ('public.crew_compensation','application'),
  ('public.crew_audit','application'),
  ('public.crew_requests','application'),
+ ('public.crew_shifts','application'),
+ ('public.crew_shift_assignments','application'),
+ ('public.crew_shift_leads','application'),
+ ('public.crew_shift_audit','application'),
+ ('public.crew_brigades','application'),
+ ('public.crew_brigade_participants','application'),
+ ('public.crew_brigade_organizers','application'),
+ ('public.crew_brigade_audit','application'),
  ('public.crew_transfer_packages','application'),
  ('public.crew_transfer_links','application'),
  ('public.crew_import_approvals','application'),
@@ -31,12 +39,24 @@ WITH expected(name,scope) AS (VALUES
  ('public.operations_zones','application'),
  ('public.operations_tasks','application'),
  ('public.operations_registrations','application'),
+ ('svdt_partners.save_receipts','application'),
+ ('svdt_finance.partner_grants','application'),
+ ('svdt_finance.items','application'),
+ ('svdt_finance.invoices','application'),
+ ('svdt_finance.movements','application'),
+ ('svdt_finance.allocations','application'),
+ ('svdt_finance.ledger_changes','application'),
+ ('svdt_finance.budget_grants','application'),
+ ('svdt_finance.budget_item_changes','application'),
  ('auth.users','platform'),
  ('auth.identities','platform'),
  ('storage.buckets','platform'),
  ('storage.objects','platform')
 ), objects AS (
- SELECT expected.*,to_regclass(name) AS object_id FROM expected
+ SELECT expected.*,c.oid AS object_id
+ FROM expected
+ LEFT JOIN pg_namespace n ON n.nspname=split_part(expected.name,'.',1)
+ LEFT JOIN pg_class c ON c.relnamespace=n.oid AND c.relname=split_part(expected.name,'.',2)
 ), roles AS (
  SELECT to_regrole('authenticated') AS authenticated_id,to_regrole('anon') AS anon_id
 )
@@ -56,6 +76,20 @@ WITH expected(signature) AS (VALUES
  ('public.crew_finance(uuid)'),
  ('public.crew_member_directory(uuid)'),
  ('public.crew_write(uuid,text,jsonb,uuid)'),
+ ('public.crew_staffing(uuid)'),
+ ('public.crew_shift_names(uuid,uuid)'),
+ ('public.write_crew_staffing(uuid,text,jsonb,uuid)'),
+ ('public.crew_brigades_board(uuid)'),
+ ('public.write_crew_brigade(uuid,uuid,text,jsonb,uuid)'),
+ ('public.partner_amounts(uuid)'),
+ ('public.save_partner_amount(uuid,uuid,text,bigint,integer,uuid)'),
+ ('public.partner_invoices(uuid)'),
+ ('public.save_partner_invoice(uuid,uuid,uuid,text,date,date,bigint,text,integer,uuid)'),
+ ('public.partner_ledger(uuid)'),
+ ('public.partner_ledger_details(uuid,uuid)'),
+ ('public.save_partner_ledger(uuid,uuid,uuid,jsonb)'),
+ ('public.budget_items(uuid)'),
+ ('public.save_budget_item(uuid,uuid,integer,uuid,jsonb)'),
  ('public.operations_registration_access(uuid)'),
  ('public.operations_write(uuid,text,jsonb,uuid)'),
  ('public.crew_transfer_source_row(text,text,text)'),
@@ -89,6 +123,14 @@ SELECT p.signature,p.object_id IS NOT NULL AS present,
          THEN has_function_privilege(r.anon_id,p.object_id,'EXECUTE') ELSE false END AS anon_execute,
        EXISTS(SELECT 1 FROM pg_proc q CROSS JOIN LATERAL aclexplode(coalesce(q.proacl,acldefault('f',q.proowner))) a WHERE q.oid=p.object_id AND a.grantee=0 AND a.privilege_type='EXECUTE') AS public_execute
 FROM procedures p CROSS JOIN roles r ORDER BY p.signature;
+SELECT expected.name AS trigger_name,t.oid IS NOT NULL AS present,
+       t.tgenabled IN ('O','A') AS fires_on_normal_writes
+FROM (VALUES ('public.crew_shifts','crew_shift_reconfirm_after_time_change')) expected(relation,name)
+LEFT JOIN pg_trigger t ON t.tgrelid=to_regclass(expected.relation) AND t.tgname=expected.name AND NOT t.tgisinternal;
+SELECT EXISTS(
+ SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname='supabase_migrations' AND c.relname='schema_migrations'
+) AS migration_registry_present;
 SELECT expected.name,r.oid IS NOT NULL AS present,r.rolbypassrls AS bypass_rls
 FROM (VALUES ('anon'),('authenticated'),('service_role')) expected(name)
 LEFT JOIN pg_roles r ON r.rolname=expected.name ORDER BY expected.name;

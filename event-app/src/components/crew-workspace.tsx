@@ -38,6 +38,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
   const [data, setData] = useState<CrewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({
@@ -78,7 +79,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
     generationRef.current += 1;
     const generation = generationRef.current;
     setLoading(true);
-    setError(null);
+    setLoadError(null);
     loadCrewEditions()
       .then((eds) => {
         if (!liveRef.current || generation !== generationRef.current) return;
@@ -91,13 +92,13 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
           setEditionId(null);
           setData(null);
           setLoading(false);
-          setError("Pro přihlášený účet není dostupný žádný ročník Crew. Přístup k ročníku může ověřit správce.");
+          setLoadError("Pro přihlášený účet není dostupný žádný ročník Crew. Přístup k ročníku může ověřit správce.");
         }
       })
       .catch((e) => {
         if (!liveRef.current || generation !== generationRef.current) return;
         setLoading(false);
-        setError(crewMessage(e, "load"));
+        setLoadError(crewMessage(e, "load"));
       });
   }, []);
 
@@ -106,7 +107,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
     const generation = generationRef.current;
     if (!keepCurrent) setData(null);
     setLoading(true);
-    setError(null);
+    setLoadError(null);
     loadCrew(id)
       .then((result) => {
         if (!liveRef.current || generation !== generationRef.current) return;
@@ -117,7 +118,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
         if (!liveRef.current || generation !== generationRef.current) return;
         if ((e as Error)?.message === "CREW_ACCESS_DENIED") setData(null);
         setLoading(false);
-        setError(crewMessage(e, "load"));
+        setLoadError(crewMessage(e, "load"));
       });
   }, []);
 
@@ -130,15 +131,16 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
   }, [editionId, refreshCrew]);
 
 
-  useEffect(() => {
-    function retryReads() {
-      if (writeLockRef.current) return;
-      if (editionId) refreshCrew(editionId, true);
-      else loadEditionsList();
-    }
-    window.addEventListener(retrySessionReadsEvent, retryReads);
-    return () => window.removeEventListener(retrySessionReadsEvent, retryReads);
+  const retryRead = useCallback(() => {
+    if (writeLockRef.current) return;
+    if (editionId) refreshCrew(editionId, true);
+    else loadEditionsList();
   }, [editionId, loadEditionsList, refreshCrew]);
+
+  useEffect(() => {
+    window.addEventListener(retrySessionReadsEvent, retryRead);
+    return () => window.removeEventListener(retrySessionReadsEvent, retryRead);
+  }, [retryRead]);
 
   useEffect(() => {
     function handler(e: BeforeUnloadEvent) {
@@ -207,6 +209,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
 
   function retry() {
     if (!requestLeave()) return;
+    setError(null);
     if (editionId) refreshCrew(editionId);
     else loadEditionsList();
   }
@@ -436,6 +439,14 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
         {pendingKind && <p className="muted">Nejdřív ulož nebo zahoď rozepsanou část.</p>}
 
         {loading && <p role="status">Načítání…</p>}
+        {loadError && (
+          <p role="alert" className="crew-error">
+            {loadError}{" "}
+            <button type="button" onClick={retryRead} disabled={saving}>
+              Načíst znovu
+            </button>
+          </p>
+        )}
         {error && (
           <p role="alert" className="crew-error">
             {error}{" "}

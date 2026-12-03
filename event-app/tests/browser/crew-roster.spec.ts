@@ -569,3 +569,29 @@ test("Crew distinguishes an unready database and retries in place without losing
   await expect(person(page, "Petr Testovací").locator("xpath=ancestor::tr").getByRole("button", { name: "Více" })).toHaveCount(0);
   expect(api.state.commits).toBe(0);
 });
+
+test("Crew can retry a failed read without discarding the open form", async ({ page }) => {
+  const api = await crewFixture(page);
+  await openPerson(page);
+  const note = detail(page).getByLabel("Poznámka pro crew");
+  await note.fill("Rozepsaná domluva posádky");
+  let unavailable = true;
+  await page.route("**/rest/v1/crew_roster?*", (route) =>
+    unavailable
+      ? route.fulfill({ status: 404, json: { code: "PGRST205" } })
+      : route.fallback(),
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event("svdt:retry-session-reads")));
+  const error = page.getByRole("alert").filter({ hasText: "Sdílená databáze" });
+  await expect(error).toBeVisible();
+  await expect(note).toHaveValue("Rozepsaná domluva posádky");
+
+  unavailable = false;
+  await error.getByRole("button", { name: "Načíst znovu" }).click();
+  await expect(error).toHaveCount(0);
+  await expect(note).toHaveValue("Rozepsaná domluva posádky");
+  expect(api.writes()).toHaveLength(0);
+  await rosterSave(page);
+  await saved(page);
+  expect(api.state.entries.find((entry) => entry.id === eva)?.notes).toBe("Rozepsaná domluva posádky");
+});
