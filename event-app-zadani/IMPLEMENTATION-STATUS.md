@@ -1,5 +1,11 @@
 # Stav implementace
 
+## 2026-12-03 · Brigády během roku
+
+Oprava přesunu v PR #87 vyžaduje novou odpověď a odmítá staré formuláře. Datum a čas jsou po evidenci skutečné účasti nebo hodin uzamčené, poznámku lze upravit. Při přejímce v prohlížeči prošly současně otevřené formuláře organizátora a člena na 390 px, ztracené potvrzení přesunu a nové potvrzení termínu. V dočasném PostgreSQL 18.6 prošly oba směry souběhu přesunu se zápisem účasti. [Pravidla a přejímka přesunu](79-BRIGADY-BEHEM-ROKU.md#oprava-přesunu-v-pr-87).
+
+Brigády mají samostatnou ročníkovou tabulku termínů a účastníků i vlastní mobilní přehled nad společnými osobami Crew. Oprava na 4,25 h po ztrátě potvrzení se započítala jednou. Druhá brigáda, závodní směna a finance se nezměnily. Prošly TypeScript, 328 aplikačních a databázových testů, 58 scénářů Playwright a souběh úprav v dočasném PostgreSQL 18.6. Sdílené vydání čeká na schválení databáze, migrace a práv a ověření úplné obnovy. [Průchod a výsledky](79-BRIGADY-BEHEM-ROKU.md).
+
 ## 2026-12-02 · Personál, směny a obsazení
 
 V novém přehledu **Směny a obsazení** lze definovat páteční a sobotní směnu a samostatně potvrdit přidělení. Omezený vedoucí obsadí vlastní skupinu, člen uvidí vlastní směnu v mobilní službě. Prošly TypeScript, 324 aplikačních a databázových testů, 53 scénářů Playwright a souběžný zápis v dočasném PostgreSQL 18.6. Sdílené vydání čeká na schválení databáze, migrace a práv a ověření úplné obnovy. [Postup a výsledky](78-PERSONAL-SMENY-A-OBSAZENI.md).

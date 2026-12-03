@@ -153,6 +153,22 @@
         "202612021300_crew_staffing.sql"
       ],
       "autoApply": false
+    },
+    {
+      "name": "202612031000_crew_brigades.sql",
+      "sha256": "b2bbcd9820c5535802a4c54c0a30c9d9482ec882edfdf36810643234d06e40c6",
+      "dependsOn": [
+        "202611020001_crew.sql"
+      ],
+      "autoApply": false
+    },
+    {
+      "name": "202612031100_crew_brigade_reconfirmation.sql",
+      "sha256": "0052b5ac11cdec6893f717e57bee0b6d0ca88ef84beb6e70fd0f190dc7b385d5",
+      "dependsOn": [
+        "202612031000_crew_brigades.sql"
+      ],
+      "autoApply": false
     }
   ],
   "requiredBeforeDdl": [

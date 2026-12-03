@@ -198,3 +198,28 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
+
+.crew-app .brigade-scroll { max-width: 100%; overflow-x: auto; }
+.crew-app .brigade-table { width: max-content; min-width: 100%; }
+.crew-app .brigade-table th, .crew-app .brigade-table td {
+  vertical-align: top;
+  min-width: 8rem;
+  max-width: 15rem;
+}
+.crew-app .brigade-table th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 12rem;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: inherit;
+}
+.crew-app .brigade-table th p { margin: 4px 0; font-weight: normal; }
+.crew-app .brigade-table tfoot td { font-weight: 700; }
+.crew-app .brigade-card { margin-block: 10px; overflow-wrap: anywhere; }
+.crew-app .brigade-card h3 { margin-top: 0; }
+.crew-app .brigade-participation > * { display: block; }
+.crew-app .brigades-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.crew-app .brigades-panel button { min-height: 44px; white-space: normal; }
+.crew-app .own-brigades summary { cursor: pointer; min-height: 44px; padding-block: 8px; }

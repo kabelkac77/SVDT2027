@@ -13,8 +13,10 @@
 
 - [ ] Partneři s rychlým ručním zápisem, stavy, plněním a mobilním detailem.
 - [x] Personál v kategoriích s konkrétní směnou, počtem potřebných míst, samostatným potvrzením a vlastní mobilní službou. [Průchod a hranice přejímky](78-PERSONAL-SMENY-A-OBSAZENI.md).
-- [ ] Nezávislé review směn a obsazení. Správa pověření a oprávnění k odměnám podle oblasti mají vlastní návaznost.
-- [ ] Brigády s termíny, odpověďmi a skutečnými hodinami nad společným adresářem osob.
+- [x] Uzavřené připomínky ke směnám a obsazení v PR #86 na `fff20e2`.
+- [ ] Provozní přejímka směn a obsazení. Správa pověření a oprávnění k odměnám podle oblasti mají vlastní návaznost.
+- [x] [Brigády během roku](79-BRIGADY-BEHEM-ROKU.md) s termíny, odpověďmi a skutečnými hodinami nad společným adresářem osob.
+- [ ] Nezávislé review a provozní přejímka Brigád.
 - [ ] Ruční Rozpočet celého ročníku pro Vojtu a Vlastu. Plán, skutečné příjmy a výdaje, zůstatky a osobní proplacení, propojené s Partnery bez dvojího zápisu.
 
 [Pravidla, návaznosti a kritéria převzetí](74-PRODUKTOVE-ROZHODNUTI.md). Roční checklisty a harmonogram z minulých let představují zásobu příkladů pro pozdější úkoly.
