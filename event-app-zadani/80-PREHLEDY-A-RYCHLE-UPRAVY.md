@@ -26,6 +26,6 @@ Ve vývojové větvi stav vysvětluje hlášení **Lidi a crew se nepodařilo na
 
 ## Hranice ověření
 
-Prošly TypeScript, 330 aplikačních a databázových testů, všech 41 scénářů Partnerů a Rozpočtu a všech 26 scénářů Crew. V prohlížeči prošly filtry Partnerů při 390, 480, 500 a 600 px, přepnutí režimu před spuštěním klientského kódu, třířádkový náhled na desktopu i telefonu a opakování úpravy po ztraceném potvrzení v simulaci API. Snímky s fiktivními daty obsahuje artefakt `svdt-partneri-ukazky` u běhu CI.
+Prošly TypeScript, 330 aplikačních a databázových testů, všech 41 scénářů Partnerů a Rozpočtu a všech 26 scénářů Crew. V prohlížeči prošly filtry Partnerů při 390, 480, 500 a 600 px, přepnutí režimu před spuštěním klientského kódu, třířádkový náhled na desktopu i telefonu a opakování úpravy po ztraceném potvrzení v simulaci API. Vedlejší text má při najetí nebo fokusu na podbarveném řádku kontrast nejméně 4,5 : 1 v obou režimech. Snímky s fiktivními daty obsahuje artefakt `svdt-partneri-ukazky` u běhu CI.
 
 Změny rozhraní používají stávající ročníková a globální oprávnění, verze a audit. Tato karta nepřidává migraci. Provozní aktivace a přejímka Crew čekají na potvrzení cíle, obnovu a schválení změn.

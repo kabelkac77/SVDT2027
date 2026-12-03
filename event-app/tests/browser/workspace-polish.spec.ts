@@ -78,6 +78,39 @@ test("partner notes use actual lines and row tints follow the sticky cell in bot
         .first()
         .evaluate((cell) => getComputedStyle(cell).backgroundColor),
     );
+    const contrast = await row.evaluate((element) => {
+      function rgb(hex: string) {
+        return hex
+          .trim()
+          .slice(1)
+          .match(/../g)!
+          .map((channel) => parseInt(channel, 16) / 255);
+      }
+      function luminance(channels: number[]) {
+        const [red, green, blue] = channels.map((value) =>
+          value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4,
+        );
+        return red * 0.2126 + green * 0.7152 + blue * 0.0722;
+      }
+      const style = getComputedStyle(element);
+      const token = (key: string) => style.getPropertyValue(`--svdt-${key}`);
+      const text = luminance(rgb(token("text-soft")));
+      const base = rgb(token("row-focus"));
+      const shade = parseFloat(token("partner-tint")) / 100;
+      return Math.min(
+        ...["blue", "amber", "green", "teal", "red"].map((status) => {
+          const tint = rgb(token(`partner-${status}`));
+          const background = luminance(
+            base.map((channel, i) => channel * (1 - shade) + tint[i] * shade),
+          );
+          return (
+            (Math.max(text, background) + 0.05) /
+            (Math.min(text, background) + 0.05)
+          );
+        }),
+      );
+    });
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
     return colors[0];
   };
   const lightTint = await verifyColor();

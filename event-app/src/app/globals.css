@@ -37,7 +37,7 @@ html {
   --svdt-partner-green: #256246;
   --svdt-partner-teal: #22686c;
   --svdt-partner-red: #74353c;
-  --svdt-partner-tint: 34%;
+  --svdt-partner-tint: 28%;
 }
 html[data-theme="light"] {
   color-scheme: light;
