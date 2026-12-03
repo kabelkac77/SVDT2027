@@ -263,3 +263,166 @@ test("the organizer loses scoped data on refresh and archive remains readable", 
     await db.close();
   }
 });
+
+test("moving a brigade requires a new answer and blocks stale attendance forms", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(45000);
+  const database = await setupBrigadesDatabase();
+  const { db, brigades, person } = database;
+  const organizerContext = await browser.newContext();
+  const mobile = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    const first = "Příprava vybavení";
+    const second = "Úklid po závodě";
+    const base = {
+      version: 0,
+      category_id: f.registration,
+      work_date: "2027-04-04",
+      starts_at: "08:00",
+      ends_at: "10:00",
+      work: first,
+    };
+    const moving = await brigades.write(f.lead, "term", null, base);
+    const other = await brigades.write(f.lead, "term", null, {
+      ...base,
+      work_date: "2027-04-11",
+      work: second,
+    });
+    for (const id of [moving.id, other.id])
+      await brigades.write(f.lead, "participant", id, {
+        version: 0,
+        person_id: person,
+        reply: "yes",
+      });
+
+    const shift = await database.write(f.admin, "shift", {
+      version: 0,
+      category_id: f.registration,
+      day: "saturday",
+      title: "Závodní sobota",
+    });
+    await database.write(f.lead, "assignment", {
+      version: 0,
+      shift_id: shift.id,
+      roster_id: database.anna.id,
+      confirmed: true,
+    });
+    const raceBefore = await database.board(f.member);
+    const readTerm = async (id: string) =>
+      (await brigades.board(f.lead))!.terms.find((row) => row.id === id)!;
+    const otherBefore = await readTerm(other.id);
+    let dropMove = true;
+    await signInStaffing(page, database, f.lead, {
+      brigades,
+      dropBrigadeReply: (kind, change) => {
+        if (dropMove && kind === "term" && change.starts_at === "15:00") {
+          dropMove = false;
+          return true;
+        }
+        return false;
+      },
+    });
+    const organizer = await organizerContext.newPage();
+    const member = await mobile.newPage();
+    await signInStaffing(organizer, database, f.admin, { brigades });
+    await signInStaffing(member, database, f.member, { brigades });
+    await open(page);
+    await open(organizer);
+    await open(member);
+
+    const card = member.getByRole("article", { name: first, exact: true });
+    const respond = () =>
+      card.getByRole("button", { name: "Upravit odpověď" }).click();
+    const editTerm = () =>
+      row(page, first).getByRole("button", { name: "Upravit termín" }).click();
+    await respond();
+    await expect(editor(member)).toContainText("08:00–10:00");
+    await adjust(organizer, first);
+    await expect(editor(organizer)).toContainText("08:00–10:00");
+    await editor(organizer).getByLabel("Skutečná účast").selectOption("true");
+    await editor(organizer).getByLabel("Odpracované hodiny").fill("3,5");
+
+    await editTerm();
+    await editor(page).getByLabel("Poznámka k termínu").fill("Nový vstup.");
+    await save(page);
+    await expect(row(page, first)).toContainText("Nový vstup.");
+    await expect(row(page, first)).toContainText("Může");
+
+    await editTerm();
+    await editor(page).getByLabel("Datum", { exact: true }).fill("2027-04-05");
+    await editor(page).getByLabel("Od", { exact: true }).fill("15:00");
+    await editor(page).getByLabel("Do", { exact: true }).fill("17:00");
+    await save(page);
+    await expect(editor(page).getByRole("alert")).toContainText(
+      "nepodařilo ověřit",
+    );
+    expect((await readTerm(moving.id)).participants[0].reply).toBeNull();
+    await editor(page).getByRole("button", { name: "Zkusit znovu" }).click();
+    await expect(editor(page)).toHaveCount(0);
+    await expect(row(page, first)).toContainText("15:00–17:00");
+    await expect(row(page, first)).toContainText("Bez odpovědi");
+
+    for (const stalePage of [member, organizer]) {
+      await save(stalePage);
+      await expect(editor(stalePage).getByRole("alert")).toContainText(
+        "Termín se mezitím změnil",
+      );
+      await expect(
+        editor(stalePage).getByRole("button", { name: "Uložit" }),
+      ).toBeDisabled();
+      await editor(stalePage).getByRole("button", { name: "Zrušit" }).click();
+    }
+    expect((await readTerm(moving.id)).participants[0]).toMatchObject({
+      reply: null,
+      attended: null,
+      hours_minor: null,
+    });
+
+    await expect(card).toContainText("Bez odpovědi");
+    await respond();
+    await expect(editor(member)).toContainText("15:00–17:00");
+    await expect(editor(member).getByLabel("Odpověď")).toHaveValue("");
+    await editor(member).getByLabel("Odpověď").selectOption("yes");
+    await save(member);
+    await expect(card).toContainText("Může");
+    await refresh(organizer);
+    await expect(row(organizer, first)).toContainText("Může");
+    await adjust(organizer, first);
+    await expect(editor(organizer)).toContainText("15:00–17:00");
+    await editor(organizer).getByLabel("Skutečná účast").selectOption("true");
+    await editor(organizer).getByLabel("Odpracované hodiny").fill("3,5");
+    await save(organizer);
+    await expect(row(organizer, first)).toContainText("3,5 h");
+
+    await editTerm();
+    await editor(page).getByLabel("Datum", { exact: true }).fill("2027-04-06");
+    await save(page);
+    await expect(editor(page).getByRole("alert")).toContainText(
+      "založ novou brigádu",
+    );
+    const recorded = await readTerm(moving.id);
+    expect(recorded).toMatchObject({
+      work_date: "2027-04-05",
+      schedule_version: 2,
+      participants: [{ reply: "yes", attended: true, hours_minor: 350 }],
+    });
+    expect(
+      (
+        await db.query(
+          "select id from crew_brigade_audit where entity_id=$1 and before_data->>'reply'='yes' and after_data->'reply'='null'::jsonb",
+          [recorded.participants[0].id],
+        )
+      ).rows,
+    ).toHaveLength(1);
+    expect(await readTerm(other.id)).toEqual(otherBefore);
+    expect(await database.board(f.member)).toEqual(raceBefore);
+  } finally {
+    await organizerContext.close();
+    await mobile.close();
+    await db.close();
+  }
+});

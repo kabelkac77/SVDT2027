@@ -15,6 +15,7 @@ export async function setupBrigadesDatabase() {
       "202612011830_partner_ledger.sql",
       "202612021000_manual_budget.sql",
       "202612031000_crew_brigades.sql",
+      "202612031100_crew_brigade_reconfirmation.sql",
     ])
       await db.exec(
         await readFile(

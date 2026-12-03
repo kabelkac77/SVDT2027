@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   attendanceLabel,
   brigadeHours,
+  brigadeScheduleLabel,
   hoursLabel,
   readBrigades,
   replyLabel,
@@ -23,23 +24,9 @@ function termTitle(term: BrigadeDetails) {
 }
 
 function TermDetails({ term }: { term: BrigadeDetails }) {
-  const start = term.starts_at?.slice(0, 5);
-  const end = term.ends_at?.slice(0, 5);
-  const time =
-    start && end
-      ? `${start}–${end}`
-      : start
-        ? `od ${start}`
-        : end
-          ? `do ${end}`
-          : "";
   return (
     <>
-      <p>
-        {dateLabel(term.work_date)}
-        {time && ` · ${time}`}
-        {term.place && ` · ${term.place}`}
-      </p>
+      <p>{brigadeScheduleLabel(term)}</p>
       {term.note && <p className="brigades-note">{term.note}</p>}
     </>
   );

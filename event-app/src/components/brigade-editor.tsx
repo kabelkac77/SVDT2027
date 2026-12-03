@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   brigadeReplies,
+  brigadeScheduleLabel,
   parseBrigadeHours,
   writeBrigade,
   type BrigadeArea,
@@ -16,8 +17,16 @@ const messages: Record<string, string> = {
   BRIGADE_DUPLICATE: "Tento člověk je už u termínu zapsaný.",
   BRIGADE_CONFLICT:
     "Záznam se mezitím změnil. Zavři formulář a otevři novou verzi.",
+  BRIGADE_RESCHEDULED:
+    "Termín se mezitím změnil. Zavři formulář a před uložením zkontroluj nové datum a čas.",
+  BRIGADE_ATTENDANCE_RECORDED:
+    "Termín už má zapsanou účast nebo hodiny. Pro jiné datum nebo čas založ novou brigádu.",
   BRIGADE_REQUEST_REUSED: "Zavři formulář a otevři novou verzi.",
 };
+
+function retainTime(input: string, saved?: string | null) {
+  return input === saved?.slice(0, 5) ? saved : input || null;
+}
 
 function ReplyField({ value }: { value?: BrigadeReply | null }) {
   return (
@@ -106,8 +115,8 @@ export function BrigadeEditor({
               version: edit.term?.version ?? 0,
               category_id: edit.term?.category_id ?? value("area"),
               work_date: value("date"),
-              starts_at: value("start") || null,
-              ends_at: value("end") || null,
+              starts_at: retainTime(value("start"), edit.term?.starts_at),
+              ends_at: retainTime(value("end"), edit.term?.ends_at),
               place: value("place"),
               work: value("work"),
               note: value("note"),
@@ -117,6 +126,7 @@ export function BrigadeEditor({
             payload = {
               id: person?.id ?? null,
               version: person?.version ?? 0,
+              schedule_version: edit.term.schedule_version,
               person_id: person?.person_id ?? value("person"),
               reply: value("reply") || null,
               agreement: value("agreement"),
@@ -129,11 +139,16 @@ export function BrigadeEditor({
             payload = {
               id: edit.term.participation.id,
               version: edit.term.participation.version,
+              schedule_version: edit.term.schedule_version,
               reply: value("reply") || null,
             };
             break;
           case "remove":
-            payload = { id: edit.person.id, version: edit.person.version };
+            payload = {
+              id: edit.person.id,
+              version: edit.person.version,
+              schedule_version: edit.term.schedule_version,
+            };
             break;
         }
       } catch (failure) {
@@ -163,6 +178,7 @@ export function BrigadeEditor({
         setError(messages[message]);
         if (
           message === "BRIGADE_CONFLICT" ||
+          message === "BRIGADE_RESCHEDULED" ||
           message === "BRIGADE_REQUEST_REUSED"
         ) {
           setConflict(true);
@@ -209,6 +225,7 @@ export function BrigadeEditor({
           hidden={unavailable}
           disabled={saving || uncertain || unavailable || conflict}
         >
+          {edit.kind !== "term" && <p>{brigadeScheduleLabel(edit.term)}</p>}
           {edit.kind === "term" ? (
             <>
               {!edit.term && (

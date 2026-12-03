@@ -1,4 +1,5 @@
 import { supabase } from "./backend";
+import { dateLabel } from "./model";
 
 export const brigadeReplies = {
   yes: "Může",
@@ -20,6 +21,7 @@ export type BrigadeParticipant = Participation & {
 };
 export type BrigadeDetails = {
   id: string;
+  schedule_version: number;
   work_date: string;
   starts_at: string | null;
   ends_at: string | null;
@@ -88,6 +90,22 @@ export const replyLabel = (reply: Participation["reply"]) =>
   reply === null ? "Bez odpovědi" : brigadeReplies[reply];
 export const attendanceLabel = (value: Participation["attended"]) =>
   value === null ? "Účast nezapsána" : value ? "Dorazil/a" : "Nedorazil/a";
+
+export function brigadeScheduleLabel(term: BrigadeDetails) {
+  const start = term.starts_at?.slice(0, 5);
+  const end = term.ends_at?.slice(0, 5);
+  const time =
+    start && end
+      ? `${start}–${end}`
+      : start
+        ? `od ${start}`
+        : end
+          ? `do ${end}`
+          : "";
+  return [dateLabel(term.work_date), time, term.place]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 function denied(status: number, code: string | undefined) {
   return status === 401 || status === 403 || code === "42501";
