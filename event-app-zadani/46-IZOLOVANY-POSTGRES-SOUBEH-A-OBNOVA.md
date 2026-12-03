@@ -59,3 +59,13 @@ Technické podklady k oficiálnímu image a souborovému předání hesla: [Dock
 ## Aktuální rozšíření2026-11-28
 
 47 doplňuje checkpoint/SIGTERM a dva úspěšné případy schválení při čekání na edition; běžná sada nyní6 případů. Zvlášť RX01 prokázal neopravenou chybu expirace při pozdějším čekání na ShareRowExclusiveLock. Tento striktní test selhává a blokuje aktivaci podle48, i když starší4 případy a běžné CI zůstávají zelené. Viz [47](47-POSTGRES-PRERUSENI-A-SCHVALENI.md), [48](48-CREW-EXPIRACE-PO-ZAMKU.md).
+
+## Opakovatelná obnova současného Crew a Rozpočtu
+
+Zkouška RP04 používá aktuální [katalogový inventář](../event-app/supabase/preflight-readonly.sql) včetně soukromých schémat a historie finančních částek a faktur. Výchozí test na schválené verzi PR #90 skončil před obnovou, protože po rozšíření katalogu stále čekal třicet relací a při výběru vynechával soukromá schémata. Test teď porovná záznamy všech relací před a po obnově a ověří přítomnost provozních zápisů, historie a potvrzení požadavku.
+
+Stejný výše uvedený příkaz spouští i rozšířený RP04. Skutečný kolektor vytvoří PostgreSQL dump, vloží ho do šifrovaného souboru a ten se znovu načte. V nové databázi zůstane potvrzená směna, dvě brigády stejné osoby s 4,25 h a prázdnou hodnotou, příjem 12 000 Kč a položka s nulovou potvrzenou částkou. Tentýž požadavek na zápis brigády po obnově vrátí původní potvrzení. Porovnání všech sledovaných řádků ověří, že opakování nic nezdvojilo a nevznikla další platba.
+
+Oba fiktivní správci mají přístup k finančním i personálním údajům. Vedoucí je omezený na svou kategorii, člen má vlastní směnu a brigády a archiv odmítne zápis. Obnoví se i fiktivní soubor s bajty přílohy a zkontroluje se jeho vazba přes databázová metadata. Konfigurace v balíčku je syntetická a dočasný šifrovací klíč vzniká pro místní zkoušku.
+
+V sanitizovaném protokolu označuje `crewReleaseRestoreVerified` dokončený rozšířený průchod. Ověření skutečného cíle, obnova poskytovatelů Auth, vzdálených příloh a obnova ze samostatně stažené provozní zálohy jsou další přejímka. [Plán provozní aktivace](82-PREJIMKA-A-AKTIVACE-CREW.md).

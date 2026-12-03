@@ -48,3 +48,7 @@ Existující transakční importer a kontrola rozporů jsou pro historickou Crew
 - Při souběhu opakovaného čtení a uložení má přednost úplné načtení po zápisu. Opožděný starý seznam ani opožděné odmítnutí přístupu už úspěšně načtená data nepřepíšou. Přejímka ověřila jeden zápis, stejnou poznámku v seznamu a detailu a ukončený stav načítání.
 - Pokud jiná relace přesune osobu, rozepsaný detail se zobrazí v aktuální kategorii, i když byla sbalená. Průchod při šířce 390 px přesunul fiktivní osobu z Registrace do VIP a ponechal otevřený formulář. Zápis se starou verzí skončil konfliktem a zachoval přesun i rozepsaný text. Aktuální odmítnutí přístupu detail skryje a po navrácení práv se zobrazí uložená hodnota.
 - Po potvrzeném uložení a úspěšném úplném načtení zmizí dřívější hláška výpadku čtení. Konflikt i neúspěšné načtení po zápisu mají vlastní zprávy a ponechají návrh k vyřešení.
+
+## Opakování zkoušky obnovy
+
+Postup je součástí [ruční izolované zkoušky RP04](46-IZOLOVANY-POSTGRES-SOUBEH-A-OBNOVA.md#opakovatelná-obnova-současného-crew-a-rozpočtu). Vlastní PostgreSQL bez provozních údajů zkontroluje dump ze šifrovaného balíčku, obnoví ho do prázdné testovací databáze a ověří, že původní požadavek na brigádu lze bezpečně zopakovat. Zkontroluje také rozdílné účty, zámek archivu, finanční pohyb a vazbu databázového záznamu na fiktivní přílohu.

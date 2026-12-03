@@ -378,7 +378,9 @@ insert into public.crew_members values('{uid(101)}','{uid(2)}','coordinator',tru
     @staticmethod
     def relations():
         sql = (APP / 'supabase/preflight-readonly.sql').read_text()
-        return re.findall(r"\('((?:public|auth|storage)\.[a-z_]+)','(?:application|platform)'\)", sql)
+        relations = re.findall(r"\('([a-z_]+\.[a-z_]+)','(?:application|platform)'\)", sql)
+        require(len(relations) == len(set(relations)), 'Duplicate relations in the preflight inventory')
+        return relations
 
     def test_01_same_request_serializes_and_replays_without_duplicates(self):
         a = RUN.worker(self.db, 'svdt_replay_a', 'begin;' + self.actor(client=True) + self.apply_sql() + 'select pg_sleep(4);commit;')
@@ -422,10 +424,22 @@ insert into public.crew_members values('{uid(101)}','{uid(2)}','coordinator',tru
 
     def test_04_real_collector_dump_restores_rows_history_rls_and_privileges(self):
         RUN.sql(self.db, self.actor(client=True) + self.apply_sql())
+        RUN.sql(self.db, (APP / 'tests/fixtures/crew-restore.sql').read_text())
         before = self.snapshot(self.db)
-        self.assertEqual(len(before), 30)
+        for relation in ('public.crew_shift_assignments', 'public.crew_shift_audit',
+                         'public.crew_brigade_participants', 'public.crew_brigade_audit',
+                         'public.crew_requests', 'svdt_finance.movements', 'svdt_finance.ledger_changes',
+                         'svdt_finance.budget_item_changes'):
+            self.assertTrue(before.get(relation), relation)
         self.assertEqual(RUN.value(self.db, 'select to_json(source_text) from crew_transfer_packages'), self.source)
-        catalog_sql = """select jsonb_build_object('tables',(select jsonb_agg(jsonb_build_object('table',relname,'rls',relrowsecurity,'force',relforcerowsecurity) order by relname) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and relkind='r'),'policies',(select jsonb_agg(to_jsonb(p) order by schemaname,tablename,policyname) from pg_policies p where schemaname='public'))"""
+        catalog_sql = """
+select jsonb_build_object(
+  'tables',(select jsonb_agg(jsonb_build_object('schema',nspname,'table',relname,
+    'rls',relrowsecurity,'force',relforcerowsecurity) order by nspname,relname)
+    from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname in ('public','svdt_partners','svdt_finance') and relkind='r'),
+  'policies',(select jsonb_agg(to_jsonb(p) order by schemaname,tablename,policyname)
+    from pg_policies p where schemaname in ('public','svdt_partners','svdt_finance')))"""
         catalog = RUN.value(self.db, catalog_sql)
         function_sql = """select jsonb_build_object('definition',pg_get_functiondef(p.oid),'owner',pg_get_userbyid(p.proowner),'acl',p.proacl,'config',p.proconfig)
 from pg_proc p where p.oid='public.crew_import_apply(uuid,uuid,uuid,text,text)'::regprocedure"""
@@ -433,23 +447,53 @@ from pg_proc p where p.oid='public.crew_import_apply(uuid,uuid,uuid,text,text)':
         directory = RUN.folder / 'dump'
         directory.mkdir(mode=0o700)
         config = dict(pgDumpExecutable=str(Path(RUN.args.pg_bin) / 'pg_dump'), pgRestoreExecutable=str(Path(RUN.args.pg_bin) / 'pg_restore'),
-                      service='synthetic', serviceFile=str(RUN.service_file), passFile=str(RUN.pass_file), parent=str(directory), requiredRelations=self.relations())
+                      service='synthetic', serviceFile=str(RUN.service_file), passFile=str(RUN.pass_file), parent=str(directory), requiredRelations=list(before))
         # The collector accepts only a service alias. Its private file names our own new database.
         service = directory / 'services'
         RUN.private_write(service, RUN.service_file.read_text().replace('dbname=postgres', 'dbname=' + self.db))
         config['serviceFile'] = str(service)
         config_path = directory / 'options.json'
         RUN.private_write(config_path, json.dumps(config))
-        bridge = """import {readFileSync,writeFileSync} from 'node:fs';import {join} from 'node:path';import {pathToFileURL} from 'node:url';const {collectPostgres}=await import(pathToFileURL(process.argv[1]));const config=JSON.parse(readFileSync(process.argv[2]));const files=await collectPostgres(config);for(const f of files)writeFileSync(join(config.parent,f.path.split('/').at(-1)),f.bytes,{mode:0o600,flag:'wx'});"""
-        subprocess.run([RUN.args.node, '--input-type=module', '-e', bridge, str(APP / 'tools/backup-postgres.js'), str(config_path)],
+        bridge = """
+import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const [, tools, options] = process.argv;
+const { collectPostgres } = await import(pathToFileURL(join(tools, 'backup-postgres.js')));
+const { REQUIRED_SOURCES, createBackup, writeBackupExclusive, restoreBackupExclusive } =
+  await import(pathToFileURL(join(tools, 'backup-bundle.js')));
+const config = JSON.parse(readFileSync(options));
+const postgresFiles = await collectPostgres(config);
+const files = [
+  ...postgresFiles,
+  { source: 'sources', path: 'sources/release-config.json', bytes: Buffer.from('{"synthetic":true}') },
+  { source: 'storage', path: 'storage/synthetic/synthetic-object-metadata-only', bytes: Buffer.from([0, 255, 42]) },
+  ...['crew', 'inputs', 'exports'].map(source => ({
+    source, path: source + '/fixture.txt', bytes: Buffer.from('Synthetic sample'),
+  })),
+];
+const sources = REQUIRED_SOURCES.map(name => ({
+  name, complete: true, fileCount: files.filter(file => file.source === name).length,
+}));
+const key = randomBytes(32);
+const archive = join(config.parent, 'rehearsal.svdt');
+writeBackupExclusive(archive, createBackup(files, sources, key));
+restoreBackupExclusive(join(config.parent, 'restored-files'), readFileSync(archive), key);
+"""
+        subprocess.run([RUN.args.node, '--input-type=module', '-e', bridge, str(APP / 'tools'), str(config_path)],
                        env=RUN.env, capture_output=True, text=True, timeout=40, check=True)
-        manifest = json.loads((directory / 'manifest.json').read_text())
+        files = directory / 'restored-files'
+        dump = files / 'postgres/database.dump'
+        manifest = json.loads((files / 'postgres/manifest.json').read_text())
+        self.assertEqual(hashlib.sha256(dump.read_bytes()).hexdigest(), manifest['sha256'])
+        self.assertEqual(manifest['requiredRelations'], list(before))
         self.assertFalse(manifest['restoreTested'])
         self.assertFalse(manifest['serverRolesIncluded'])
         self.assertFalse(manifest['storageObjectsIncluded'])
         restored = 'restored_' + uuid.uuid4().hex
         RUN.sql('postgres', 'create database ' + restored)
-        subprocess.run([str(Path(RUN.args.pg_bin) / 'pg_restore'), '--exit-on-error', '--no-password', '--dbname', RUN.connection(restored), str(directory / 'database.dump')],
+        subprocess.run([str(Path(RUN.args.pg_bin) / 'pg_restore'), '--exit-on-error', '--no-password', '--dbname', RUN.connection(restored), str(dump)],
                        env=RUN.env, capture_output=True, text=True, timeout=40, check=True)
         self.assertEqual(self.snapshot(restored), before)
         self.assertEqual(RUN.value(restored, catalog_sql), catalog)
@@ -463,7 +507,52 @@ from pg_proc p where p.oid='public.crew_import_apply(uuid,uuid,uuid,text,text)':
         self.assertIn('42501', denied.stderr)
         self.assertEqual(RUN.scalar(restored, "select has_function_privilege('anon','public.crew_import_apply(uuid,uuid,uuid,text,text)','execute')"), 'f')
         self.assertEqual(RUN.scalar(restored, "select has_function_privilege('authenticated','public.crew_import_stage_approval(uuid,text,text,timestamptz)','execute')"), 'f')
+        self.assert_restored_release_access(restored)
+        replay = RUN.value(restored, self.actor(4, True) + f"""
+select public.write_crew_brigade('{uid(101)}','{uid(811)}','participant',
+  jsonb_build_object('version',0,'schedule_version',1,'person_id','{uid(711)}','attended',true,'hours_minor',425),
+  '{uid(933)}')""")
+        original_receipt = next(row for row in before['public.crew_requests'] if row['request_id'] == uid(933))
+        self.assertEqual(replay, original_receipt['response'])
+        self.assertEqual(self.snapshot(restored), before)
+        attachment = RUN.value(restored, f"select to_json(bucket_id || '/' || name) from storage.objects where id='{uid(902)}'")
+        self.assertEqual((files / 'storage' / attachment).read_bytes(), bytes([0, 255, 42]))
+        self.assertEqual(json.loads((files / 'sources/release-config.json').read_text()), {'synthetic': True})
+        RUN.crew_release_restore_verified = True
         service.unlink()
+
+    def assert_restored_release_access(self, database):
+        edition = literal(uid(101))
+        for manager in (1, 3):
+            access = RUN.value(database, self.actor(manager, True) + f"""
+select jsonb_build_object(
+  'role', public.crew_role({edition}),
+  'compensation', public.crew_finance({edition}),
+  'budget', public.budget_items({edition})->'items'->0->'confirmed_minor',
+  'budgetWrite', public.budget_items({edition})->'can_write',
+  'received', (select received_minor from public.partner_ledger({edition}) where prospect_id='{uid(722)}'))""")
+            self.assertEqual(access, dict(role='admin', compensation=True, budget=0, budgetWrite=True, received=1200000))
+        scope = RUN.value(database, self.actor(4, True) + f"""
+select jsonb_build_object(
+  'shiftAreas', jsonb_array_length(public.crew_staffing({edition})->'areas'),
+  'brigadeAreas', jsonb_array_length(public.crew_brigades_board({edition})->'areas'),
+  'compensation', (select count(*) from public.crew_compensation),
+  'budget', public.budget_items({edition}),
+  'payments', (select count(*) from public.partner_ledger({edition})))""")
+        self.assertEqual(scope, dict(shiftAreas=1, brigadeAreas=1, compensation=0, budget=None, payments=0))
+        own = RUN.value(database, self.actor(5, True) + f"""
+select jsonb_build_object(
+  'shift', public.crew_staffing({edition})->'mine'->0->'confirmed',
+  'firstHours', public.crew_brigades_board({edition})->'mine'->0->'participation'->'hours_minor',
+  'secondHours', public.crew_brigades_board({edition})->'mine'->1->'participation'->'hours_minor',
+  'secondReply', public.crew_brigades_board({edition})->'mine'->1->'participation'->'reply',
+  'managedAreas', jsonb_array_length(public.crew_staffing({edition})->'areas'))""")
+        self.assertEqual(own, dict(shift=True, firstHours=425, secondHours=None, secondReply='yes', managedAreas=0))
+        archive = RUN.sql(database, self.actor(client=True) +
+                          f"select public.write_crew_staffing('{uid(102)}','shift','{{}}','{uid(936)}')", check=False)
+        self.assertNotEqual(archive.returncode, 0)
+        self.assertIn('42501', archive.stderr)
+        self.assertIn('STAFFING_ARCHIVED', archive.stderr)
 
     def test_05_approval_revoked_while_waiting_denies_the_write(self):
         holder = RUN.worker(self.db, 'svdt_approval_holder', 'begin;' + self.actor() +
@@ -1233,6 +1322,7 @@ def run_owned(args):
               'expiryGuardMigrationApplied': bool(getattr(RUN, 'expiry_guard_applied', False)),
               'expiryGuardIdentityAndAclPreserved': bool(getattr(RUN, 'expiry_guard_identity_preserved', False)),
               'privateExportVerified': bool(getattr(RUN, 'private_export_verified', False)),
+              'crewReleaseRestoreVerified': bool(getattr(RUN, 'crew_release_restore_verified', False)),
               'realSourceOpened': False, 'liveImportRun': False,
               'liveAuthProviderVerified': False, 'storageBytesRestored': False, 'offsiteBackupActivated': False}
     path = RUN.folder / 'report.json'
