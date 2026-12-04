@@ -253,7 +253,7 @@ test("the first load of My Service offers a retry without switching tabs", async
     await expect(shift(page, saturday.title)).toHaveCount(0);
     unavailable = false;
     await page
-      .getByRole("button", { name: "Načíst znovu", exact: true })
+      .getByRole("button", { name: "Obnovit celou službu", exact: true })
       .click();
     await expect(shift(page, saturday.title)).toContainText(
       "08:00–10:00 · Potvrzeno",
@@ -305,6 +305,154 @@ test("returning to My Service discards the open list of coworkers", async ({
       "Další potvrzení spolupracovníci nejsou k dispozici.",
     );
     await expect(own.getByText(f.peer, { exact: true })).toHaveCount(0);
+  } finally {
+    await database.db.close();
+  }
+});
+
+async function showTestBar(page: Page) {
+  await page.evaluate(() => {
+    if (document.querySelector(".test-environment")) return;
+    const bar = document.createElement("aside");
+    bar.className = "test-environment";
+    bar.setAttribute("aria-label", "Testovací prostředí");
+    bar.innerHTML =
+      "<strong>TESTOVACÍ VERZE</strong> · Přihlášení a data jsou společné s místní aplikací. Změny se ukládají do stejné evidence.";
+    document.body.prepend(bar);
+  });
+}
+
+test("My Service refreshes a moved shift in place, states its scope, survives an outage and keeps the meeting point visible under the test bar", async ({
+  page,
+}) => {
+  test.setTimeout(45000);
+  const database = await setupStaffingDatabase();
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const contact = "Fiktivní koordinace 700 000 000";
+    const saved = await database.write(f.admin, "shift", {
+      ...saturday,
+      contact,
+    });
+    await database.write(f.lead, "assignment", {
+      version: 0,
+      shift_id: saved.id,
+      roster_id: database.anna.id,
+      confirmed: true,
+    });
+    let unavailable = false;
+    await signInStaffing(page, database, f.member, {
+      staffingUnavailable: () => unavailable,
+    });
+    await showTestBar(page);
+    const own = shift(page, saturday.title);
+    const stamp = page.getByText(/^Celá služba načtena v \d{1,2}:\d{2}:\d{2}/);
+    const refresh = page.getByRole("button", {
+      name: "Obnovit celou službu",
+      exact: true,
+    });
+    await expect(own).toContainText("08:00–10:00 · Potvrzeno");
+    await expect(stamp).toBeVisible();
+    const serviceActions = page.getByRole("button", {
+      name: /^(Obnovit|Načíst znovu|Zkusit načíst znovu)/,
+    });
+    await expect(serviceActions).toHaveCount(1);
+    await expect(
+      page.getByRole("button", { name: "Obnovit", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("complementary", { name: "Testovací prostředí" }),
+    ).toBeInViewport();
+    for (const part of [
+      own.getByText(/08:00–10:00 · Potvrzeno/),
+      own.getByText("Místo srazu: Stan u vstupu"),
+      own.getByText(`Pracovní kontakt: ${contact}`),
+    ])
+      await expect(part).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    for (const control of [
+      page.getByRole("combobox", { name: "Ročník", exact: true }),
+      page.getByRole("button", { name: "Odhlásit se", exact: true }),
+      page.getByRole("button", { name: "Tmavý", exact: true }),
+      page.getByRole("button", { name: "Směny a obsazení", exact: true }),
+    ])
+      await expect(control).toBeVisible();
+    await expect(page.getByText("Sobota: Neurčeno")).toHaveCount(0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+
+    unavailable = true;
+    await refresh.click();
+    const failure = page
+      .getByRole("alert")
+      .filter({ hasText: "Směny se nepodařilo načíst." });
+    await expect(failure).toBeVisible();
+    await expect(own).toContainText("Stav neověřen");
+    await expect(own).not.toContainText("Potvrzeno");
+    await expect(
+      own.getByRole("button", { name: "Kdo je se mnou na směně" }),
+    ).toHaveCount(0);
+    await expect(stamp).toHaveCount(0);
+    await expect(refresh).toBeFocused();
+    await expect(failure).toContainText("Nejstarší údaje byly načteny v");
+    await expect(failure).not.toContainText("Celá služba");
+    await expect(failure).not.toContainText(";");
+    await expect(page.locator("main").getByRole("alert")).toHaveCount(1);
+    await expect(serviceActions).toHaveCount(1);
+    await expect(failure.getByRole("button")).toHaveCount(0);
+
+    unavailable = false;
+    await refresh.click();
+    await expect(failure).toHaveCount(0);
+    await expect(own).toContainText("08:00–10:00 · Potvrzeno");
+    await expect(stamp).toBeVisible();
+    await expect(refresh).toBeFocused();
+
+    unavailable = true;
+    await refresh.click();
+    await expect(failure).toBeVisible();
+    await expect(own).toContainText("Stav neověřen");
+    await expect(serviceActions).toHaveCount(1);
+    await expect(refresh).toBeFocused();
+    unavailable = false;
+    await refresh.click();
+    await expect(failure).toHaveCount(0);
+    await expect(own).toContainText("08:00–10:00 · Potvrzeno");
+    await expect(stamp).toBeVisible();
+    await expect(serviceActions).toHaveCount(1);
+    await expect(refresh).toBeFocused();
+
+    await database.write(f.admin, "shift", {
+      ...saturday,
+      contact,
+      id: saved.id,
+      version: saved.version,
+      starts_at: "15:00",
+      ends_at: "17:00",
+      instructions: "Nově přijď k bočnímu vstupu.",
+    });
+    const crewRead = page.waitForRequest((request) =>
+      /\/rest\/v1\/(rpc\/)?crew_(roster|role)/.test(request.url()),
+    );
+    const tasksRead = page.waitForRequest((request) =>
+      request.url().includes("/rest/v1/operations_tasks"),
+    );
+    await refresh.click();
+    await Promise.all([crewRead, tasksRead]);
+    await expect(own).toContainText("15:00–17:00 · Čeká na potvrzení");
+    await expect(own).toContainText("Nově přijď k bočnímu vstupu.");
+    await expect(own).not.toContainText("08:00–10:00");
+    await expect(stamp).toBeVisible();
+    await expect(refresh).toBeFocused();
+    await expect(
+      page.getByRole("button", { name: "Moje služba", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(serviceActions).toHaveCount(1);
+    await page.getByRole("button", { name: "Úkoly", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Obnovit", exact: true }).first(),
+    ).toBeVisible();
   } finally {
     await database.db.close();
   }

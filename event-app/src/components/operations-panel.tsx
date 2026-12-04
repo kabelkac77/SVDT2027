@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CrewData } from "../lib/crew-model";
 import type { Edition } from "../lib/model";
 import {
@@ -42,11 +42,19 @@ export function OperationsPanel({
   crew,
   userId,
   onGuardChange,
+  crewReadAt,
+  crewFailed = false,
+  onRefreshCrew,
+  onServiceViewChange,
 }: {
   edition: Edition;
   crew: CrewData;
   userId: string;
   onGuardChange: (guard: () => boolean) => void;
+  crewReadAt?: number | null;
+  crewFailed?: boolean;
+  onRefreshCrew?: () => Promise<boolean>;
+  onServiceViewChange?: (active: boolean) => void;
 }) {
   const {
     data,
@@ -68,6 +76,9 @@ export function OperationsPanel({
     cancel,
     reload,
     save,
+    readAt,
+    readFailed,
+    refreshData,
   } = useOperationsWorkspace({ edition, crew, userId, onGuardChange });
 
   const root = useRef<HTMLElement>(null);
@@ -79,6 +90,80 @@ export function OperationsPanel({
     ? `${selection.kind}:${selection.kind === "registration_grant" ? selection.value.user_id : selection.value.id}`
     : "";
   const version = selection ? `${identity}:${selection.value.version}` : "";
+  const serviceBusy = useRef(false);
+  const serviceButton = useRef<HTMLButtonElement>(null);
+  const staffingRefresh = useRef<(() => Promise<boolean>) | null>(null);
+  const hadServiceFailure = useRef(false);
+  const [staffingRead, setStaffingRead] = useState<{
+    at: number | null;
+    failed: boolean;
+    own: number;
+  }>({ at: null, failed: false, own: 0 });
+  const bindStaffing = useCallback(
+    (refresh: (() => Promise<boolean>) | null) => {
+      staffingRefresh.current = refresh;
+    },
+    [],
+  );
+  const onStaffingRead = useCallback((own: number | null) => {
+    setStaffingRead((previous) =>
+      own === null
+        ? { ...previous, failed: true }
+        : { at: Date.now(), failed: false, own },
+    );
+  }, []);
+  const serviceFailures = [
+    staffingRead.failed && "směny",
+    readFailed && "úkoly a zóny",
+    crewFailed && "údaje Crew",
+  ].filter((part): part is string => typeof part === "string");
+  const failureKey = serviceFailures.join("|");
+  const readTimes = [
+    staffingRead.at,
+    readAt,
+    ...(crewReadAt === undefined ? [] : [crewReadAt]),
+  ];
+  const fullAt = readTimes.every((time) => time !== null)
+    ? Math.min(...(readTimes as number[]))
+    : null;
+  const fullTime =
+    fullAt === null ? null : new Date(fullAt).toLocaleTimeString("cs-CZ");
+
+  useEffect(() => {
+    const failed = failureKey !== "";
+    if (
+      hadServiceFailure.current &&
+      !failed &&
+      document.activeElement === document.body
+    )
+      serviceButton.current?.focus();
+    hadServiceFailure.current = failed;
+  }, [failureKey]);
+
+  useEffect(() => {
+    onServiceViewChange?.(view === "service");
+  }, [view, onServiceViewChange]);
+
+  useEffect(
+    () => () => onServiceViewChange?.(false),
+    [onServiceViewChange],
+  );
+
+  async function refreshService() {
+    if (serviceBusy.current) return;
+    const operations = refreshData();
+    if (!operations) return;
+    serviceBusy.current = true;
+    try {
+      await Promise.all([
+        operations,
+        staffingRefresh.current?.() ?? Promise.resolve(false),
+        onRefreshCrew?.() ?? Promise.resolve(true),
+      ]);
+    } finally {
+      serviceBusy.current = false;
+    }
+  }
 
   function rememberOpen(action: () => void, source?: HTMLElement | SVGElement) {
     const active = source ?? document.activeElement;
@@ -250,6 +335,7 @@ export function OperationsPanel({
   return (
     <section
       className="ops-panel panel"
+      data-view={view}
       ref={root}
       onFocusCapture={(event) => {
         const target = event.target;
@@ -279,7 +365,41 @@ export function OperationsPanel({
         ))}
       </div>
 
-      {view === "service" && <CrewStaffingPanel edition={edition.id} ownOnly />}
+      {view === "service" && (
+        <>
+          <CrewStaffingPanel
+            edition={edition.id}
+            ownOnly
+            bindRefresh={bindStaffing}
+            onRead={onStaffingRead}
+          />
+          <div className="ops-service-refresh">
+            {serviceFailures.length > 0 && (
+              <div role="alert" tabIndex={-1} className="error">
+                <p>
+                  {`${serviceFailures.join(", ").replace(/^./, (c) => c.toUpperCase())} se nepodařilo načíst. Zobrazené údaje nemusí být aktuální.${fullTime ? ` Nejstarší údaje byly načteny v ${fullTime}.` : ""}`}
+                </p>
+              </div>
+            )}
+            {serviceFailures.length === 0 && (
+              <p className="ops-service-stamp">
+                {fullTime
+                  ? `Celá služba načtena v ${fullTime} – směny, pokyny, úkoly i údaje Crew.`
+                  : "Služba se načítá…"}
+              </p>
+            )}
+            <button
+              ref={serviceButton}
+              type="button"
+              disabled={saving}
+              onClick={() => void refreshService()}
+            >
+              Obnovit celou službu
+            </button>
+          </div>
+        </>
+      )}
+      {view !== "service" && (
       <div className="ops-toolbar">
         <label>
           Hledat
@@ -337,14 +457,17 @@ export function OperationsPanel({
           Obnovit
         </button>
       </div>
+      )}
 
       {loading && <p role="status">Načítání…</p>}
-      {error && (
+      {error && !(view === "service" && readFailed) && (
         <div role="alert" className="error" tabIndex={-1}>
           <p>{error}</p>
-          <button type="button" disabled={saving} onClick={reload}>
-            Zkusit načíst znovu
-          </button>
+          {view !== "service" && (
+            <button type="button" disabled={saving} onClick={reload}>
+              Zkusit načíst znovu
+            </button>
+          )}
         </div>
       )}
       {notice && !error && (
@@ -355,11 +478,13 @@ export function OperationsPanel({
 
       {data && (
         <>
-          <p className="notice">
-            Zobrazen je uložený snímek dat bez automatického obnovování v
-            reálném čase a bez offline režimu; změny ostatních lidí se objeví až
-            po Obnovit.
-          </p>
+          {view !== "service" && (
+            <p className="notice">
+              Zobrazen je uložený snímek dat bez automatického obnovování v
+              reálném čase a bez offline režimu; změny ostatních lidí se objeví
+              až po Obnovit.
+            </p>
+          )}
 
           {newDraft && newDraftIsUnsaved && (
             <div
@@ -400,6 +525,7 @@ export function OperationsPanel({
               rememberOpen(() => open(kind, id), source)
             }
             renderDetail={renderDetail}
+            structuredService={staffingRead.own > 0}
           />
 
           {crew.role === "admin" && (

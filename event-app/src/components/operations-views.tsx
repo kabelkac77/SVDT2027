@@ -42,6 +42,7 @@ type OperationsViewsProps = {
     kind: "task" | "zone" | "registration",
     id: string,
   ) => ReactNode;
+  structuredService?: boolean;
 };
 
 const CATEGORY_COLORS = [
@@ -85,6 +86,7 @@ export function OperationsViews(props: OperationsViewsProps) {
     includeArchived,
     onOpen,
     renderDetail,
+    structuredService = false,
   } = props;
 
   const detailPrefix = useId();
@@ -392,7 +394,7 @@ export function OperationsViews(props: OperationsViewsProps) {
 
   const ownEntries = ownAssignments(crew.entries, edition.id, userId);
   if (ownEntries.length === 0) {
-    return (
+    return structuredService ? null : (
       <div className="panel">
         <p>Nemáš v tomto ročníku žádné přiřazení ve službě.</p>
       </div>
@@ -412,6 +414,13 @@ export function OperationsViews(props: OperationsViewsProps) {
         const category = crew.categories.find(
           (c) => c.id === entry.category_id && c.edition_id === edition.id,
         );
+        const legacy = (
+          [
+            ["Termín", entry.term],
+            ["Pátek", entry.friday],
+            ["Sobota", entry.saturday],
+          ] as const
+        ).filter(([, value]) => value.trim() !== "");
         return (
           <div
             key={entry.id ?? entry.category_id}
@@ -421,9 +430,18 @@ export function OperationsViews(props: OperationsViewsProps) {
               {category?.name || "Kategorie neurčena"}
             </span>
             <p>Pozice: {entry.position || "Neurčena"}</p>
-            <p>Termín: {entry.term || "Neurčen"}</p>
-            <p>Pátek: {entry.friday || "Neurčeno"}</p>
-            <p>Sobota: {entry.saturday || "Neurčeno"}</p>
+            {legacy.length > 0 ? (
+              <details className="ops-service-legacy" open={!structuredService}>
+                <summary>Starší domluva z evidence Crew (volný text)</summary>
+                {legacy.map(([label, value]) => (
+                  <p key={label}>
+                    {label}: {value}
+                  </p>
+                ))}
+              </details>
+            ) : (
+              !structuredService && <p>Čas služby zatím není určený.</p>
+            )}
           </div>
         );
       })}

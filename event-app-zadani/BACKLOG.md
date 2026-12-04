@@ -1,5 +1,12 @@
 # MASTER BACKLOG
 
+## Po kontrole ze 4. prosince 2026
+
+- [x] [Moje služba na telefonu](83-MOJE-SLUZBA-NA-TELEFONU.md) a společné obnovení ve vývojové větvi.
+- [ ] Ověřit chování faktury při souběhu ruční a automatické obnovy. Další prioritou je dokončení nejisté platby po úplném obnovení stránky bez dvojího příjmu.
+- [ ] Sjednotit navigaci a výběr ročníku, kontrolovat statické vydání před nahráním a pokračovat ve financích a správě přístupů.
+- [ ] Pro živou Crew samostatně doložit katalog, zálohu, obnovu a schválený rozsah aktivace.
+
 ## První vydání pro organizaci a ekonomiku ročníku
 
 - [x] [Obnova přihlášení při chybě času a vypršení relace](81-OBNOVA-PRIHLASENI.md) ve vývojové větvi se syntetickou přejímkou.
