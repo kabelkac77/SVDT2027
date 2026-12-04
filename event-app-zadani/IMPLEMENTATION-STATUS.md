@@ -1,5 +1,9 @@
 # Stav implementace
 
+## 2026-12-04 · Vývoj navazuje na kontrolu obnovy
+
+Nezávislá kontrola [#90](https://github.com/kabelkac77/SVDT2027/pull/90) na `80e16c0` uzavřela tři opravy Crew. Na [#91](https://github.com/kabelkac77/SVDT2027/pull/91) na `46ec7b8` prošla opakovaná zkouška obnovy fiktivních dat v PostgreSQL 18.6. Inventář se v této verzi shodoval se všemi 45 aplikačními tabulkami po 18 migracích. [Karta #92](https://github.com/kabelkac77/SVDT2027/issues/92) má tuto shodu ověřovat průběžně. Skutečný katalog, stažení a obnova provozní zálohy, práva a vydání zůstávají otevřené. [Aktuální rozdělení práce](HANDOFF-CLAUDE.md)
+
 ## 2026-12-03 · Příprava Crew k použití
 
 Veřejný vstup Crew je dostupný. Neosobní kontrola téhož API vrátila HTTP 404 / PGRST202 pro role, směny i brigády. Kód rozlišuje opakování čtení, které zachová otevřený návrh, od vědomého zahození změn. Rozšířený katalogový dotaz běží v transakci jen pro čtení. Izolovaná zkouška PostgreSQL obnovila syntetický stav, oprávnění a vazby příloh. V obnovené databázi se ověřila slučitelnost s dalšími 18 místními SQL migracemi registrací. Skutečný katalog, obnova cíle, účty, práva a vydání zůstávají k potvrzení. [Postup, matice oprávnění a důkazy](82-PREJIMKA-A-AKTIVACE-CREW.md).

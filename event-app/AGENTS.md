@@ -1,12 +1,12 @@
 # SVDT — společná pravidla vývoje
 
-## Předání vývoje a kontroly · 1. 12. 2026
+## Předání vývoje a kontroly · 4. 12. 2026
 
-Vývoj a opravy provádí přímo Codex Sol 6.2. Řídicí chat odpovídá za produktový směr, audity a nezávislé review. Implementátor předává Draft PR, přesné SHA a výsledky ověření podle [předání vývoje](../event-app-zadani/75-PREDANI-SOL-6-2.md). Claude není součástí tohoto postupu.
+Claude Code píše kód a připravuje opravy podle zadání na GitHubu. Codex vede produkt, předává vybraný veřejný kontext, kontroluje změny, spouští testy a spravuje větve a Draft PR. Řiď se [aktuálním předáním](../event-app-zadani/HANDOFF-CLAUDE.md). Starší rozdělení práce se Solem je historické.
 
 Tato pravidla se týkají organizační aplikace v této složce a její dokumentace `../event-app-zadani/`. Ostatní projekty v repozitáři neměň bez souvisejícího zadání.
 
-- Zdrojem pravdy je `../event-app-zadani/`. Začni dokumentem 75, produktovým rozhodnutím 74, aktuálním stavem implementace a rozhodovacím logem. Model konkrétního modulu čti podle karty. Při změně zadání zachovej dohledatelnost dřívějšího rozhodnutí.
+- Zdrojem pravdy je `../event-app-zadani/`. Začni aktuálním předáním, produktovým rozhodnutím 74, stavem implementace a rozhodovacím logem. Model konkrétního modulu čti podle karty. Při změně zadání zachovej dohledatelnost dřívějšího rozhodnutí.
 - Nové důležité rozhodnutí zapiš současně do příslušného `.md` a případně `DECISIONS.md`. Implementátor aktualizuje dokumentaci v téže změně. Rozlišuj návrh, implementaci, lokální test a skutečně ověřený provoz.
 - První vydání zahrnuje Partnery, Personál, Brigády a ruční Rozpočet. Začni kartou stavů a mobilního seznamu Partnerů. První samostatná rozpočtová tabulka naváže na finanční základ Partnerů. Přesné pořadí a přejímku určuje dokument 74. Zachovej identitu SVDT, existující tabulky a přístup ke stejné práci z telefonu.
 - WhatsApp/Twilio jsou odložené na výslovný pokyn uživatele. Připravený kód nech vypnutý a konfiguraci neřeš, dokud se k tomu uživatel nevrátí.

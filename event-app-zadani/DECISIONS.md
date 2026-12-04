@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-12-04 · Claude Code implementuje přes GitHub
+
+Vojta vrací psaní kódu a opravy Claude Code. Codex drží produktový směr, zadává jednotlivé karty na GitHubu, nezávisle kontroluje výsledky, testuje a spravuje Git. Tím se mění rozdělení práce z 1. a 3. prosince. Hodinová kontrola Sola zůstává vypnutá. Rozsah provozních oprávnění se nemění. [Postup předání](HANDOFF-CLAUDE.md)
+
 ## 2026-12-03 · přímé review a samostatná provozní aktivace
 
 Vojta povolil přímé předávání ověřených výsledků mezi vývojovým chatem Sol a řídicím chatem Astra. Pro sdílené Crew se zachovává samostatné schválení cíle, migrací, skutečných práv, importu a vydání, včetně ověření úplné obnovy. Cesta /aplikace-test/ používá sdílený cíl. [Postup přejímky a aktivace](82-PREJIMKA-A-AKTIVACE-CREW.md).
