@@ -7,6 +7,7 @@ import type { FormEvent } from 'react';
 import { supabase } from '../lib/backend';
 import { CrewWorkspace } from './crew-workspace';
 import { SocialLogin } from './social-login';
+import { ThemeSwitch } from './theme-switch';
 import { routeRecoveryCallback } from '../lib/password-recovery';
 
 const AUTH_ERROR = 'Přihlášení se nezdařilo. Zkontroluj e-mail a heslo.';
@@ -153,6 +154,7 @@ export function CrewApp() {
 
   return (
     <div className="auth">
+      <ThemeSwitch />
       <header>
         <h1>SVDT</h1>
         <p>Lidi a crew</p>

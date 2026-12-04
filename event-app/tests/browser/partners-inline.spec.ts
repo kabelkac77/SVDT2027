@@ -28,6 +28,9 @@ test("inline fields persist, failed validation retains draft, and archive has no
     "Domluva partnera a podklady ".repeat(18) +
     "\nDruhý odstavec: " +
     "dlouhytextbezmezer".repeat(12);
+  await page
+    .getByRole("button", { name: `Upravit poznámku: ${name}`, exact: true })
+    .click();
   await note.fill(multilineNote);
   await expect
     .poll(() =>
@@ -37,7 +40,7 @@ test("inline fields persist, failed validation retains draft, and archive has no
     )
     .toBe(true);
   await note.press("Tab");
-  await expect(note).toBeEnabled();
+  await expect(note).toHaveCount(0);
   const email = page.getByLabel(`E-mail kontaktu: ${name}`, { exact: true });
   await email.fill("invalid");
   await email.press("Tab");
@@ -55,6 +58,39 @@ test("inline fields persist, failed validation retains draft, and archive has no
   await expect(page.getByLabel(`Owner: ${name}`, { exact: true })).toHaveValue(
     "demo-owner",
   );
+  const noteRow = page.locator(".partners-table tbody tr").filter({
+    has: page.getByRole("button", {
+      name: `Upravit poznámku: ${name}`,
+      exact: true,
+    }),
+  });
+  const preview = noteRow.locator(".note-preview__text");
+  await expect(preview).toHaveAttribute("data-collapsed", "");
+  await expect
+    .poll(() =>
+      preview.evaluate(
+        (el) =>
+          el.scrollHeight > el.clientHeight &&
+          el.clientHeight <=
+            3 * parseFloat(getComputedStyle(el).lineHeight) + 1,
+      ),
+    )
+    .toBe(true);
+  await noteRow.getByRole("button", { name: "Více", exact: true }).click();
+  await expect(
+    noteRow.getByRole("button", { name: "Méně", exact: true }),
+  ).toHaveAttribute("aria-expanded", "true");
+  expect(await preview.evaluate((el) => el.textContent)).toBe(multilineNote);
+  await expect
+    .poll(() => preview.evaluate((el) => el.clientHeight >= el.scrollHeight))
+    .toBe(true);
+  await noteRow.getByRole("button", { name: "Méně", exact: true }).click();
+  await expect(preview).toHaveAttribute("data-collapsed", "");
+  await noteRow
+    .getByRole("button", { name: `Upravit poznámku: ${name}`, exact: true })
+    .focus();
+  await page.keyboard.press("Enter");
+  await expect(note).toBeFocused();
   await expect(note).toHaveValue(multilineNote);
   await expect
     .poll(() =>
@@ -63,6 +99,9 @@ test("inline fields persist, failed validation retains draft, and archive has no
       ),
     )
     .toBe(true);
+  await note.press("Tab");
+  await expect(note).toHaveCount(0);
+  await expect(page.getByText("Řádek byl uložen.")).toHaveCount(0);
   await expect(email).toHaveValue("new@example.com");
   await expect(
     page.getByLabel(`Další kontakt: ${name}`, { exact: true }),
@@ -150,6 +189,9 @@ test("pending RPC locks all row editors; version conflict preserves draft until 
     });
   });
   const note = page.getByLabel(`Poznámka: ${name}`, { exact: true });
+  await page
+    .getByRole("button", { name: `Upravit poznámku: ${name}`, exact: true })
+    .click();
   await note.fill("Retain failed draft");
   await note.press("Tab");
   await expect(
@@ -165,7 +207,13 @@ test("pending RPC locks all row editors; version conflict preserves draft until 
   await page
     .getByRole("button", { name: "Načíst aktuální data a zahodit úpravy" })
     .click();
-  await expect(note).toHaveValue("Fiktivní data pro vyzkoušení aplikace.");
+  await expect(note).toHaveCount(0);
+  await expect(
+    page
+      .locator(".partners-table tbody tr")
+      .filter({ hasText: name })
+      .locator(".note-preview__text"),
+  ).toHaveText("Fiktivní data pro vyzkoušení aplikace.");
 });
 
 test("viewer sees history with unknown amount and cannot edit rows", async ({
@@ -180,4 +228,68 @@ test("viewer sees history with unknown amount and cannot edit rows", async ({
   await page.getByRole("button", { name }).click();
   await expect(page.getByText("Částka: neuvedena")).toBeVisible();
   await expect(page.getByText("Plnění: Fixture evidence")).toBeVisible();
+});
+
+test("theme choice and status tint stay readable while short notes need no toggle", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/demo");
+  const root = page.locator("html");
+  const themes = page.getByRole("group", {
+    name: "Barevný režim",
+    exact: true,
+  });
+  await expect(root).toHaveAttribute("data-theme", "light");
+  await expect(
+    themes.getByRole("button", { name: "Světlý", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  const rows = page.locator(".partners-table tbody tr");
+  await expect(rows).toHaveCount(3);
+  for (const [theme, label] of [
+    ["dark", "Tmavý"],
+    ["light", "Světlý"],
+  ] as const) {
+    await themes.getByRole("button", { name: label, exact: true }).click();
+    await expect(root).toHaveAttribute("data-theme", theme);
+    const tints = await rows.evaluateAll((list) =>
+      (list as HTMLTableRowElement[]).map((row) => [
+        row.dataset.partnerStatus ?? "",
+        getComputedStyle(row.cells[0]).backgroundColor,
+        getComputedStyle(row.cells[1]).backgroundColor,
+      ]),
+    );
+    for (const [status, sticky, cell] of tints) {
+      expect(status).not.toBe("");
+      expect(sticky).toBe(cell);
+    }
+    for (const a of tints)
+      for (const b of tints) if (a[0] !== b[0]) expect(a[1]).not.toBe(b[1]);
+  }
+  const shortRow = rows.filter({
+    has: page.getByRole("button", {
+      name: `Upravit poznámku: ${name}`,
+      exact: true,
+    }),
+  });
+  await expect(shortRow.locator(".note-preview__text")).toHaveText(
+    "Fiktivní data pro vyzkoušení aplikace.",
+  );
+  await expect(
+    shortRow.getByRole("button", { name: "Více", exact: true }),
+  ).toHaveCount(0);
+  await themes.getByRole("button", { name: "Tmavý", exact: true }).click();
+  await page.reload();
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await page.evaluate(() => localStorage.removeItem("svdt-color-theme"));
+  await page.reload();
+  await expect(root).toHaveAttribute("data-theme", "light");
+  await expect(page.getByText("Řádek byl uložen.")).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(themes).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
 });
