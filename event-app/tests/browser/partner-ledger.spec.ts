@@ -51,7 +51,7 @@ test("partner and budget share payments, barter, invoice allocations and permiss
     const budgetTotals = vojta.getByLabel("Souhrn partnerských příjmů");
     await expect(budgetTotals).toContainText(inCzk("0"));
     await vlasta
-      .getByRole("button", { name: `Kč: ${f.name}`, exact: true })
+      .getByRole("button", { name: `Přijato: ${f.name}`, exact: true })
       .click();
     await vlasta
       .getByRole("button", { name: "Zapsat platbu", exact: true })
@@ -119,21 +119,23 @@ test("partner and budget share payments, barter, invoice allocations and permiss
 
     await vojta.reload();
     const mobilePartner = vojta.getByRole("button", {
-      name: `Platby a barter: ${f.name}`,
+      name: `Přijato: ${f.name}`,
       exact: true,
     });
-    await expect(mobilePartner).toContainText(inCzk("12 000"));
-    await expect(mobilePartner).toContainText(inCzk("5 000"));
+    await expect(mobilePartner).toContainText(/12\s000(?:,00)?\s+Kč/);
+    await expect(
+      vojta.getByRole("button", { name: `Barter: ${f.name}`, exact: true }),
+    ).toContainText(/5\s000(?:,00)?\s+Kč/);
     await mobilePartner.click();
     await expect(overview(vojta)).toContainText(inCzk("18 000"));
 
     await vlasta.reload();
     await expect(
-      vlasta.getByRole("button", { name: `Kč: ${f.name}`, exact: true }),
-    ).toHaveText(inCzk("12 000"));
+      vlasta.getByRole("button", { name: `Přijato: ${f.name}`, exact: true }),
+    ).toHaveText(/12\s000(?:,00)?\s+Kč/);
     await expect(
-      vlasta.getByRole("button", { name: `Bartr: ${f.name}`, exact: true }),
-    ).toHaveText(inCzk("5 000"));
+      vlasta.getByRole("button", { name: `Barter: ${f.name}`, exact: true }),
+    ).toHaveText(/5\s000(?:,00)?\s+Kč/);
 
     await budget(vojta).click();
     await vojta.getByRole("button", { name: f.name, exact: true }).click();
@@ -148,7 +150,7 @@ test("partner and budget share payments, barter, invoice allocations and permiss
     await expect(budgetTotals).toContainText(inCzk("12 100"));
     await vlasta.reload();
     await vlasta
-      .getByRole("button", { name: `Kč: ${f.name}`, exact: true })
+      .getByRole("button", { name: `Přijato: ${f.name}`, exact: true })
       .click();
     await expect(overview(vlasta)).toContainText(
       "Samostatná platba z rozpočtu",
@@ -193,7 +195,7 @@ test("partner and budget share payments, barter, invoice allocations and permiss
     ).toHaveCount(0);
     await expect(budget(member)).toHaveCount(0);
     await expect(
-      member.getByRole("button", { name: `Kč: ${f.name}`, exact: true }),
+      member.getByRole("button", { name: `Přijato: ${f.name}`, exact: true }),
     ).toHaveCount(0);
     await label(vojta, "Ročník").selectOption(f.archive);
     await budget(vojta).click();
@@ -225,7 +227,7 @@ test("partner and budget share payments, barter, invoice allocations and permiss
 const budgetTotals = (page: Page) =>
   page.getByLabel("Souhrn partnerských příjmů");
 const cashCell = (page: Page) =>
-  page.getByRole("button", { name: `Kč: ${f.name}`, exact: true });
+  page.getByRole("button", { name: `Přijato: ${f.name}`, exact: true });
 const save = (page: Page) =>
   dialog(page).getByRole("button", { name: "Uložit", exact: true }).click();
 
@@ -525,16 +527,15 @@ test("an open budget discovers a partner and receipt created in another account"
 
     const name = "Nová fiktivní firma";
     await vlasta
-      .getByRole("button", { name: "+ Přidat partnera", exact: true })
+      .getByRole("button", { name: "+ Partner", exact: true })
       .click();
+    await vlasta.getByRole("button", { name: "Více polí" }).click();
     await vlasta.getByLabel("Název organizace").fill(name);
     await vlasta
       .getByRole("combobox", { name: "Owner *", exact: true })
       .selectOption(f.vlasta);
     await vlasta.getByLabel("Stav spolupráce *").selectOption("neosloven");
-    await vlasta
-      .getByRole("button", { name: "Uložit partnera", exact: true })
-      .click();
+    await vlasta.getByRole("button", { name: "Založit", exact: true }).click();
     await vlasta
       .getByRole("button", { name: "Platby a barter", exact: true })
       .click();

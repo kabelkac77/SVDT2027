@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 4. prosince 2026 · Partneři podle schváleného návrhu
+
+Vojta schválil [Partnery v9](84-PARTNERI-V9.md) pro počítač a telefon. Claude Code implementuje přes Git, Codex samostatně kontroluje. Teď řešíme pouze Partnery včetně jejich ročníkového Plnění. Ostatní moduly zůstávají beze změn. O vydání na testovací web rozhodneme po přejímce a ověření kompatibility se sdílenou evidencí.
+
 ## 4. prosince 2026 · Samostatné vydání vzhledu
 
 Vojta schválil pro cestu /aplikace-test/ pouze světlý a tmavý režim, rozbalování poznámek a podbarvení Partnerů. Zachovat možnost návratu a veřejný WordPress. [Vydání #99](https://github.com/kabelkac77/SVDT2027/pull/99) vychází z dosavadního webu. Rozpracovaná Moje služba a další změny databáze zůstávají oddělené.

@@ -4,7 +4,7 @@ import { freshDemo } from "../../src/lib/demo";
 const first = "Ukázka · Horský servis";
 const theme = (page: Page) => page.locator("html");
 const card = (page: Page, name: string) =>
-  page.locator(".partner-compact-list > li").filter({ hasText: name });
+  page.locator(".pt-card").filter({ hasText: name });
 
 test("system theme and manual preference follow navigation, refresh and initial paint", async ({
   page,
@@ -52,12 +52,8 @@ test("partner notes use actual lines and row tints follow the sticky cell in bot
   );
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/demo");
-  const row = page.locator(
-    '.partners-table tr[data-partner-status="potvrzen"]',
-  );
-  const short = page.locator(
-    '.partners-table tr[data-partner-status="osloven"]',
-  );
+  const row = page.locator('.pt-table tr[data-partner-status="potvrzen"]');
+  const short = page.locator('.pt-table tr[data-partner-status="osloven"]');
   await expect(
     row.getByRole("button", { name: "Více", exact: true }),
   ).toBeVisible();
@@ -120,7 +116,7 @@ test("partner notes use actual lines and row tints follow the sticky cell in bot
       path: testInfo.outputPath("partneri-desktop-svetly.png"),
     });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Tmavý" }).click();
+  await page.getByRole("button", { name: "Tmavý režim" }).click();
   const mobile = card(page, first);
   const more = mobile.getByRole("button", { name: "Více", exact: true });
   const note = mobile.locator(".note-preview__text");

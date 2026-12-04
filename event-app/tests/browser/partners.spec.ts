@@ -7,21 +7,21 @@ test("create, confirm, fulfill, audit and archived edition", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/demo");
   await expect(
-    page.getByRole("heading", { name: "Partneři", exact: true }),
+    page.getByRole("heading", { name: /^Partneři 202[67]$/ }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Obnovit demo" }).click();
-  await page
-    .getByRole("button", { name: "+ Přidat partnera", exact: true })
-    .click();
+  await page.getByRole("button", { name: "+ Partner", exact: true }).click();
   await page.getByLabel("Název organizace").fill("Testovací partner E2E");
+  await page.getByRole("button", { name: "Více polí" }).click();
+  await expect(page.getByLabel("Název organizace")).toHaveValue(
+    "Testovací partner E2E",
+  );
   await page
     .getByRole("combobox", { name: "Owner *", exact: true })
     .selectOption("demo-admin");
   await page.getByLabel("Stav spolupráce *").selectOption("osloven");
   await page.getByLabel("Interní poznámka").fill("Důležitá interní domluva.");
-  await page
-    .getByRole("button", { name: "Uložit partnera", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Založit", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Testovací partner E2E", exact: true }),
   ).toBeVisible();
@@ -49,7 +49,7 @@ test("create, confirm, fulfill, audit and archived edition", async ({
   await page.getByRole("button", { name: /Historie změn/ }).click();
   await expect(page.locator("details.audit")).toHaveCount(3);
   await page.getByRole("button", { name: "← Všichni partneři" }).click();
-  await page.getByLabel("Hledat partnera").fill("E2E");
+  await page.getByRole("searchbox").fill("E2E");
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await page.reload();
   await expect(
@@ -60,7 +60,7 @@ test("create, confirm, fulfill, audit and archived edition", async ({
     page.getByText("Archivovaný ročník · pouze ke čtení."),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "+ Přidat partnera", exact: true }),
+    page.getByRole("button", { name: "+ Partner", exact: true }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: /^Ukázka · Horský servis/ }).click();
   await expect(
@@ -73,14 +73,14 @@ test("mobile layout, empty filtering and navigation", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/demo");
   await expect(
-    page.getByRole("heading", { name: "Partneři", exact: true }),
+    page.getByRole("heading", { name: /^Partneři 202[67]$/ }),
   ).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
-  await page.getByLabel("Hledat partnera").fill("nenalezitelný");
+  await page.getByRole("searchbox").fill("nenalezitelný");
   await expect(
     page.getByRole("heading", { name: "Nic neodpovídá filtrům." }),
   ).toBeVisible();
@@ -148,7 +148,99 @@ test("intake stays local and does not infer outreach or confirmed status", async
 test("desktop screenshot", async ({ page }) => {
   await page.goto("/demo");
   await expect(
-    page.getByRole("heading", { name: "Partneři", exact: true }),
+    page.getByRole("heading", { name: /^Partneři 202[67]$/ }),
   ).toBeVisible();
   await page.screenshot({ path: "test-results/desktop.png", fullPage: true });
+});
+
+// End-to-end checks against the real demo state, isolated in each browser context.
+test("390 px: create by name only and reopen the single candidate after a reload", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/demo");
+  await page.getByRole("button", { name: "+ Partner", exact: true }).click();
+  await page.getByLabel("Název organizace").fill("Zkušební dílna Jih");
+  await page.getByRole("button", { name: "Založit", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Zkušební dílna Jih", exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByRole("searchbox").fill("dilna jih");
+  const firm = page.getByRole("button", { name: /^Zkušební dílna Jih/ });
+  await expect(firm).toHaveCount(1);
+  await firm.click();
+  await expect(
+    page.getByText("Kandidát", { exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Upravit odpovědná osoba" }),
+  ).toContainText("Ukázkový správce");
+});
+
+test("390 px: annual promises ignore company filters, keep today open, complete once and isolate the archive", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date("2027-03-01T23:30:00Z")); // March 2 in Prague
+  const { freshDemo } = await import("../../src/lib/demo");
+  const data = freshDemo();
+  data.prospects[0].status = "uzavřeno";
+  const first = data.deliverables[0];
+  data.deliverables.push(
+    { ...first, id: "today", title: "Dnešní poděkování", due_on: "2027-03-02" },
+    {
+      ...first,
+      id: "archive",
+      edition_id: "2026",
+      partnership_id: "s2",
+      title: "Starší slib",
+    },
+  );
+  await page.addInitScript((seed) => {
+    if (!localStorage.getItem("svdt-partners-demo-v1"))
+      localStorage.setItem("svdt-partners-demo-v1", JSON.stringify(seed));
+  }, data);
+  await page.goto("/demo");
+  await page.getByRole("searchbox").fill("kavárna");
+  await page.getByRole("searchbox").blur();
+  await page
+    .getByRole("navigation", { name: "Sekce partnerů" })
+    .getByRole("button", { name: /^Plnění/ })
+    .click();
+  const items = page.locator(".partner-fulfillment-list li");
+  await expect(items).toHaveCount(3);
+  await expect(items.nth(0)).toContainText(first.title);
+  await expect(items.nth(0)).toContainText(/po termínu/i);
+  await expect(items.nth(1)).toContainText("Dnešní poděkování");
+  await expect(items.nth(1)).not.toContainText(/po termínu/i);
+  await expect(items.nth(2)).toContainText(data.deliverables[1].title);
+  await page.getByRole("searchbox").fill("logo");
+  await items.getByRole("button").click();
+  await expect(page.locator("#deliverable-d1 :focus")).toHaveCount(1);
+  await page.getByLabel("Stav plnění").selectOption("splněno");
+  await page.getByRole("button", { name: "Uložit plnění" }).click();
+  await expect(page.getByRole("button", { name: "Uložit plnění" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: /Zpět na plnění/ }).click();
+  await expect(page.getByRole("searchbox")).toHaveValue("logo");
+  await expect(items).toHaveCount(0);
+  await page.getByRole("button", { name: /^Splněná/ }).click();
+  await expect(items).toHaveCount(1);
+  await expect(items).toContainText(first.title);
+  const nav = page.getByRole("navigation", { name: "Sekce partnerů" });
+  await nav.getByRole("button", { name: /^Partneři/ }).click();
+  await expect(page.getByRole("searchbox")).toHaveValue("kavárna");
+  await nav.getByRole("button", { name: /^Plnění/ }).click();
+  await page.getByRole("combobox", { name: "Ročník" }).selectOption("2026");
+  await expect(items).toHaveCount(1);
+  await items.getByRole("button", { name: /Starší slib/ }).click();
+  await expect(page.getByText("Starší slib", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Uložit plnění" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("button", { name: "Upravit plnění" }),
+  ).toHaveCount(0);
 });

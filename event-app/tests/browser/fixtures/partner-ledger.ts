@@ -174,6 +174,6 @@ export async function signInLedger(
     `/#access_token=${token}&refresh_token=fixture&expires_in=3600&token_type=bearer&type=signup`,
   );
   await expect(
-    p.getByRole("heading", { name: "Partneři", exact: true }),
+    p.getByRole("heading", { name: /^Partneři 202[67]$/ }),
   ).toBeVisible();
 }
