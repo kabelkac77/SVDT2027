@@ -1,5 +1,11 @@
 "use client";
 import { ThemeSwitch } from "@/components/theme-switch";
+import "./partner-navigation.css";
+import {
+  PartnerFulfillments,
+  fulfillmentRows,
+  type FulfillmentFilter,
+} from "./partner-fulfillments";
 import { SessionRecovery, SessionWorkspaceAvailable } from "./session-recovery";
 import { retryAuthRead, retrySessionReadsEvent } from "@/lib/session-recovery";
 import { appPath } from "@/lib/app-path";
@@ -251,9 +257,19 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   const [budgetPartner, setBudgetPartner] = useState<string | null>(null);
   const [financeOrganization, setFinanceOrganization] = useState("");
   const [draft, setDraft] = useState<PartnerInput | null>(null);
-  const [view, setView] = useState<"partners" | "intake" | "finance">(
-    "partners",
-  );
+  const [view, setView] = useState<
+    "partners" | "fulfillments" | "intake" | "finance"
+  >("partners");
+  const [fulfillmentFilter, setFulfillmentFilter] = useState<FulfillmentFilter>({
+    mode: "open",
+    search: "",
+  });
+  const [focusDeliverable, setFocusDeliverable] = useState<string | null>(null);
+  const [fromFulfillments, setFromFulfillments] = useState(false);
+  const detailEditing = useRef(false);
+  const setDetailEditing = useCallback((editing: boolean) => {
+    detailEditing.current = editing;
+  }, []);
   const [ledgerSnapshot, setLedgerSnapshot] = useState<{
     edition: string;
     rows?: LedgerIndex;
@@ -704,8 +720,44 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   }
   function openPartner(id: string, finance = false) {
     setPartnerFinance(finance);
+    setFromFulfillments(false);
+    setFocusDeliverable(null);
     setView("partners");
     setSelected(id);
+    setNotice("");
+  }
+  const fulfillmentList =
+    data && edition ? fulfillmentRows(data, editionId, todayPrague()) : [];
+  const openFulfillments = fulfillmentList.filter((row) => row.open).length;
+  function canLeave(includeInline = false) {
+    const dirty =
+      !!draft ||
+      detailEditing.current ||
+      (includeInline && Object.keys(inlineEdits).length > 0);
+    return (
+      !dirty ||
+      window.confirm("Opustit rozepsané úpravy? Neuložené změny se ztratí.")
+    );
+  }
+  function showSection(
+    next: "partners" | "fulfillments" | "intake" | "finance",
+  ) {
+    if (!canLeave()) return false;
+    detailEditing.current = false;
+    setView(next);
+    setDraft(null);
+    setSelected(null);
+    setFocusDeliverable(null);
+    setFromFulfillments(false);
+    setNotice("");
+    return true;
+  }
+  function openFulfillment(prospectId: string, deliverableId: string) {
+    setPartnerFinance(false);
+    setFocusDeliverable(deliverableId);
+    setFromFulfillments(true);
+    setView("partners");
+    setSelected(prospectId);
     setNotice("");
   }
   function resetFilters() {
@@ -723,138 +775,148 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     setNotice("");
     resetFilters();
     setShowFullTable(false);
-    setView("partners");
+    detailEditing.current = false;
+    setFromFulfillments(false);
+    setFocusDeliverable(null);
+    setFulfillmentFilter({ mode: "open", search: "" });
+    setView((current) =>
+      current === "fulfillments" ? current : "partners",
+    );
   }
   return (
-    <div className="app-shell partners-shell">
+    <div className="partners-shell partner-v9">
       <a className="skip" href="#content">
         Přejít na obsah
       </a>
-      <aside className="sidebar">
-        <a className="wordmark" href={appPath(demo ? "/demo" : "/")}>
-          SVDT<span>ORGANIZACE</span>
+      <header className="partner-topbar">
+        <a className="partner-brand" href={appPath(demo ? "/demo" : "/")}>
+          SVDT
         </a>
-        <div className="side-label">Pracovní prostor</div>
-        {!demo && (
-          <a
-            className="nav"
-            href={appPath("/crew")}
-            onClick={(event) => {
-              if (
-                event.metaKey ||
-                event.ctrlKey ||
-                event.shiftKey ||
-                event.altKey ||
-                event.button !== 0
-              )
-                return;
-              if (
-                (draft || Object.keys(inlineEdits).length > 0) &&
-                !window.confirm(
-                  "Opustit rozepsané údaje partnerů a přejít do crew?",
-                )
-              )
-                event.preventDefault();
+        <label className="partner-edition">
+          <span className="sr-only">Ročník</span>
+          <select
+            disabled={!!draft || !!inlineSaving}
+            value={editionId}
+            onChange={(e) => {
+              if (canLeave()) changeEdition(e.target.value);
             }}
           >
-            Lidi a crew <span>↗</span>
-          </a>
-        )}
-        <button
-          className={view === "partners" ? "nav active" : "nav"}
-          onClick={() => {
-            setView("partners");
-            setDraft(null);
-            setSelected(null);
-          }}
-        >
-          Partneři <span>↗</span>
-        </button>
-        {demo && (
+            {data?.editions
+              .toSorted((a, b) => b.year - a.year)
+              .map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.name}
+                  {e.archived ? " · archiv" : ""}
+                </option>
+              ))}
+          </select>
+        </label>
+        <nav className="partner-nav" aria-label="Sekce partnerů">
           <button
-            className={view === "finance" ? "nav active" : "nav"}
-            onClick={() => {
-              setFinanceOrganization("");
-              setView("finance");
-              setDraft(null);
-              setSelected(null);
-            }}
+            type="button"
+            aria-current={view === "partners" ? "page" : undefined}
+            onClick={() => showSection("partners")}
           >
-            Finance <span>↗</span>
+            Partneři
           </button>
-        )}
-        {!demo &&
-          (Object.keys(ledger ?? {}).length > 0 ||
-            manualBudget ||
-            view === "finance") && (
+          <button
+            type="button"
+            aria-current={view === "fulfillments" ? "page" : undefined}
+            onClick={() => showSection("fulfillments")}
+          >
+            Plnění
+            {edition && (
+              <span className="partner-nav-count">
+                {openFulfillments}
+                <span className="sr-only"> otevřených</span>
+              </span>
+            )}
+          </button>
+          {demo && (
             <button
-              className={view === "finance" ? "nav active" : "nav"}
+              type="button"
+              aria-current={view === "finance" ? "page" : undefined}
               onClick={() => {
-                setView("finance");
-                setDraft(null);
-                setBudgetPartner(null);
+                if (showSection("finance")) setFinanceOrganization("");
               }}
             >
-              Rozpočet <span>↗</span>
+              Finance
             </button>
           )}
-        {!demo && (
-          <button
-            className={view === "intake" ? "nav active" : "nav"}
-            onClick={() => {
-              setView("intake");
-              setDraft(null);
-              setSelected(null);
-            }}
-          >
-            Podklady k importu
-          </button>
-        )}
-        <div className="side-bottom">
-          <span className="small">
-            {demo
-              ? "Ukázkový prostor"
-              : member?.display_name || "Přihlášený uživatel"}
-          </span>
-          <span className="muted small">
-            {demo
-              ? "Fiktivní data"
-              : member?.role === "viewer"
-                ? "Pouze čtení"
-                : "Interní management"}
-          </span>
-          {!demo && (
-            <button className="quiet" onClick={() => void logout()}>
-              Odhlásit se
-            </button>
-          )}
-        </div>
-      </aside>
-      <div className="workspace">
-        <header className="topbar">
-          <span className="muted small">Svatohorský Downtown Příbram</span>
-          <div className="topbar-controls">
-            <label className="edition-select">
-              Ročník
-              <select
-                aria-label="Ročník"
-                disabled={!!draft || !!inlineSaving}
-                value={editionId}
-                onChange={(e) => changeEdition(e.target.value)}
+          {!demo &&
+            (Object.keys(ledger ?? {}).length > 0 ||
+              manualBudget ||
+              view === "finance") && (
+              <button
+                type="button"
+                aria-current={view === "finance" ? "page" : undefined}
+                onClick={() => {
+                  if (showSection("finance")) setBudgetPartner(null);
+                }}
               >
-                {data?.editions
-                  .toSorted((a, b) => b.year - a.year)
-                  .map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.name}
-                      {e.archived ? " · archiv" : ""}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <ThemeSwitch />
-          </div>
-        </header>
+                Rozpočet
+              </button>
+            )}
+          {!demo && (
+            <button
+              type="button"
+              aria-current={view === "intake" ? "page" : undefined}
+              onClick={() => showSection("intake")}
+            >
+              Podklady k importu
+            </button>
+          )}
+          {!demo && (
+            <a
+              href={appPath("/crew")}
+              onClick={(event) => {
+                if (
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey ||
+                  event.button !== 0
+                )
+                  return;
+                if (!canLeave(true)) event.preventDefault();
+              }}
+            >
+              Lidi a crew <span aria-hidden="true">↗</span>
+            </a>
+          )}
+        </nav>
+        <div className="partner-tools">
+          <ThemeSwitch />
+          <details className="partner-account">
+            <summary>
+              {demo
+                ? "Ukázkový prostor"
+                : member?.display_name || "Přihlášený uživatel"}
+            </summary>
+            <div className="partner-account-menu">
+              <p className="small muted">
+                {demo
+                  ? "Fiktivní data"
+                  : member?.role === "viewer"
+                    ? "Pouze čtení"
+                    : "Interní management"}
+              </p>
+              {!demo && (
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => {
+                    if (canLeave(true)) void logout();
+                  }}
+                >
+                  Odhlásit se
+                </button>
+              )}
+            </div>
+          </details>
+        </div>
+      </header>
+      <div className="workspace">
         <main id="content">
           <div className="banners">
             {demo && (
@@ -961,6 +1023,14 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   await refresh();
                 }}
               />
+            ) : view === "fulfillments" ? (
+              <PartnerFulfillments
+                rows={fulfillmentList}
+                year={edition.year}
+                filter={fulfillmentFilter}
+                onFilter={setFulfillmentFilter}
+                onOpen={openFulfillment}
+              />
             ) : view === "intake" ? (
               <Intake
                 year={edition.year}
@@ -990,7 +1060,16 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   data={data}
                   prospect={p}
                   canEdit={canEdit}
-                  onBack={() => setSelected(null)}
+                  onBack={() => {
+                    if (!canLeave()) return;
+                    detailEditing.current = false;
+                    setSelected(null);
+                    setFocusDeliverable(null);
+                    if (fromFulfillments) {
+                      setFromFulfillments(false);
+                      setView("fulfillments");
+                    }
+                  }}
                   onEdit={() => setDraft(partnerInput(data, p))}
                   onFinishPartner={finishPartnerField}
                   onSave={savedDeliverable}
@@ -998,6 +1077,9 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                     await refresh();
                   }}
                   initialFinance={partnerFinance}
+                  focusDeliverable={focusDeliverable}
+                  backLabel={fromFulfillments ? "← Zpět na plnění" : undefined}
+                  onEditingChange={setDetailEditing}
                   finance={
                     selectedLedger && (
                       <PartnerLedger
@@ -2112,6 +2194,9 @@ function PartnerDetail({
   onReload,
   initialFinance,
   finance,
+  focusDeliverable = null,
+  backLabel = "← Všichni partneři",
+  onEditingChange,
 }: {
   data: Data;
   prospect: Prospect;
@@ -2128,6 +2213,9 @@ function PartnerDetail({
   onReload: () => Promise<void>;
   initialFinance: boolean;
   finance?: ReactNode;
+  focusDeliverable?: string | null;
+  backLabel?: string;
+  onEditingChange?: (editing: boolean) => void;
 }) {
   const o = data.organizations.find((o) => o.id === p.organization_id)!;
   const c = data.people.find((c) => c.id === o.primary_contact_id);
@@ -2136,7 +2224,27 @@ function PartnerDetail({
   const partnerHistory = data.partnerHistory
     .filter((record) => record.organization_id === o.id)
     .sort((a, b) => b.year - a.year);
-  const [draft, setDraft] = useState<DeliverableInput | null>(null);
+  const [draft, setDraft] = useState<DeliverableInput | null>(() => {
+    const target =
+      canEdit && (p.status === "potvrzen" || p.status === "uzavřeno")
+        ? ds.find((d) => d.id === focusDeliverable)
+        : undefined;
+    return target ? { ...target, due_on: target.due_on || "" } : null;
+  });
+  useEffect(() => {
+    onEditingChange?.(!!draft);
+    return () => onEditingChange?.(false);
+  }, [draft, onEditingChange]);
+  useEffect(() => {
+    if (!focusDeliverable) return;
+    const target = document.getElementById(`deliverable-${focusDeliverable}`);
+    if (!target) return;
+    target.scrollIntoView({ block: "center" });
+    (
+      target.querySelector<HTMLElement>("input:not([readonly]), select") ??
+      target
+    ).focus();
+  }, [focusDeliverable]);
   const [tab, setTab] = useState(
     initialFinance && finance ? "finance" : "overview",
   );
@@ -2200,7 +2308,7 @@ function PartnerDetail({
   return (
     <section>
       <button className="back" onClick={onBack}>
-        ← Všichni partneři
+        {backLabel}
       </button>
       <div className="section-heading">
         <div>
@@ -2416,7 +2524,12 @@ function PartnerDetail({
                 </div>
               )}
               {ds.map((d) => (
-                <article className="deliverable" key={d.id}>
+                <article
+                  className="deliverable"
+                  key={d.id}
+                  id={`deliverable-${d.id}`}
+                  tabIndex={-1}
+                >
                   {draft?.id === d.id && editable ? (
                     deliveryEditor(draft)
                   ) : (
