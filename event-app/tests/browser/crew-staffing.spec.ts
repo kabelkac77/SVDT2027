@@ -353,6 +353,13 @@ test("My Service refreshes a moved shift in place, states its scope, survives an
     });
     await expect(own).toContainText("08:00–10:00 · Potvrzeno");
     await expect(stamp).toBeVisible();
+    const serviceActions = page.getByRole("button", {
+      name: /^(Obnovit|Načíst znovu|Zkusit načíst znovu)/,
+    });
+    await expect(serviceActions).toHaveCount(1);
+    await expect(
+      page.getByRole("button", { name: "Obnovit", exact: true }),
+    ).toHaveCount(0);
     await expect(
       page.getByRole("complementary", { name: "Testovací prostředí" }),
     ).toBeInViewport();
@@ -388,6 +395,12 @@ test("My Service refreshes a moved shift in place, states its scope, survives an
     ).toHaveCount(0);
     await expect(stamp).toHaveCount(0);
     await expect(refresh).toBeFocused();
+    await expect(failure).toContainText(
+      "Celá služba byla naposledy načtena v",
+    );
+    await expect(failure).not.toContainText(";");
+    await expect(page.locator("main").getByRole("alert")).toHaveCount(1);
+    await expect(serviceActions).toHaveCount(2);
 
     unavailable = false;
     await failure
@@ -396,6 +409,18 @@ test("My Service refreshes a moved shift in place, states its scope, survives an
     await expect(failure).toHaveCount(0);
     await expect(own).toContainText("08:00–10:00 · Potvrzeno");
     await expect(stamp).toBeVisible();
+    await expect(refresh).toBeFocused();
+
+    unavailable = true;
+    await refresh.click();
+    await expect(failure).toBeVisible();
+    await expect(own).toContainText("Stav neověřen");
+    unavailable = false;
+    await refresh.click();
+    await expect(failure).toHaveCount(0);
+    await expect(own).toContainText("08:00–10:00 · Potvrzeno");
+    await expect(stamp).toBeVisible();
+    await expect(serviceActions).toHaveCount(1);
     await expect(refresh).toBeFocused();
 
     await database.write(f.admin, "shift", {
@@ -423,6 +448,11 @@ test("My Service refreshes a moved shift in place, states its scope, survives an
     await expect(
       page.getByRole("button", { name: "Moje služba", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
+    await expect(serviceActions).toHaveCount(1);
+    await page.getByRole("button", { name: "Úkoly", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Obnovit", exact: true }).first(),
+    ).toBeVisible();
   } finally {
     await database.db.close();
   }

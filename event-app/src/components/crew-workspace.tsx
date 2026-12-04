@@ -60,6 +60,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
   const [crewLoadedAt, setCrewLoadedAt] = useState<number | null>(null);
 
   const [workspaceView, setWorkspaceView] = useState<CrewView | null>(null);
+  const [serviceView, setServiceView] = useState(false);
   const operationsGuardRef = useRef<() => boolean>(() => true);
   const registerOperationsGuard = useCallback((guard: () => boolean) => { operationsGuardRef.current = guard; }, []);
 
@@ -428,6 +429,8 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
 
   const activeView = workspaceView ?? (role === "member" ? "operations" : "crew");
   const showCrew = activeView === "crew";
+  const inService =
+    activeView === "operations" && serviceView && Boolean(edition && data);
   function switchWorkspace(next: CrewView) {
     if (!requestLeave()) return;
     setWorkspaceView(next);
@@ -473,17 +476,21 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
           {edition?.archived && (
             <p className="crew-archive-notice">Tento ročník je archivovaný, data jsou jen pro čtení.</p>
           )}
-          <p className="crew-local-notice">
-            Sdílená evidence. Současná místní data se sem nepřenášejí automaticky; změny od ostatních načteš tlačítkem Obnovit.
-          </p>
-          <button type="button" onClick={retry} disabled={saving}>Obnovit</button>
+          {!inService && (
+            <>
+              <p className="crew-local-notice">
+                Sdílená evidence. Současná místní data se sem nepřenášejí automaticky; změny od ostatních načteš tlačítkem Obnovit.
+              </p>
+              <button type="button" onClick={retry} disabled={saving}>Obnovit</button>
+            </>
+          )}
           <ThemeSwitch />
         </div>
         {showCrew && <div className="section-heading compact"><h1>Lidi a crew</h1></div>}
         {pendingKind && <p className="muted">Nejdřív ulož nebo zahoď rozepsanou část.</p>}
 
         {loading && <p role="status">Načítání…</p>}
-        {loadError && (
+        {loadError && !inService && (
           <p role="alert" className="crew-error">
             {loadError}{" "}
             <button type="button" onClick={retryRead} disabled={saving}>
@@ -625,7 +632,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
           </section>
         )}
         </>}
-        {activeView === "operations" && edition && data && <OperationsPanel key={`${userId}:${edition.id}`} edition={edition} crew={data} userId={userId} onGuardChange={registerOperationsGuard} crewReadAt={crewLoadedAt} crewFailed={Boolean(loadError)} onRefreshCrew={refreshCrewForService} />}
+        {activeView === "operations" && edition && data && <OperationsPanel key={`${userId}:${edition.id}`} edition={edition} crew={data} userId={userId} onGuardChange={registerOperationsGuard} crewReadAt={crewLoadedAt} crewFailed={Boolean(loadError)} onRefreshCrew={refreshCrewForService} onServiceViewChange={setServiceView} />}
         {activeView === "staffing" && edition && role && <CrewStaffingPanel key={`${userId}:${edition.id}`} edition={edition.id} />}
         {activeView === "brigades" && edition && role && <BrigadesPanel key={`${userId}:${edition.id}`} edition={edition.id} />}
       </main>

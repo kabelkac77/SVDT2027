@@ -45,6 +45,7 @@ export function OperationsPanel({
   crewReadAt,
   crewFailed = false,
   onRefreshCrew,
+  onServiceViewChange,
 }: {
   edition: Edition;
   crew: CrewData;
@@ -53,6 +54,7 @@ export function OperationsPanel({
   crewReadAt?: number | null;
   crewFailed?: boolean;
   onRefreshCrew?: () => Promise<boolean>;
+  onServiceViewChange?: (active: boolean) => void;
 }) {
   const {
     data,
@@ -72,7 +74,6 @@ export function OperationsPanel({
     openGrant,
     change,
     cancel,
-    reload,
     reload,
     save,
     readAt,
@@ -138,6 +139,15 @@ export function OperationsPanel({
       serviceButton.current?.focus();
     hadServiceFailure.current = failed;
   }, [failureKey]);
+
+  useEffect(() => {
+    onServiceViewChange?.(view === "service");
+  }, [view, onServiceViewChange]);
+
+  useEffect(
+    () => () => onServiceViewChange?.(false),
+    [onServiceViewChange],
+  );
 
   async function refreshService() {
     if (serviceBusy.current) return;
@@ -367,7 +377,7 @@ export function OperationsPanel({
             {serviceFailures.length > 0 && (
               <div role="alert" tabIndex={-1} className="error">
                 <p>
-                  {`${serviceFailures.join(", ").replace(/^./, (c) => c.toUpperCase())} se nepodařilo načíst. Zobrazené údaje nemusí být aktuální${fullTime ? `; celou službu se naposledy podařilo načíst v ${fullTime}` : ""}.`}
+                  {`${serviceFailures.join(", ").replace(/^./, (c) => c.toUpperCase())} se nepodařilo načíst. Zobrazené údaje nemusí být aktuální.${fullTime ? ` Celá služba byla naposledy načtena v ${fullTime}.` : ""}`}
                 </p>
                 <button
                   type="button"
@@ -457,7 +467,7 @@ export function OperationsPanel({
       )}
 
       {loading && <p role="status">Načítání…</p>}
-      {error && (
+      {error && !(view === "service" && readFailed) && (
         <div role="alert" className="error" tabIndex={-1}>
           <p>{error}</p>
           <button
