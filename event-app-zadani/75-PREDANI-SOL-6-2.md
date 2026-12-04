@@ -2,6 +2,8 @@
 
 _1. 12. 2026 · pracovní zadání pro Codex Sol 6.2 · první dodávka Partnerů_
 
+> Od 4. 12. platí [nové rozdělení práce](HANDOFF-CLAUDE.md). Původní výchozí větev a pokyny pro Sola níže patří k této starší kartě. Výsledky přejímky zůstávají v platnosti pro uvedené verze.
+
 ## Kde začít
 
 Výchozí větev v [repozitáři SVDT2027](https://github.com/kabelkac77/SVDT2027) je `codex/partneri-rocnik`. Navazuje na [PR82](https://github.com/kabelkac77/SVDT2027/pull/82) a obsahuje také místně vyzkoušené částky a faktury Partnerů. Poslední změna aplikačního kódu před tímto předáním je `8176c39`, poslední předchozí produktové rozhodnutí je `23669e9`. Při startu porovnej výchozí SHA z předávací zprávy se vzdálenou větví a ověř návaznost případných novějších commitů. Vývojovou větev založ z dohodnutého základu.

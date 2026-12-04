@@ -2,10 +2,10 @@
 
 Tato složka je source of truth pro organizační strukturu SVDT 2027 a připravovanou eventovou aplikaci.
 
-**Aktuální vstup pro vývoj i review** je [předání pro Sol 6.2](75-PREDANI-SOL-6-2.md). Obsahuje první kartu, větev, akceptační seznam, postup předání k nezávislé kontrole a startovací prompt.
+**Aktuální vstup pro vývoj a kontrolu** je [předání Claude Code přes GitHub](HANDOFF-CLAUDE.md). Produktové priority zůstávají v [rozhodnutí 74](74-PRODUKTOVE-ROZHODNUTI.md).
 
 ## Dokumenty
-- HANDOFF-CLAUDE.md zachovává historii průběhu do listopadu 2026.
+- [Původní předání Solovi](75-PREDANI-SOL-6-2.md) zachovává historii vývoje a přejímku Partnerů.
 - CONTEXT.md — organizační kontext, role, procesy a rozhodnutí.
 - APP_ARCHITECTURE.md — hrubá architektura aplikace.
 - BACKLOG.md — otevřené body, podklady a další práce.

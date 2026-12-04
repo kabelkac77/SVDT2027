@@ -1,6 +1,21 @@
 # Předání organizační aplikace SVDT do Claude Code
 
-Historický záznam. Od 1. 12. 2026 se přímý vývoj v Codexu a review řídí [předáním pro Sol 6.2](75-PREDANI-SOL-6-2.md).
+## Jak pracujeme od 4. 12. 2026
+
+Claude Code připravuje kód a opravy. Codex vede produkt, spravuje Git a odpovídá za nezávislou kontrolu. Vojta řeší produktová rozhodnutí a provozní souhlasy. Výběr úkolu, jeho verze a výsledky jsou dohledatelné na GitHubu.
+
+1. **Zadání.** Codex otevře nebo vybere jedno issue s cílem, rozsahem a ověřitelným výsledkem. Ověří autora, aktuální základ a návaznost otevřených PR. Před zápisem porovná stav a dotčené soubory v původní i vývojové kopii. Při překryvu s registracemi nebo veřejným webem nejprve vyřeší souběh. Každou kartu zpracuje v čisté samostatné větvi.
+2. **Implementace.** Codex připraví pro místní Claude Code jen zkontrolované veřejné soubory z konkrétního commitu a seznam povolených změn. U [nástroje předání](../event-app/tools/claude_handoff.py) nejprve ověří zadání pomocí `--dry-run`. Samotné založení issue model nespouští. Před odesláním ověří přihlášení a dostupnou kapacitu stávajícího předplatného bez příplatků. Při překážce uvede, co zůstává neprovedené. Claude vrací návrh souborů bez přístupu k provozu.
+3. **Kontrola.** Codex projde celý rozdíl, zkontroluje souběžné změny, spustí přiměřené testy na fiktivních datech a aktualizuje stav a rozhodnutí. Do Draft PR přidá vazbu na issue, přesnou verzi, výsledek a omezení. Opravu vrací Claude Code s konkrétním postupem zopakování na ověřené verzi. Po změně kontrolu dotčeného chování zopakuje.
+4. **Provoz.** Bez automatického sloučení, zápisu do `main`, nasazení nebo obnovení hodinového sledování. Soukromé podklady, přístupy, skutečná evidence a zálohy zůstávají mimo předání i veřejný Git. Změny databáze, práv, skutečný import a vydání vyžadují samostatné schválení podle [postupu Crew](82-PREJIMKA-A-AKTIVACE-CREW.md).
+
+### Výchozí bod při změně rolí
+
+Poslední převzatý kód je [PR #91](https://github.com/kabelkac77/SVDT2027/pull/91) na `46ec7b80d60807c07432042d6038e4a38fae6c5a`. Ověř aktuální stav před každou další kartou. První připravené zadání [#92](https://github.com/kabelkac77/SVDT2027/issues/92) navazuje na zkoušku obnovy a lze je řešit bez přístupu k živé databázi.
+
+Pro produkt platí [rozhodnutí 74](74-PRODUKTOVE-ROZHODNUTI.md), [aktuální stav](IMPLEMENTATION-STATUS.md), [rozhodovací log](DECISIONS.md) a [backlog](BACKLOG.md). [Předání Solovi](75-PREDANI-SOL-6-2.md) a následující záznamy zachycují dřívější stav. Jejich staré pokyny k zahájení práce se znovu nespouštějí.
+
+---
 
 ## 2026-11-29 — testovací web68
 

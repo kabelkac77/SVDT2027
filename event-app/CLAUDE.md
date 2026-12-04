@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Pro převzetí projektu použij `/svdt-start`. Podrobný stav, mapa souborů a první úkol jsou v `../event-app-zadani/HANDOFF-CLAUDE.md`.
+Aktuální postup je v [předání vývoje](../event-app-zadani/HANDOFF-CLAUDE.md). Při předání přes GitHub pracuj jen na vybrané kartě a s výslovně předanými soubory. Vrať návrh změn. Testy, Git a nezávislou kontrolu zajišťuje Codex. Následující příkazy se týkají pouze interaktivní práce, pokud jsou dostupné.
 
 Projektové skills v `.claude/skills/`:
 - `/svdt-start` — načtení zadání a ověření výchozího stavu.
