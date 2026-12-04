@@ -34,13 +34,13 @@
   gap: 8px;
 }
 .partner-v9
-  :is(.pv9-toolbar, .pv9-chips, .pv9-quick)
+  :is(.pv9-toolbar, .pv9-chips, .pv9-quick, .pv9-filters)
   :is(input:not([type="checkbox"]), select) {
   min-height: 36px;
   margin: 0;
   padding: 4px 12px;
 }
-.partner-v9 :is(.pv9-toolbar, .pv9-chips) :is(button, summary) {
+.partner-v9 :is(.pv9-toolbar, .pv9-chips, .pv9-filters) :is(button, summary) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -51,12 +51,14 @@
   background: var(--svdt-bg-elevated);
   color: var(--svdt-text);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 20px;
   white-space: nowrap;
   cursor: pointer;
 }
-.partner-v9 :is(.pv9-toolbar, .pv9-chips) :is(button, summary):hover {
+.partner-v9
+  :is(.pv9-toolbar, .pv9-chips, .pv9-filters)
+  :is(button, summary):hover {
   background: var(--svdt-hover);
 }
 .partner-v9 .pv9-toolbar summary {
@@ -70,7 +72,19 @@
   color: var(--svdt-text-soft);
   font-size: 12px;
 }
+.partner-v9 .pv9-toolbar .pv9-more > summary {
+  min-width: 44px;
+  justify-content: center;
+}
+.partner-v9 .pv9-toolbar .pv9-more > summary::after {
+  content: none;
+}
+.partner-v9 .pv9-caret {
+  color: var(--svdt-text-soft);
+  font-size: 12px;
+}
 .partner-v9 .pv9-toolbar details[open] > summary,
+.partner-v9 .pv9-toolbar button[aria-expanded="true"],
 .partner-v9 .pv9-toolbar button[aria-pressed="true"] {
   border-color: var(--svdt-text);
   box-shadow: inset 0 -4px 0 var(--pv9-red);
@@ -100,20 +114,19 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.partner-v9 .pv9-check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.partner-v9 .pv9-toolbar .pv9-reveal {
   min-height: 36px;
-  margin: 0;
+  padding: 0 4px;
+  border-color: transparent;
+  background: transparent;
   color: var(--svdt-text-mid);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0;
-  white-space: nowrap;
-  cursor: pointer;
+  font-weight: 500;
+  text-align: left;
+  white-space: normal;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
-.partner-v9 .pv9-toolbar input[type="checkbox"] {
+.partner-v9 :is(.pv9-toolbar, .pv9-filters) input[type="checkbox"] {
   flex: 0 0 auto;
   width: 16px;
   height: 16px;
@@ -128,9 +141,9 @@
 .partner-v9 .pv9-panel {
   position: absolute;
   top: calc(100% + 4px);
-  left: 0;
+  right: 0;
   z-index: 15;
-  width: min(720px, calc(100vw - 32px));
+  width: min(400px, calc(100vw - 32px));
   max-height: min(70vh, 560px);
   overflow: auto;
   padding: 12px;
@@ -139,16 +152,20 @@
   background: var(--svdt-bg-card);
   color: var(--svdt-text);
   box-shadow: 0 8px 24px #0006;
+  font-size: 13px;
   white-space: normal;
 }
-.partner-v9 .pv9-legend .pv9-panel {
-  left: auto;
-  right: 0;
-  width: min(400px, calc(100vw - 32px));
-  font-size: 13px;
-}
-.partner-v9 .pv9-legend .pv9-panel p {
+.partner-v9 .pv9-panel p {
   margin: 8px 0 0;
+}
+.partner-v9 .pv9-panel-title {
+  margin: 12px 0 8px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.partner-v9 .pv9-more .pv9-panel > button {
+  width: 100%;
+  justify-content: flex-start;
 }
 .partner-v9 .pv9-legend-list {
   display: grid;
@@ -175,9 +192,21 @@
     var(--svdt-bg-card)
   );
 }
+/* Filters: one shared panel in the page flow right under the toolbar. */
+.partner-v9 .pv9-filters {
+  margin: 0 0 8px;
+  padding: 12px;
+  border: 1px solid var(--svdt-line-strong);
+  border-radius: 8px;
+  background: var(--svdt-bg-card);
+  color: var(--svdt-text);
+}
+.partner-v9 .pv9-filters:focus:not(:focus-visible) {
+  outline: none;
+}
 .partner-v9 .pv9-panel-body {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 12px 16px;
   min-width: 0;
   margin: 0;
@@ -198,46 +227,76 @@
   padding: 0;
   color: var(--svdt-text-soft);
   font-size: 12px;
+  line-height: 16px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.partner-v9 .pv9-facet label {
+.partner-v9 .pv9-chip-row {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.partner-v9 .pv9-option {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
   min-height: 32px;
   margin: 0;
+  padding: 4px 12px 4px 8px;
+  border: 1px solid var(--svdt-line-strong);
+  border-radius: 999px;
+  background: var(--svdt-bg-soft);
   color: var(--svdt-text);
   font-size: 13px;
   font-weight: 500;
+  line-height: 20px;
   letter-spacing: 0;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
+.partner-v9 .pv9-option:has(input:checked) {
+  border-color: var(--svdt-text);
+  background: var(--svdt-bg-elevated);
+  box-shadow: inset 0 -2px 0 var(--pv9-red);
+}
+.partner-v9 .pv9-option:has(input:focus-visible) {
+  outline: 2px solid var(--svdt-text);
+  outline-offset: 2px;
+}
 .partner-v9 .pv9-option-count {
-  margin-left: auto;
   color: var(--svdt-text-soft);
   font-variant-numeric: tabular-nums;
 }
 .partner-v9 .pv9-facet-actions {
-  display: flex;
+  display: inline-flex;
   gap: 4px;
-  margin-bottom: 4px;
 }
-.partner-v9 .pv9-toolbar .pv9-facet-actions button {
-  min-height: 28px;
+.partner-v9 .pv9-filters .pv9-facet-actions button {
+  min-height: 32px;
   padding: 0 8px;
+  border-color: transparent;
   background: transparent;
-  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.partner-v9 .pv9-sort-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .partner-v9 .pv9-sort label {
   display: grid;
+  flex: 1 1 140px;
   gap: 4px;
-  margin: 0 0 8px;
+  margin: 0;
   color: var(--svdt-text-mid);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: default;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 .partner-v9 .pv9-panel-actions {
   display: flex;
@@ -281,7 +340,7 @@
   text-underline-offset: 4px;
 }
 .partner-v9
-  :is(.pv9-toolbar, .pv9-chips, .pv9-quick, .pv9-detail)
+  :is(.pv9-toolbar, .pv9-chips, .pv9-filters, .pv9-quick, .pv9-detail)
   :focus-visible {
   outline: 2px solid var(--svdt-text);
   outline-offset: 2px;
@@ -439,11 +498,22 @@
     grid-area: search;
     min-width: 0;
   }
-  .partner-v9 .pv9-filters {
+  .partner-v9 .pv9-filter-toggle {
     grid-area: filters;
   }
   .partner-v9 .pv9-meta {
     grid-area: meta;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .partner-v9 .pv9-shown {
+    font-size: 14px;
+  }
+  .partner-v9 .pv9-more {
+    margin-left: auto;
+  }
+  .partner-v9 .pv9-panel {
+    max-height: max(200px, calc(100dvh - 340px));
   }
   .partner-v9 .pv9-pop {
     position: static;
@@ -458,25 +528,27 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .partner-v9
-    :is(.pv9-toolbar, .pv9-chips, .pv9-quick, .pv9-detail)
+    :is(.pv9-toolbar, .pv9-chips, .pv9-filters, .pv9-quick, .pv9-detail)
     :is(input:not([type="checkbox"]), select, textarea) {
     min-height: 44px;
     font-size: 16px;
   }
   .partner-v9
-    :is(.pv9-toolbar, .pv9-chips, .pv9-quick, .pv9-detail)
+    :is(.pv9-toolbar, .pv9-chips, .pv9-filters, .pv9-quick, .pv9-detail)
     :is(button, summary) {
     min-height: 44px;
   }
-  .partner-v9 .pv9-toolbar .pv9-facet-actions button,
+  .partner-v9 .pv9-filters .pv9-facet-actions button,
   .partner-v9 .pv9-chips ul button,
   .partner-v9 .pv9-quick-form .form-actions button,
   .partner-v9 .pv9-detail .back {
     min-height: 44px;
   }
-  .partner-v9 .pv9-check,
-  .partner-v9 .pv9-facet label {
+  .partner-v9 .pv9-toolbar .pv9-reveal,
+  .partner-v9 .pv9-option,
+  .partner-v9 .pv9-sort label {
     min-height: 44px;
+    font-size: 14px;
   }
   .partner-v9 .pv9-quick {
     padding: 12px;

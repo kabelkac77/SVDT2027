@@ -5,17 +5,7 @@
   font-family: Exo, var(--svdt-font), sans-serif;
 }
 .partner-v9 .partner-topbar {
-  /* Light bar surface in both themes; children read these local tokens. */
-  color-scheme: light;
-  --svdt-bg: #ffffff;
-  --svdt-bg-soft: #fbfcfe;
-  --svdt-bg-elevated: #e8edf4;
-  --svdt-hover: #e4eaf2;
-  --svdt-text: #172330;
-  --svdt-text-mid: #354456;
-  --svdt-text-soft: #47586d;
-  --svdt-border: #cbd4df;
-  --svdt-line-strong: #8190a3;
+  /* Follows the selected light or dark theme. */
   position: sticky;
   top: 0;
   z-index: 20;
@@ -25,11 +15,17 @@
   gap: 0 16px;
   min-height: 56px;
   padding: 0 24px;
-  background: var(--svdt-bg);
+  background: var(--svdt-bg-card);
   color: var(--svdt-text);
   border-bottom: 1px solid var(--svdt-border);
 }
+@media (min-width: 1280px) {
+  .partner-v9 .partner-topbar {
+    flex-wrap: nowrap;
+  }
+}
 .partner-v9 .partner-brand {
+  flex: 0 0 auto;
   font-weight: 900;
   font-size: 20px;
   letter-spacing: -0.04em;
@@ -37,16 +33,27 @@
   text-decoration: none;
   color: var(--svdt-text);
 }
-.partner-v9 .partner-edition select {
+.partner-v9 .partner-edition {
+  flex: 0 1 auto;
   width: auto;
+  min-width: 0;
+  max-width: 160px;
   min-height: 36px;
   margin: 0;
   padding: 4px 8px;
-  font-size: 13px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+/* Archived edition: dashed amber frame in addition to the text label. */
+.partner-v9 .partner-edition[data-archived] {
+  border-style: dashed;
+  border-color: var(--svdt-due);
+  color: var(--svdt-due);
 }
 .partner-v9 .partner-nav {
   display: flex;
   align-self: stretch;
+  min-width: 0;
   gap: 4px;
   overflow-x: auto;
 }
@@ -60,8 +67,8 @@
   border-radius: 0;
   background: none;
   color: var(--svdt-text-mid);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   box-shadow: inset 0 -4px 0 transparent;
@@ -84,52 +91,149 @@
   border-radius: 999px;
   background: var(--pv9-red);
   color: #ffffff;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 20px;
   text-align: center;
 }
 .partner-v9 .partner-tools {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 8px;
   margin-left: auto;
+}
+.partner-v9 .pv9-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--svdt-line-strong);
+  border-radius: 6px;
+  background: var(--svdt-bg-elevated);
+  color: var(--svdt-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+}
+.partner-v9 .pv9-icon-button:hover {
+  background: var(--svdt-hover);
+}
+.partner-v9 .pv9-icon-button svg {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
 }
 .partner-v9 .partner-account {
   position: relative;
 }
 .partner-v9 .partner-account summary {
-  display: block;
-  max-width: 200px;
-  min-height: 36px;
-  padding: 4px 12px;
-  border: 1px solid var(--svdt-line-strong);
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 26px;
+  max-width: 220px;
   list-style: none;
-  cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .partner-v9 .partner-account summary::-webkit-details-marker {
   display: none;
+}
+.partner-v9 .partner-account[open] > summary {
+  box-shadow: inset 0 -4px 0 var(--pv9-red);
+}
+.partner-v9 .partner-account-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .partner-v9 .partner-account-menu {
   position: absolute;
   right: 0;
   top: calc(100% + 4px);
   z-index: 40;
-  min-width: 200px;
+  display: grid;
+  gap: 4px;
+  min-width: 220px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 140px);
+  overflow: auto;
   padding: 12px;
   border: 1px solid var(--svdt-border);
   border-radius: 8px;
-  background: var(--svdt-bg);
-  box-shadow: 0 8px 24px #0003;
+  background: var(--svdt-bg-card);
+  color: var(--svdt-text);
+  box-shadow: 0 8px 24px #0005;
 }
 .partner-v9 .partner-account-menu p {
-  margin: 0 0 8px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.partner-v9 .partner-account-menu > :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--svdt-text);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+}
+.partner-v9 .partner-account-menu > :is(a, button):hover {
+  background: var(--svdt-hover);
+}
+.partner-v9 .partner-account-menu > [aria-current="page"] {
+  box-shadow: inset 4px 0 0 var(--pv9-red);
+}
+.partner-v9 .partner-account-menu > .partner-menu-secondary {
+  display: none;
+}
+
+/* Test and demo notices stay visible, but compact. */
+body:has(.partner-v9) .test-environment {
+  padding: 4px 16px;
+  font-size: 12px;
+  line-height: 20px;
+}
+.partner-v9 .banners > * {
+  margin-bottom: 8px;
+}
+.partner-v9 .notice.pv9-demo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 36px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--pv9-red);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--pv9-red) 10%, var(--svdt-bg-card));
+  color: var(--svdt-text);
+  font-size: 13px;
+  line-height: 20px;
+}
+.partner-v9 .pv9-demo strong {
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--pv9-red);
+  color: #ffffff;
+  letter-spacing: 0.06em;
+}
+.partner-v9 .pv9-demo button {
+  min-height: 32px;
+  padding: 0 8px;
+  color: var(--svdt-text);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .partner-v9 .deliverable:focus {
   outline: 2px solid var(--svdt-text);
@@ -246,21 +350,47 @@
   }
 }
 @media (max-width: 639px) {
+  /* One 56 px row down to 320 px: brand, edition, theme and account icons. */
   .partner-v9 .partner-topbar {
-    gap: 8px;
-    padding: 4px 12px;
+    flex-wrap: nowrap;
+    gap: 4px;
+    height: 56px;
+    padding: 0 12px;
   }
   .partner-v9 .partner-brand {
-    line-height: 48px;
+    margin-right: 4px;
+    font-size: 18px;
   }
-  .partner-v9 .partner-edition select {
-    max-width: 40vw;
+  .partner-v9 .partner-edition {
+    min-height: 44px;
+    max-width: 144px;
+    padding: 4px 6px;
+    font-size: 16px;
+  }
+  .partner-v9 .partner-tools {
+    gap: 4px;
+  }
+  .partner-v9 .pv9-icon-button {
+    min-width: 44px;
+    min-height: 44px;
   }
   .partner-v9 .partner-account summary {
-    max-width: 112px;
+    width: 44px;
+    padding: 0;
   }
-  .partner-v9 .theme-switch button {
-    padding: 4px 8px;
+  .partner-v9 .partner-account-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* Less frequent sections move from the bottom bar into the account menu. */
+  .partner-v9 .partner-nav > .partner-nav-secondary {
+    display: none;
+  }
+  .partner-v9 .partner-account-menu > .partner-menu-secondary {
+    display: flex;
   }
   .partner-v9 .partner-nav {
     position: fixed;
@@ -268,18 +398,19 @@
     z-index: 30;
     margin: 0;
     padding: 0 0 env(safe-area-inset-bottom);
-    background: var(--svdt-bg);
+    overflow: hidden;
+    background: var(--svdt-bg-card);
     border-top: 1px solid var(--svdt-border);
-    box-shadow: 0 -4px 16px #0002;
+    box-shadow: 0 -4px 16px #0003;
   }
   .partner-v9 .partner-nav > :is(a, button) {
-    flex: 1 0 auto;
-    flex-direction: column;
+    flex: 1 1 0;
+    min-width: 0;
     justify-content: center;
-    gap: 0;
+    gap: 4px;
     min-height: 56px;
     padding: 4px 8px;
-    font-size: 11px;
+    font-size: 14px;
     box-shadow: inset 0 4px 0 transparent;
   }
   .partner-v9 .partner-nav > [aria-current="page"] {
@@ -288,12 +419,22 @@
   .partner-v9 main#content {
     padding-bottom: calc(88px + env(safe-area-inset-bottom));
   }
+  body:has(.partner-v9) .test-environment {
+    padding: 6px 12px;
+    line-height: 16px;
+  }
+  .partner-v9 .notice.pv9-demo {
+    font-size: 14px;
+  }
+  .partner-v9 .pv9-demo button {
+    min-height: 44px;
+  }
   /* The on-screen keyboard needs the space: hide the bottom bar while typing. */
   .partner-v9:has(
       :is(
-          input:not([type="checkbox"], [type="radio"], [type="button"]),
-          textarea
-        ):focus
+        input:not([type="checkbox"], [type="radio"], [type="button"]),
+        textarea
+      ):focus
     )
     .partner-nav {
     display: none;

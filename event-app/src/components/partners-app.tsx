@@ -19,6 +19,8 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
+  type MouseEvent as ReactMouseEvent,
 } from "react";
 import {
   Data,
@@ -122,6 +124,94 @@ function Badge({ value }: { value: string }) {
     >
       {statusLabel(value)}
     </span>
+  );
+}
+const themeKey = "svdt-color-theme";
+function subscribeTheme(notify: () => void) {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+  return () => observer.disconnect();
+}
+// Same stored theme choice as ThemeSwitch, shown as one compact icon toggle.
+function PartnerThemeToggle() {
+  const theme = useSyncExternalStore(
+    subscribeTheme,
+    () => document.documentElement.dataset.theme,
+    () => undefined,
+  );
+  const dark = theme === "dark";
+  return (
+    <button
+      type="button"
+      className="pv9-icon-button pv9-theme"
+      aria-pressed={dark}
+      title="Přepnout světlý / tmavý režim"
+      onClick={() => {
+        const value = dark ? "light" : "dark";
+        const root = document.documentElement;
+        root.dataset.theme = value;
+        root.dataset.themeChoice = value;
+        try {
+          localStorage.setItem(themeKey, value);
+        } catch {
+          // The current page still uses the selected theme.
+        }
+      }}
+    >
+      <span className="sr-only">Tmavý režim</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        {dark ? (
+          <path
+            d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+        ) : (
+          <>
+            <circle
+              cx="12"
+              cy="12"
+              r="4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            />
+            <path
+              d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </>
+        )}
+      </svg>
+    </button>
+  );
+}
+function AccountIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle
+        cx="12"
+        cy="8"
+        r="4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+      <path
+        d="M4 21a8 8 0 0 1 16 0"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
   );
 }
 function Field({
@@ -793,6 +883,56 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     setFulfillmentFilter({ mode: "open", search: "" });
     setView((current) => (current === "fulfillments" ? current : "partners"));
   }
+  const accountName = demo
+    ? "Ukázkový prostor"
+    : member?.display_name || "Přihlášený účet";
+  // Only facts from the verified session and the current membership.
+  const accessLabel = demo
+    ? "Fiktivní data"
+    : !member
+      ? "Bez přístupu k vybranému ročníku"
+      : edition?.archived
+        ? "Archivovaný ročník · pouze ke čtení"
+        : member.role === "viewer"
+          ? "Pouze ke čtení"
+          : "Může upravovat partnery";
+  function leaveToCrew(event: ReactMouseEvent<HTMLAnchorElement>) {
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    )
+      return;
+    if (!canLeave(true)) event.preventDefault();
+  }
+  function closeAccount(element: HTMLElement) {
+    const menu = element.closest("details");
+    if (menu) menu.open = false;
+  }
+  // Import and crew sit in the top navigation; on phones in the account menu.
+  function secondaryLinks(className: string) {
+    if (demo) return null;
+    return (
+      <>
+        <button
+          type="button"
+          className={className}
+          aria-current={view === "intake" ? "page" : undefined}
+          onClick={(event) => {
+            closeAccount(event.currentTarget);
+            showSection("intake");
+          }}
+        >
+          Podklady k importu
+        </button>
+        <a className={className} href={appPath("/crew")} onClick={leaveToCrew}>
+          Lidi a crew <span aria-hidden="true">↗</span>
+        </a>
+      </>
+    );
+  }
   return (
     <div className="partners-shell partner-v9">
       <a className="skip" href="#content">
@@ -802,25 +942,24 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
         <a className="partner-brand" href={appPath(demo ? "/demo" : "/")}>
           SVDT
         </a>
-        <label className="partner-edition">
-          <span className="sr-only">Ročník</span>
-          <select
-            disabled={!!draft || !!inlineSaving}
-            value={editionId}
-            onChange={(e) => {
-              if (canLeave()) changeEdition(e.target.value);
-            }}
-          >
-            {data?.editions
-              .toSorted((a, b) => b.year - a.year)
-              .map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.name}
-                  {e.archived ? " · archiv" : ""}
-                </option>
-              ))}
-          </select>
-        </label>
+        <select
+          className="partner-edition"
+          aria-label="Ročník"
+          data-archived={edition?.archived ? "true" : undefined}
+          disabled={!!draft || !!inlineSaving}
+          value={editionId}
+          onChange={(e) => {
+            if (canLeave()) changeEdition(e.target.value);
+          }}
+        >
+          {data?.editions
+            .toSorted((a, b) => b.year - a.year)
+            .map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.archived ? `${e.year} · archiv` : e.year}
+              </option>
+            ))}
+        </select>
         <nav className="partner-nav" aria-label="Sekce partnerů">
           <button
             type="button"
@@ -867,55 +1006,26 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                 Rozpočet
               </button>
             )}
-          {!demo && (
-            <button
-              type="button"
-              aria-current={view === "intake" ? "page" : undefined}
-              onClick={() => showSection("intake")}
-            >
-              Podklady k importu
-            </button>
-          )}
-          {!demo && (
-            <a
-              href={appPath("/crew")}
-              onClick={(event) => {
-                if (
-                  event.metaKey ||
-                  event.ctrlKey ||
-                  event.shiftKey ||
-                  event.altKey ||
-                  event.button !== 0
-                )
-                  return;
-                if (!canLeave(true)) event.preventDefault();
-              }}
-            >
-              Lidi a crew <span aria-hidden="true">↗</span>
-            </a>
-          )}
+          {secondaryLinks("partner-nav-secondary")}
         </nav>
         <div className="partner-tools">
-          <ThemeSwitch />
+          <PartnerThemeToggle />
           <details className="partner-account">
-            <summary>
-              {demo
-                ? "Ukázkový prostor"
-                : member?.display_name || "Přihlášený uživatel"}
+            <summary className="pv9-icon-button">
+              <AccountIcon />
+              <span className="sr-only">Účet: </span>
+              <span className="partner-account-name">{accountName}</span>
             </summary>
             <div className="partner-account-menu">
-              <p className="small muted">
-                {demo
-                  ? "Fiktivní data"
-                  : member?.role === "viewer"
-                    ? "Pouze čtení"
-                    : "Interní management"}
-              </p>
+              <p className="partner-account-who">{accountName}</p>
+              <p className="muted">{accessLabel}</p>
+              {secondaryLinks("partner-menu-secondary")}
+              {demo && <a href={appPath("/")}>Skutečná evidence ↗</a>}
               {!demo && (
                 <button
                   type="button"
-                  className="quiet"
-                  onClick={() => {
+                  onClick={(event) => {
+                    closeAccount(event.currentTarget);
                     if (canLeave(true)) void logout();
                   }}
                 >
@@ -930,8 +1040,9 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
         <main id="content">
           <div className="banners">
             {demo && (
-              <div className="notice demo">
-                DEMO · Změny se ukládají jen v tomto prohlížeči.{" "}
+              <div className="notice demo pv9-demo">
+                <strong>DEMO</strong>
+                <span>Fiktivní data · změny jen v tomto prohlížeči.</span>
                 <button
                   className="quiet"
                   disabled={!!inlineSaving}
@@ -947,7 +1058,6 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                 >
                   Obnovit demo
                 </button>
-                <a href={appPath("/")}>Skutečná evidence ↗</a>
               </div>
             )}
             {edition?.archived && (

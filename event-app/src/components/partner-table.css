@@ -52,7 +52,7 @@
   width: 68px;
 }
 .partner-v9 .pt-table [data-col="agreement"] {
-  width: 112px;
+  width: 136px;
 }
 .partner-v9 .pt-table :is([data-col="received"], [data-col="barter"]) {
   width: 96px;
@@ -124,7 +124,7 @@
   background: none;
   color: var(--svdt-text);
   font: inherit;
-  font-weight: 700;
+  font-weight: 500;
   text-align: left;
   white-space: normal;
   text-decoration: underline;
@@ -137,7 +137,7 @@
 }
 .partner-v9 .pt-sub {
   display: block;
-  margin-top: 2px;
+  margin-top: 0;
   color: var(--svdt-text-soft);
   font-size: 13px;
   line-height: 16px;
@@ -147,7 +147,7 @@
   color: var(--svdt-due);
   font-size: 13px;
   line-height: 16px;
-  font-weight: 700;
+  font-weight: 500;
 }
 .partner-v9 .pt-select {
   width: 100%;
@@ -175,6 +175,34 @@
 }
 .partner-v9 :is(.pt-table, .pt-card) .partner-inline-trigger {
   font-weight: 500;
+}
+.partner-v9 .pt-table .partner-inline-trigger {
+  margin: 0 -4px;
+  padding: 0 4px;
+  min-height: 20px;
+  line-height: 20px;
+}
+.partner-v9 .pt-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.partner-v9 .pt-field > .note-preview {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.partner-v9 .pt-field > .partner-inline-editor {
+  flex: 1 1 100%;
+}
+/* A filled step or note keeps only the pencil; the full name stays in aria-label. */
+.partner-v9 .pt-field > .note-preview + .partner-inline-trigger {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 0;
+}
+.partner-v9 .pt-field > .note-preview + .partner-inline-trigger > span {
+  font-size: 15px;
 }
 .partner-v9 :is(.pt-table, .pt-card) .note-preview__text {
   --note-line: 20px;
@@ -230,7 +258,8 @@
 }
 .partner-v9 .pt-card {
   --row-surface: var(--svdt-bg-card);
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   align-content: start;
   gap: 8px;
   min-width: 0;
@@ -249,6 +278,20 @@
 .partner-v9 .pt-card[aria-busy="true"] {
   opacity: 0.65;
 }
+/* Every block takes a full line; the step edit button and Detail share the last one. */
+.partner-v9 .pt-card > *,
+.partner-v9 .pt-card-step > * {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.partner-v9 .pt-card-step {
+  display: contents;
+  font-size: 16px;
+  line-height: 24px;
+}
+.partner-v9 .pt-card-step .note-preview__text {
+  --note-line: 24px;
+}
 .partner-v9 .pt-card :is(button, select, a, summary) {
   min-height: 44px;
   min-width: 44px;
@@ -259,11 +302,33 @@
 .partner-v9 .pt-card .note-preview .quiet {
   min-height: 44px;
 }
+.partner-v9 .pt-card > .pt-detail,
+.partner-v9 .pt-card-step > .partner-inline-trigger {
+  order: 1;
+  flex: 1 1 calc(50% - 4px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--svdt-line-strong);
+  border-radius: 6px;
+  background: var(--svdt-bg-elevated);
+  color: var(--svdt-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.partner-v9 .pt-card > .pt-detail:hover,
+.partner-v9 .pt-card-step > .partner-inline-trigger:hover {
+  background: var(--svdt-hover);
+}
 .partner-v9 .pt-card-head {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  min-width: 0;
 }
 .partner-v9 .pt-card-head .pt-name {
   flex: 1 1 auto;
@@ -271,6 +336,7 @@
   padding: 10px 0;
   font-size: 16px;
   line-height: 24px;
+  font-weight: 700;
 }
 .partner-v9 .pt-card-head .pt-select {
   flex: 0 1 auto;
@@ -281,41 +347,31 @@
   align-self: center;
   font-size: 14px;
 }
-.partner-v9 .pt-card-step {
+.partner-v9 :is(.pt-card-meta, .pt-card-money, .pt-card-note) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
-  font-size: 16px;
-  line-height: 24px;
+  gap: 0 12px;
 }
-.partner-v9 .pt-card-step .note-preview__text {
-  --note-line: 24px;
-}
-.partner-v9 .pt-card-step > :is(.note-preview, .partner-inline-editor) {
-  flex-basis: 100%;
-}
-.partner-v9 :is(.pt-card-meta, .pt-card-money) {
+.partner-v9 .pt-card .pt-term {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  min-width: 0;
+  gap: 0 8px;
+}
+.partner-v9 .pt-card .pt-due {
+  font-size: 14px;
+  line-height: 20px;
 }
 .partner-v9 .pt-card-owner {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
-}
-.partner-v9 .pt-card-owner .pt-select {
-  width: auto;
-  max-width: 100%;
+  color: var(--svdt-text-mid);
 }
 .partner-v9 .pt-card-money > span {
-  display: grid;
-  justify-items: start;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  max-width: 100%;
 }
 .partner-v9 .pt-card-money small {
   color: var(--svdt-text-soft);
@@ -323,11 +379,40 @@
 }
 .partner-v9 .pt-card .pt-value {
   margin: 0;
-  padding: 10px 4px;
+  padding: 0 4px;
   text-align: left;
 }
 .partner-v9 .pt-card .pt-amounts {
+  flex: 1 1 100%;
   justify-items: start;
   max-width: 100%;
   overflow-x: auto;
+}
+.partner-v9 .pt-card-fulfillment {
+  color: var(--svdt-text-mid);
+  white-space: nowrap;
+}
+.partner-v9 .pt-card-note .pt-field {
+  flex: 1 1 180px;
+}
+.partner-v9 .pt-card-empty {
+  color: var(--svdt-text-soft);
+}
+.partner-v9 .pt-card .pt-field > .note-preview + .partner-inline-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+/* The expanded table keeps its own scroller and compact cells on narrow screens. */
+@media (max-width: 899px) {
+  .partner-v9 .partner-full-scroll {
+    max-height: calc(100dvh - 128px - env(safe-area-inset-bottom));
+  }
+  .partner-v9 .partners-table :is(th, td) {
+    padding: 8px;
+  }
+  .partner-v9 .partners-table :is(th, td):first-child {
+    width: 168px;
+  }
 }

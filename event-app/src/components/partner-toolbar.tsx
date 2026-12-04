@@ -1,6 +1,6 @@
 "use client";
 import "./partner-toolbar.css";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import {
   statusLabel,
   statuses,
@@ -28,6 +28,7 @@ type Facet = { key: PartnerFacet; label: string; options: Option[] };
 const sortColumns = partnerColumns.filter(
   ([column]) => column !== "materials" && column !== "kind",
 );
+const phoneQuery = "(max-width: 639px)";
 
 // Closes a disclosure on an outside pointer or on Escape from inside it.
 function useDismiss(ref: RefObject<HTMLDetailsElement | null>) {
@@ -57,6 +58,22 @@ function useDismiss(ref: RefObject<HTMLDetailsElement | null>) {
   }, [ref]);
 }
 
+// Phones fold the legend and the column choice into one menu.
+function usePhone() {
+  const [phone, setPhone] = useState(
+    () =>
+      typeof window !== "undefined" && window.matchMedia(phoneQuery).matches,
+  );
+  useEffect(() => {
+    const media = window.matchMedia(phoneQuery);
+    const sync = () => setPhone(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+  return phone;
+}
+
 function selectionLabel(facet: Facet, selected: MultiSelection) {
   if (selected === null)
     return facet.key === "status" ? "všechny včetně odmítnutých" : "vše";
@@ -65,6 +82,24 @@ function selectionLabel(facet: Facet, selected: MultiSelection) {
     .filter((option) => selected.includes(option.value))
     .map((option) => option.label)
     .join(", ");
+}
+
+// Czech preposition before a number read aloud: "2 ze 3", "5 z 8".
+function fromWord(total: number) {
+  const ze = (digit: number) => [3, 4, 6, 7].includes(digit);
+  if (total < 20) return ze(total % 10) ? "ze" : "z";
+  if (total < 100) return ze(Math.floor(total / 10)) ? "ze" : "z";
+  if (total < 1000) {
+    const hundreds = Math.floor(total / 100);
+    return hundreds === 1 || ze(hundreds) ? "ze" : "z";
+  }
+  return "z";
+}
+
+function hiddenDeclined(count: number) {
+  if (count === 1) return "1 odmítnutá skrytá";
+  if (count < 5) return `${count} odmítnuté skryté`;
+  return `${count} odmítnutých skrytých`;
 }
 
 export function PartnerToolbar({
@@ -102,11 +137,19 @@ export function PartnerToolbar({
   onAdd?: () => void;
   adding: boolean;
 }) {
-  const filterRef = useRef<HTMLDetailsElement>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const legendRef = useRef<HTMLDetailsElement>(null);
+  const moreRef = useRef<HTMLDetailsElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  useDismiss(filterRef);
+  const panelId = useId();
+  const phone = usePhone();
   useDismiss(legendRef);
+  useDismiss(moreRef);
+  useEffect(() => {
+    if (filtersOpen) panelRef.current?.focus({ preventScroll: true });
+  }, [filtersOpen]);
   const today = todayPrague();
   const facets: Facet[] = [
     {
@@ -132,19 +175,64 @@ export function PartnerToolbar({
       : filters[facet.key] !== null,
   );
   const statusCounts = facetCounts(prospects, data, filters, "status", today);
-  const declinedTotal = prospects.filter(
-    (prospect) => prospect.status === "zamítnut",
-  ).length;
+  const declined = statusCounts["zamítnut"] ?? 0;
+  const declinedShown = matchesSelection(filters.status, "zamítnut");
+  const defaultStatus = isDefaultStatus(filters.status);
+  function toggleDeclined() {
+    onSelect(
+      "status",
+      toggleSelection(filters.status, "zamítnut", [...statuses]),
+    );
+  }
   function clearFacet(facet: PartnerFacet) {
     onSelect(facet, facet === "status" ? [...defaultPartnerStatuses] : null);
     searchRef.current?.focus();
   }
   function closeFilters() {
-    const element = filterRef.current;
-    if (!element) return;
-    element.open = false;
-    element.querySelector("summary")?.focus();
+    setFiltersOpen(false);
+    requestAnimationFrame(() => toggleRef.current?.focus());
   }
+  const legend = (
+    <>
+      <ul className="pv9-legend-list">
+        {statuses.map((value) => (
+          <li key={value}>
+            <span
+              className="pv9-swatch"
+              data-partner-status={value}
+              aria-hidden="true"
+            />
+            {statusLabel(value)}
+          </li>
+        ))}
+      </ul>
+      <p>
+        Po termínu: datum dalšího kontaktu je před dneškem podle pražského času.
+        Dnešní termín po termínu není.
+      </p>
+      <p>
+        Uzavření a odmítnutí partneři nemají aktivní termín. Výchozí řazení dává
+        nejbližší termíny nahoru včetně prošlých, bez termínu na konec.
+      </p>
+      <p>
+        Odmítnuté výchozí filtr skrývá; jejich počet je u počtu firem. Kontakt
+        firmy je společný pro všechny ročníky; stav, odpovědná osoba, další krok
+        a termín patří k roku {year}.
+      </p>
+    </>
+  );
+  const columnsButton = (
+    <button
+      type="button"
+      aria-pressed={fullTable}
+      onClick={() => {
+        if (moreRef.current) moreRef.current.open = false;
+        onFullTable();
+      }}
+    >
+      Všechny sloupce
+    </button>
+  );
   return (
     <>
       <div className="pv9-toolbar">
@@ -161,70 +249,105 @@ export function PartnerToolbar({
             placeholder="Hledat firmu, kontakt, krok…"
           />
         </label>
-        <details className="pv9-pop pv9-filters" ref={filterRef}>
-          <summary>
-            Filtry
-            {active.length > 0 && (
-              <span className="pv9-badge">
-                {active.length}
-                <span className="sr-only"> aktivní</span>
-              </span>
-            )}
-          </summary>
-          <div className="pv9-panel" role="group" aria-label="Filtry a řazení">
-            <fieldset className="pv9-panel-body" disabled={disabled}>
-              {facets.map((facet) => {
-                const counts = facetCounts(
-                  prospects,
-                  data,
-                  filters,
-                  facet.key,
-                  today,
-                );
-                const selected = filters[facet.key];
-                const values = facet.options.map((option) => option.value);
-                return (
-                  <fieldset className="pv9-facet" key={facet.key}>
-                    <legend>{facet.label}</legend>
-                    <div className="pv9-facet-actions">
-                      <button
-                        type="button"
-                        aria-label={`${facet.label}: vybrat vše`}
-                        onClick={() => onSelect(facet.key, null)}
-                      >
-                        Vše
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`${facet.label}: zrušit výběr`}
-                        onClick={() => onSelect(facet.key, [])}
-                      >
-                        Nic
-                      </button>
-                    </div>
-                    {facet.options.map((option) => (
-                      <label key={option.value}>
-                        <input
-                          type="checkbox"
-                          checked={matchesSelection(selected, option.value)}
-                          onChange={() =>
-                            onSelect(
-                              facet.key,
-                              toggleSelection(selected, option.value, values),
-                            )
-                          }
-                        />
-                        {option.label}
-                        <span className="pv9-option-count">
-                          {counts[option.value] ?? 0}
-                        </span>
-                      </label>
-                    ))}
-                  </fieldset>
-                );
-              })}
-              <fieldset className="pv9-facet pv9-sort">
-                <legend>Řazení</legend>
+        <button
+          ref={toggleRef}
+          type="button"
+          className="pv9-filter-toggle"
+          aria-expanded={filtersOpen}
+          aria-controls={filtersOpen ? panelId : undefined}
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          Filtry
+          {active.length > 0 && (
+            <span className="pv9-badge">
+              {active.length}
+              <span className="sr-only"> aktivní</span>
+            </span>
+          )}
+          <span className="pv9-caret" aria-hidden="true">
+            ▾
+          </span>
+        </button>
+        <div className="pv9-meta">
+          <p className="pv9-shown" aria-live="polite">
+            {shown} {fromWord(prospects.length)} {prospects.length}{" "}
+            {prospects.length === 1 ? "firmy" : "firem"}
+          </p>
+          {declined > 0 && defaultStatus && !declinedShown && (
+            <button
+              type="button"
+              className="pv9-reveal"
+              title="Zobrazit odmítnuté"
+              disabled={disabled}
+              onClick={toggleDeclined}
+            >
+              <span aria-hidden="true">·</span>
+              {hiddenDeclined(declined)}
+              <span className="sr-only"> výchozím filtrem, zobrazit</span>
+            </button>
+          )}
+          {declined > 0 && declinedShown && (
+            <button
+              type="button"
+              className="pv9-reveal"
+              disabled={disabled}
+              onClick={toggleDeclined}
+            >
+              Skrýt odmítnuté
+            </button>
+          )}
+          {phone ? (
+            <details className="pv9-pop pv9-more" ref={moreRef}>
+              <summary>
+                <span aria-hidden="true">⋯</span>
+                <span className="sr-only">Vysvětlivky a sloupce</span>
+              </summary>
+              <div className="pv9-panel">
+                {columnsButton}
+                <h2 className="pv9-panel-title">Vysvětlivky</h2>
+                {legend}
+              </div>
+            </details>
+          ) : (
+            <>
+              <details className="pv9-pop pv9-legend" ref={legendRef}>
+                <summary>Vysvětlivky</summary>
+                <div className="pv9-panel">{legend}</div>
+              </details>
+              {columnsButton}
+            </>
+          )}
+        </div>
+        {onAdd && (
+          <button
+            type="button"
+            className="pv9-add"
+            aria-expanded={adding}
+            aria-controls={adding ? "partner-quick" : undefined}
+            onClick={onAdd}
+          >
+            + Partner
+          </button>
+        )}
+      </div>
+      {filtersOpen && (
+        <div
+          ref={panelRef}
+          id={panelId}
+          className="pv9-filters"
+          role="group"
+          aria-label="Filtry a řazení"
+          tabIndex={-1}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape") return;
+            event.preventDefault();
+            closeFilters();
+          }}
+        >
+          <fieldset className="pv9-panel-body" disabled={disabled}>
+            <fieldset className="pv9-facet pv9-sort">
+              <legend>Řazení</legend>
+              <div className="pv9-sort-row">
                 <label>
                   Podle
                   <select
@@ -261,86 +384,71 @@ export function PartnerToolbar({
                     <option value="desc">Sestupně</option>
                   </select>
                 </label>
-              </fieldset>
+              </div>
             </fieldset>
-            <div className="pv9-panel-actions">
-              <button type="button" disabled={disabled} onClick={onReset}>
-                Výchozí filtry
-              </button>
-              <button type="button" onClick={closeFilters}>
-                Hotovo
-              </button>
-            </div>
+            {facets.map((facet) => {
+              const counts = facetCounts(
+                prospects,
+                data,
+                filters,
+                facet.key,
+                today,
+              );
+              const selected = filters[facet.key];
+              const values = facet.options.map((option) => option.value);
+              return (
+                <fieldset className="pv9-facet" key={facet.key}>
+                  <legend>{facet.label}</legend>
+                  <div className="pv9-chip-row">
+                    {facet.options.map((option) => (
+                      <label className="pv9-option" key={option.value}>
+                        <input
+                          type="checkbox"
+                          checked={matchesSelection(selected, option.value)}
+                          onChange={() =>
+                            onSelect(
+                              facet.key,
+                              toggleSelection(selected, option.value, values),
+                            )
+                          }
+                        />
+                        {option.label}
+                        <span className="pv9-option-count">
+                          {counts[option.value] ?? 0}
+                        </span>
+                      </label>
+                    ))}
+                    <span className="pv9-facet-actions">
+                      <button
+                        type="button"
+                        aria-label={`${facet.label}: vybrat vše`}
+                        onClick={() => onSelect(facet.key, null)}
+                      >
+                        Vše
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`${facet.label}: zrušit výběr`}
+                        onClick={() => onSelect(facet.key, [])}
+                      >
+                        Nic
+                      </button>
+                    </span>
+                  </div>
+                </fieldset>
+              );
+            })}
+          </fieldset>
+          <div className="pv9-panel-actions">
+            <button type="button" disabled={disabled} onClick={onReset}>
+              Výchozí filtry
+            </button>
+            <button type="button" onClick={closeFilters}>
+              Hotovo
+            </button>
           </div>
-        </details>
-        <div className="pv9-meta">
-          <p className="pv9-shown" aria-live="polite">
-            {shown} z {prospects.length}
-            <span className="sr-only"> partnerů zobrazeno</span>
-          </p>
-          {declinedTotal > 0 && (
-            <label className="pv9-check">
-              <input
-                type="checkbox"
-                checked={matchesSelection(filters.status, "zamítnut")}
-                disabled={disabled}
-                onChange={() =>
-                  onSelect(
-                    "status",
-                    toggleSelection(filters.status, "zamítnut", [...statuses]),
-                  )
-                }
-              />
-              Odmítnuté ({statusCounts["zamítnut"] ?? 0})
-            </label>
-          )}
-          <details className="pv9-pop pv9-legend" ref={legendRef}>
-            <summary>Vysvětlivky</summary>
-            <div className="pv9-panel">
-              <ul className="pv9-legend-list">
-                {statuses.map((value) => (
-                  <li key={value}>
-                    <span
-                      className="pv9-swatch"
-                      data-partner-status={value}
-                      aria-hidden="true"
-                    />
-                    {statusLabel(value)}
-                  </li>
-                ))}
-              </ul>
-              <p>
-                Po termínu: datum dalšího kontaktu je před dneškem podle
-                pražského času. Dnešní termín po termínu není.
-              </p>
-              <p>
-                Uzavření a odmítnutí partneři nemají aktivní termín. Výchozí
-                řazení dává nejbližší termíny nahoru včetně prošlých, bez
-                termínu na konec.
-              </p>
-              <p>
-                Odmítnuté výchozí filtr skrývá. Kontakt firmy je společný pro
-                všechny ročníky; stav, odpovědná osoba, další krok a termín
-                patří k roku {year}.
-              </p>
-            </div>
-          </details>
-          <button type="button" aria-pressed={fullTable} onClick={onFullTable}>
-            Všechny sloupce
-          </button>
         </div>
-        {onAdd && (
-          <button
-            type="button"
-            className="pv9-add"
-            aria-expanded={adding}
-            aria-controls={adding ? "partner-quick" : undefined}
-            onClick={onAdd}
-          >
-            + Partner
-          </button>
-        )}
-      </div>
+      )}
       {(filters.search || active.length > 0) && (
         <div className="pv9-chips">
           <ul aria-label="Aktivní filtry">

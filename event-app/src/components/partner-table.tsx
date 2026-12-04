@@ -31,6 +31,17 @@ import {
 } from "@/lib/partner-list";
 import { PartnerInlineField, type PartnerField } from "./partner-inline-field";
 
+// Whole crowns without decimals; haléře only when the amount has them.
+function money(minor: Parameters<typeof czk>[0]) {
+  const value = Number(minor);
+  return new Intl.NumberFormat("cs-CZ", {
+    style: "currency",
+    currency: "CZK",
+    minimumFractionDigits: value % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(value / 100);
+}
+
 const wideQuery = "(min-width: 900px)";
 const numeric = new Set<string>([
   "fulfillment",
@@ -235,7 +246,7 @@ function OwnerControl({
 function Term({ p, name, l }: { p: Prospect; name: string; l: ListProps }) {
   const term = contactTerm(p, l.today);
   return (
-    <div className={term === "overdue" ? "overdue" : undefined}>
+    <div className={term === "overdue" ? "pt-term overdue" : "pt-term"}>
       {field(
         l,
         p,
@@ -271,7 +282,8 @@ function Money({
       </span>
     );
   const label = kind === "received" ? "Přijato" : "Barter";
-  const text = kind === "received" ? czk(row.received_minor) : barterLabel(row);
+  const text =
+    kind === "received" ? money(row.received_minor) : barterLabel(row);
   return (
     <button
       type="button"
@@ -321,9 +333,9 @@ function Agreement({
     );
   const text =
     row.confirmed_minor !== null
-      ? czk(row.confirmed_minor)
+      ? money(row.confirmed_minor)
       : row.planned_minor !== null
-        ? `odhad ${czk(row.planned_minor)}`
+        ? `odhad ${money(row.planned_minor)}`
         : editable
           ? "Doplnit"
           : "Neuvedeno";
@@ -343,7 +355,7 @@ function Agreement({
         onClick={() => (open ? close() : setOpen(true))}
       >
         {text}
-        {editable && <span aria-hidden="true"> ✎</span>}
+        {editable && <span aria-hidden="true">{"\u00a0"}✎</span>}
       </button>
       {open && (
         <div
@@ -482,29 +494,33 @@ export function PartnerTable({
                   <OwnerControl p={p} name={o.name} l={l} />
                 </td>
                 <td>
-                  {field(
-                    l,
-                    p,
-                    "next_step",
-                    {
-                      label: `Další krok: ${o.name}`,
-                      format: "note",
-                      maxLength: 300,
-                    },
-                    p.next_step ?? "",
-                  )}
+                  <div className="pt-field">
+                    {field(
+                      l,
+                      p,
+                      "next_step",
+                      {
+                        label: `Další krok: ${o.name}`,
+                        format: "note",
+                        maxLength: 300,
+                      },
+                      p.next_step ?? "",
+                    )}
+                  </div>
                 </td>
                 <td>
                   <Term p={p} name={o.name} l={l} />
                 </td>
                 <td>
-                  {field(
-                    l,
-                    p,
-                    "internal_note",
-                    { label: `Poznámka: ${o.name}`, format: "note" },
-                    p.internal_note,
-                  )}
+                  <div className="pt-field">
+                    {field(
+                      l,
+                      p,
+                      "internal_note",
+                      { label: `Poznámka: ${o.name}`, format: "note" },
+                      p.internal_note,
+                    )}
+                  </div>
                 </td>
                 <td className="pt-num">{fulfillment ?? "—"}</td>
                 <td className="pt-num pt-agreement">
@@ -540,6 +556,9 @@ export function PartnerCards(l: ListProps) {
         const { o, fulfillment } = rowFacts(l.data, p);
         const amount = l.amounts?.[p.id];
         const payments = l.ledger?.[p.id];
+        const owner = l.data.members.find(
+          (m) => m.edition_id === l.editionId && m.user_id === p.owner_id,
+        )?.display_name;
         return (
           <li
             key={p.id}
@@ -558,33 +577,32 @@ export function PartnerCards(l: ListProps) {
               </button>
               <StatusControl p={p} name={o.name} l={l} />
             </div>
+            {/* Step text stays on top; its edit button joins Detail at the bottom. */}
             <div className="pt-card-step">
-              {field(
-                l,
-                p,
-                "next_step",
-                {
-                  label: `Další krok: ${o.name}`,
-                  format: "note",
-                  noteTarget: "krok",
-                  maxLength: 300,
-                },
-                p.next_step ?? "",
+              {l.onFinish || p.next_step ? (
+                field(
+                  l,
+                  p,
+                  "next_step",
+                  {
+                    label: `Další krok: ${o.name}`,
+                    format: "note",
+                    noteTarget: "krok",
+                    maxLength: 300,
+                  },
+                  p.next_step ?? "",
+                )
+              ) : (
+                <span className="pt-card-empty">Bez dalšího kroku</span>
               )}
-              <button
-                type="button"
-                aria-label={`Detail: ${o.name}`}
-                onClick={() => l.onOpen(p.id)}
-              >
-                Detail
-              </button>
             </div>
             <div className="pt-card-meta">
               <Term p={p} name={o.name} l={l} />
               <span className="pt-card-owner">
-                Odpovídá <OwnerControl p={p} name={o.name} l={l} />
+                <span aria-hidden="true">· </span>
+                <span className="sr-only">Odpovídá </span>
+                {owner || "Bez odpovědné osoby"}
               </span>
-              {fulfillment && <span>Plnění {fulfillment}</span>}
             </div>
             {(amount || payments) && (
               <div className="pt-card-money">
@@ -614,21 +632,38 @@ export function PartnerCards(l: ListProps) {
                 )}
               </div>
             )}
-            {(p.internal_note || l.onFinish) && (
+            {(fulfillment || p.internal_note || l.onFinish) && (
               <div className="pt-card-note">
-                {field(
-                  l,
-                  p,
-                  "internal_note",
-                  {
-                    label: `Poznámka: ${o.name}`,
-                    format: "note",
-                    noteTarget: "poznámku",
-                  },
-                  p.internal_note,
+                {fulfillment && (
+                  <span className="pt-card-fulfillment">
+                    Plnění {fulfillment}
+                  </span>
+                )}
+                {(p.internal_note || l.onFinish) && (
+                  <div className="pt-field">
+                    {field(
+                      l,
+                      p,
+                      "internal_note",
+                      {
+                        label: `Poznámka: ${o.name}`,
+                        format: "note",
+                        noteTarget: "poznámku",
+                      },
+                      p.internal_note,
+                    )}
+                  </div>
                 )}
               </div>
             )}
+            <button
+              type="button"
+              className="pt-detail"
+              aria-label={`Detail: ${o.name}`}
+              onClick={() => l.onOpen(p.id)}
+            >
+              Detail
+            </button>
           </li>
         );
       })}
