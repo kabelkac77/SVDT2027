@@ -1,7 +1,9 @@
 import {
   historicalAmount,
+  normalized,
   statusLabel,
   statuses,
+  todayPrague,
   type Data,
   type Prospect,
 } from "./model";
@@ -30,14 +32,32 @@ export type PartnerSort = {
   direction: "asc" | "desc";
 };
 export type MultiSelection = string[] | null;
+export type PartnerFacet = "status" | "owner" | "due";
+export type PartnerFilters = { search: string } & Record<
+  PartnerFacet,
+  MultiSelection
+>;
 export const defaultPartnerStatuses = statuses.filter(
   (status) => status !== "zamítnut",
 );
+export const partnerDueOptions = [
+  { value: "overdue", label: "Po termínu" },
+  { value: "today", label: "Dnes" },
+  { value: "upcoming", label: "Později" },
+  { value: "none", label: "Bez aktivního termínu" },
+];
 export function matchesSelection(
   selected: MultiSelection,
   value: string,
 ): boolean {
   return selected === null || selected.includes(value);
+}
+export function isDefaultStatus(selected: MultiSelection): boolean {
+  return (
+    selected !== null &&
+    selected.length === defaultPartnerStatuses.length &&
+    defaultPartnerStatuses.every((status) => selected.includes(status))
+  );
 }
 export function toggleSelection(
   selected: MultiSelection,
@@ -53,6 +73,7 @@ export function toggleSelection(
     ? null
     : next;
 }
+// Today in Prague is not overdue; closed and declined partners have no active term.
 export function contactTerm(p: Prospect, today: string): string {
   if (!p.next_contact_on || p.status === "zamítnut" || p.status === "uzavřeno")
     return "none";
@@ -61,6 +82,65 @@ export function contactTerm(p: Prospect, today: string): string {
     : p.next_contact_on === today
       ? "today"
       : "upcoming";
+}
+function facetValue(p: Prospect, facet: PartnerFacet, today: string) {
+  return facet === "status"
+    ? p.status
+    : facet === "owner"
+      ? p.owner_id
+      : contactTerm(p, today);
+}
+export function partnerSearchText(p: Prospect, data: Data): string {
+  const organization = data.organizations.find(
+    (o) => o.id === p.organization_id,
+  );
+  const contact = data.people.find(
+    (c) => c.id === organization?.primary_contact_id,
+  );
+  return normalized(
+    [
+      organization?.name,
+      organization?.registration_id,
+      contact?.name,
+      contact?.email,
+      contact?.phone,
+      p.next_step,
+    ].join(" "),
+  );
+}
+const facets: PartnerFacet[] = ["status", "owner", "due"];
+export function filterPartners(
+  records: Prospect[],
+  data: Data,
+  filters: PartnerFilters,
+  today = todayPrague(),
+  skip?: PartnerFacet,
+): Prospect[] {
+  const term = normalized(filters.search.trim());
+  return records.filter(
+    (p) =>
+      facets.every(
+        (facet) =>
+          facet === skip ||
+          matchesSelection(filters[facet], facetValue(p, facet, today)),
+      ) &&
+      (!term || partnerSearchText(p, data).includes(term)),
+  );
+}
+// Counts for one facet respect the search and the other facets.
+export function facetCounts(
+  records: Prospect[],
+  data: Data,
+  filters: PartnerFilters,
+  facet: PartnerFacet,
+  today = todayPrague(),
+): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const p of filterPartners(records, data, filters, today, facet)) {
+    const value = facetValue(p, facet, today);
+    counts[value] = (counts[value] ?? 0) + 1;
+  }
+  return counts;
 }
 const collator = new Intl.Collator("cs", {
   numeric: true,
@@ -73,6 +153,7 @@ export function sortPartners(
   amounts?: AmountIndex | null,
   invoices?: InvoiceIndex | null,
   ledger?: LedgerIndex | null,
+  today = todayPrague(),
 ): Prospect[] {
   function value(
     p: Prospect,
@@ -85,7 +166,8 @@ export function sortPartners(
       case "name":
         return organization?.name || null;
       case "next_contact":
-        return p.next_contact_on;
+        // Nearest terms first including overdue ones; inactive terms go last.
+        return contactTerm(p, today) === "none" ? null : p.next_contact_on;
       case "status":
         return statusLabel(p.status);
       case "invoice":

@@ -35,7 +35,6 @@ import {
   dateLabel,
   emptyPartner,
   message,
-  normalized,
   partnerInput,
   statuses,
   statusLabel,
@@ -83,12 +82,11 @@ import {
 import { czk } from "@/lib/finance";
 import { SocialLogin } from "./social-login";
 import { routeRecoveryCallback } from "@/lib/password-recovery";
-import { PartnerMultiFilter } from "./partner-list-controls";
+import { PartnerToolbar } from "./partner-toolbar";
 import {
   partnerColumns,
   sortPartners,
-  matchesSelection,
-  toggleSelection,
+  filterPartners,
   contactTerm,
   defaultPartnerStatuses,
   type MultiSelection,
@@ -257,13 +255,16 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   const [budgetPartner, setBudgetPartner] = useState<string | null>(null);
   const [financeOrganization, setFinanceOrganization] = useState("");
   const [draft, setDraft] = useState<PartnerInput | null>(null);
+  const [quickCreate, setQuickCreate] = useState(false);
   const [view, setView] = useState<
     "partners" | "fulfillments" | "intake" | "finance"
   >("partners");
-  const [fulfillmentFilter, setFulfillmentFilter] = useState<FulfillmentFilter>({
-    mode: "open",
-    search: "",
-  });
+  const [fulfillmentFilter, setFulfillmentFilter] = useState<FulfillmentFilter>(
+    {
+      mode: "open",
+      search: "",
+    },
+  );
   const [focusDeliverable, setFocusDeliverable] = useState<string | null>(null);
   const [fromFulfillments, setFromFulfillments] = useState(false);
   const detailEditing = useRef(false);
@@ -461,14 +462,11 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<MultiSelection>(defaultPartnerStatuses);
   const [showFullTable, setShowFullTable] = useState(false);
-  const defaultStatusSelected =
-    status?.length === defaultPartnerStatuses.length &&
-    status.every((s) => s !== "zamítnut");
   const pendingWrite = useRef<{ fingerprint: string; id: string } | null>(null);
   const [owner, setOwner] = useState<MultiSelection>(null);
   const [due, setDue] = useState<MultiSelection>(null);
   const [sort, setSort] = useState<PartnerSort>({
-    column: "name",
+    column: "next_contact",
     direction: "asc",
   });
   const [inlineEdits, setInlineEdits] = useState<
@@ -526,18 +524,14 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     data?.prospects.filter((p) => p.edition_id === editionId) || [];
   const p = prospects.find((p) => p.id === selected);
   const selectedLedger = p && currentLedger?.rows?.[p.id];
-  const records = prospects.filter((p) => {
-    const o = data!.organizations.find((o) => o.id === p.organization_id);
-    const c = data!.people.find((c) => c.id === o?.primary_contact_id);
-    return (
-      normalized(
-        [o?.name, o?.registration_id, c?.name, c?.email].join(" "),
-      ).includes(normalized(search)) &&
-      matchesSelection(status, p.status) &&
-      matchesSelection(owner, p.owner_id) &&
-      matchesSelection(due, contactTerm(p, todayPrague()))
-    );
-  });
+  const records = data
+    ? filterPartners(
+        prospects,
+        data,
+        { search, status, owner, due },
+        todayPrague(),
+      )
+    : prospects;
   const sortedRecords = data
     ? sortPartners(records, data, sort, amounts, invoices, ledger)
     : records;
@@ -719,6 +713,10 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     }
   }
   function openPartner(id: string, finance = false) {
+    if (draft) {
+      if (!canLeave()) return;
+      setDraft(null);
+    }
     setPartnerFinance(finance);
     setFromFulfillments(false);
     setFocusDeliverable(null);
@@ -766,6 +764,20 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     setOwner(null);
     setDue(null);
   }
+  const quick = quickCreate && !!draft && !draft.id;
+  function startQuickCreate() {
+    if (quick) {
+      document.getElementById("partner-quick-name")?.focus();
+      return;
+    }
+    setNotice("");
+    setQuickCreate(true);
+    setDraft({
+      ...emptyPartner(),
+      status: "neosloven",
+      owner_id: member && member.role !== "viewer" ? user : "",
+    });
+  }
   function changeEdition(id: string) {
     setInlineEdits({});
     setEditionId(id);
@@ -779,9 +791,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     setFromFulfillments(false);
     setFocusDeliverable(null);
     setFulfillmentFilter({ mode: "open", search: "" });
-    setView((current) =>
-      current === "fulfillments" ? current : "partners",
-    );
+    setView((current) => (current === "fulfillments" ? current : "partners"));
   }
   return (
     <div className="partners-shell partner-v9">
@@ -1010,7 +1020,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   )
                 }
               />
-            ) : draft ? (
+            ) : draft && !quick ? (
               <PartnerForm
                 key={draft.id || draft.organization_id || draft.name || "new"}
                 initial={draft}
@@ -1037,6 +1047,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                 onChoose={
                   canEdit
                     ? (input) => {
+                        setQuickCreate(false);
                         setDraft(input);
                         setView("partners");
                       }
@@ -1094,137 +1105,46 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
               </>
             ) : (
               <>
-                <div className="section-heading partners-list-heading">
-                  <div>
-                    <p className="eyebrow">
-                      Vztahy a spolupráce / {edition.year}
-                    </p>
-                    <h1>Partneři</h1>
-                    <p className="muted">
-                      Od prvního oslovení po splněné závazky.
-                    </p>
-                  </div>
-                  {canEdit && (
-                    <button
-                      className="primary"
-                      onClick={() => {
-                        setNotice("");
-                        setDraft(emptyPartner());
-                      }}
-                    >
-                      + Přidat partnera
-                    </button>
-                  )}
-                </div>
-                <div className="stats partner-stats">
-                  {[
-                    { label: "Celkem partnerů", value: "all" },
-                    ...statuses.map((s) => ({
-                      label: statusLabel(s),
-                      value: s,
-                    })),
-                  ].map((s) => (
-                    <button
-                      className={
-                        (
-                          s.value === "all"
-                            ? status === null
-                            : !defaultStatusSelected &&
-                              status?.includes(s.value)
-                        )
-                          ? "stat selected"
-                          : "stat"
-                      }
-                      aria-pressed={
-                        s.value === "all"
-                          ? status === null
-                          : !defaultStatusSelected &&
-                            Boolean(status?.includes(s.value))
-                      }
-                      key={s.value}
-                      onClick={() =>
-                        setStatus(
-                          s.value === "all"
-                            ? null
-                            : status === null || defaultStatusSelected
-                              ? [s.value]
-                              : toggleSelection(status, s.value, [...statuses]),
-                        )
-                      }
-                    >
-                      <span>{s.label}</span>
-                      <strong>
-                        {s.value === "all"
-                          ? prospects.length
-                          : prospects
-                              .filter((p) => p.status === s.value)
-                              .length.toString()
-                              .padStart(2, "0")}
-                      </strong>
-                    </button>
-                  ))}
-                </div>
+                <PartnerToolbar
+                  year={edition.year}
+                  data={data}
+                  editionId={editionId}
+                  prospects={prospects}
+                  shown={records.length}
+                  filters={{ search, status, owner, due }}
+                  onSearch={setSearch}
+                  onSelect={(facet, value) =>
+                    (facet === "status"
+                      ? setStatus
+                      : facet === "owner"
+                        ? setOwner
+                        : setDue)(value)
+                  }
+                  onReset={resetFilters}
+                  sort={sort}
+                  onSort={setSort}
+                  disabled={!!inlineSaving || loading}
+                  fullTable={showFullTable}
+                  onFullTable={() => setShowFullTable((shown) => !shown)}
+                  onAdd={canEdit ? startQuickCreate : undefined}
+                  adding={quick}
+                />
+                {quick && draft && (
+                  <PartnerForm
+                    key="quick"
+                    quick
+                    initial={draft}
+                    data={data}
+                    edition={edition}
+                    onSave={savedPartner}
+                    onCancel={() => setDraft(null)}
+                    onReload={async () => {
+                      setDraft(null);
+                      await refresh();
+                    }}
+                  />
+                )}
                 <section className="list-panel">
-                  <div className="filters">
-                    <label className="search">
-                      Hledat partnera
-                      <input
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Název, IČO nebo kontakt…"
-                      />
-                    </label>
-                    <PartnerMultiFilter
-                      label="Stav"
-                      selected={status}
-                      onChange={setStatus}
-                      disabled={!!inlineSaving || loading}
-                      options={statuses.map((value) => ({
-                        value,
-                        label: statusLabel(value),
-                      }))}
-                    />
-                    <PartnerMultiFilter
-                      label="Owner"
-                      selected={owner}
-                      onChange={setOwner}
-                      disabled={!!inlineSaving || loading}
-                      options={data.members
-                        .filter((m) => m.edition_id === editionId)
-                        .map((m) => ({
-                          value: m.user_id,
-                          label: m.display_name,
-                        }))}
-                    />
-                    <PartnerMultiFilter
-                      label="Další kontakt"
-                      selected={due}
-                      onChange={setDue}
-                      disabled={!!inlineSaving || loading}
-                      options={[
-                        { value: "overdue", label: "Po termínu" },
-                        { value: "today", label: "Dnes" },
-                        { value: "upcoming", label: "Později" },
-                        { value: "none", label: "Bez aktivního termínu" },
-                      ]}
-                    />
-                    {(search ||
-                      !defaultStatusSelected ||
-                      owner !== null ||
-                      due !== null) && (
-                      <button className="partner-clear" onClick={resetFilters}>
-                        Zrušit filtry
-                      </button>
-                    )}
-                  </div>
-                  <button
-                    className="partner-table-toggle quiet"
-                    type="button"
-                    aria-expanded={showFullTable}
-                    onClick={() => setShowFullTable((shown) => !shown)}
-                  >
-                    {showFullTable ? "Kompaktní seznam" : "Rozšířená tabulka"}
-                  </button>
                   {records.length > 0 && !showFullTable && (
                     <ul className="partner-compact-list">
                       {sortedRecords.map((record) => {
@@ -1770,7 +1690,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                         canEdit && (
                           <button
                             className="primary"
-                            onClick={() => setDraft(emptyPartner())}
+                            onClick={startQuickCreate}
                           >
                             Přidat partnera
                           </button>
@@ -1922,6 +1842,7 @@ function Login({
 }
 
 function PartnerForm({
+  quick = false,
   initial,
   data,
   edition,
@@ -1929,6 +1850,7 @@ function PartnerForm({
   onCancel,
   onReload,
 }: {
+  quick?: boolean;
   initial: PartnerInput;
   data: Data;
   edition: Edition;
@@ -1947,6 +1869,10 @@ function PartnerForm({
   const [organizationLocked, setOrganizationLocked] = useState(false);
   const saving = useRef(false);
   const creation = useRef<PartnerCreation>({});
+  const [expanded, setExpanded] = useState(!quick || !initial.owner_id);
+  const ownerName = data.members.find(
+    (m) => m.edition_id === edition.id && m.user_id === base.owner_id,
+  )?.display_name;
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (saving.current) return;
@@ -1995,17 +1921,29 @@ function PartnerForm({
     setFormKey((k) => k + 1);
   }
   return (
-    <section>
-      <button className="back" onClick={onCancel} disabled={busy}>
-        ← Zpět
-      </button>
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">{edition.name}</p>
-          <h1>{initial.id ? "Upravit partnera" : "Nový partner"}</h1>
-        </div>
-      </div>
-      {!initial.id && (
+    <section
+      id={quick ? "partner-quick" : undefined}
+      className={quick ? "pv9-quick" : undefined}
+      aria-labelledby={quick ? "partner-quick-title" : undefined}
+    >
+      {quick ? (
+        <h2 id="partner-quick-title" className="pv9-quick-title">
+          Nový partner · {edition.year}
+        </h2>
+      ) : (
+        <>
+          <button className="back" onClick={onCancel} disabled={busy}>
+            ← Zpět
+          </button>
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">{edition.name}</p>
+              <h1>{initial.id ? "Upravit partnera" : "Nový partner"}</h1>
+            </div>
+          </div>
+        </>
+      )}
+      {!initial.id && expanded && (
         <label className="organization-select">
           Organizace napříč dostupnými ročníky
           <select
@@ -2031,72 +1969,94 @@ function PartnerForm({
           </select>
         </label>
       )}
-      <form key={formKey} onSubmit={submit}>
+      <form
+        key={formKey}
+        onSubmit={submit}
+        className={expanded ? undefined : "pv9-quick-form"}
+      >
         <fieldset disabled={busy}>
           {initial.id && (
             <a className="partner-form-jump" href="#partner-edition-fields">
               Přejít na stav a další krok
             </a>
           )}
-          <div className="form-columns partner-form-columns">
-            <section className="panel">
-              <p className="eyebrow">01 / Společný profil</p>
-              <h2>Organizace a kontakt</h2>
-              <p className="muted small">
-                Změny profilu uvidíš i v ostatních ročnících.
-              </p>
-              <Field
-                label="Název organizace"
-                name="name"
-                defaultValue={base.name}
-                required
-                maxLength={200}
-              />
-              <div className="field-row">
-                <Field
-                  label="Země (kód)"
-                  name="country_code"
-                  defaultValue={base.country_code}
+          <div
+            className={
+              expanded ? "form-columns partner-form-columns" : "pv9-quick-row"
+            }
+          >
+            <section className={expanded ? "panel" : "pv9-quick-panel"}>
+              <div hidden={!expanded}>
+                <p className="eyebrow">01 / Společný profil</p>
+                <h2>Organizace a kontakt</h2>
+                <p className="muted small">
+                  Změny profilu uvidíš i v ostatních ročnících.
+                </p>
+              </div>
+              {!expanded && (
+                <p className="pv9-quick-owner">
+                  Odpovídá {ownerName} · stav {statusLabel(base.status)}
+                </p>
+              )}
+              <label>
+                Název organizace *
+                <input
+                  id={quick ? "partner-quick-name" : undefined}
+                  name="name"
+                  defaultValue={base.name}
                   required
-                  maxLength={2}
+                  maxLength={200}
+                  autoFocus={quick}
+                />
+              </label>
+              <div hidden={!expanded}>
+                <div className="field-row">
+                  <Field
+                    label="Země (kód)"
+                    name="country_code"
+                    defaultValue={base.country_code}
+                    required
+                    maxLength={2}
+                  />
+                  <Field
+                    label="IČO / registrační číslo"
+                    name="registration_id"
+                    defaultValue={base.registration_id}
+                    maxLength={40}
+                  />
+                </div>
+                <Field
+                  label="Web"
+                  name="website"
+                  type="url"
+                  defaultValue={base.website}
+                  maxLength={2000}
+                />
+                <hr />
+                <Field
+                  label="Hlavní kontakt — jméno nebo kontaktní místo"
+                  name="contact_name"
+                  defaultValue={base.contact_name}
+                  maxLength={200}
                 />
                 <Field
-                  label="IČO / registrační číslo"
-                  name="registration_id"
-                  defaultValue={base.registration_id}
-                  maxLength={40}
+                  label="E-mail hlavního kontaktu"
+                  name="contact_email"
+                  type="email"
+                  defaultValue={base.contact_email}
+                  maxLength={320}
+                />
+                <Field
+                  label="Telefon"
+                  name="contact_phone"
+                  type="tel"
+                  defaultValue={base.contact_phone}
+                  maxLength={80}
                 />
               </div>
-              <Field
-                label="Web"
-                name="website"
-                type="url"
-                defaultValue={base.website}
-                maxLength={2000}
-              />
-              <hr />
-              <Field
-                label="Hlavní kontakt — jméno nebo kontaktní místo"
-                name="contact_name"
-                defaultValue={base.contact_name}
-                maxLength={200}
-              />
-              <Field
-                label="E-mail hlavního kontaktu"
-                name="contact_email"
-                type="email"
-                defaultValue={base.contact_email}
-                maxLength={320}
-              />
-              <Field
-                label="Telefon"
-                name="contact_phone"
-                type="tel"
-                defaultValue={base.contact_phone}
-                maxLength={80}
-              />
             </section>
             <section
+              hidden={!expanded}
               id="partner-edition-fields"
               tabIndex={-1}
               className="panel"
@@ -2170,11 +2130,24 @@ function PartnerForm({
             </div>
           )}
           <div className="form-actions">
+            {!expanded && (
+              <button
+                type="button"
+                onClick={() => {
+                  setExpanded(true);
+                  requestAnimationFrame(() =>
+                    document.getElementById("partner-quick-name")?.focus(),
+                  );
+                }}
+              >
+                Více polí
+              </button>
+            )}
             <button type="button" onClick={onCancel}>
               Zrušit
             </button>
             <button className="primary" type="submit">
-              {busy ? "Ukládám…" : "Uložit partnera"}
+              {busy ? "Ukládám…" : quick ? "Založit" : "Uložit partnera"}
             </button>
           </div>
         </fieldset>
@@ -2306,7 +2279,7 @@ function PartnerDetail({
     );
   }
   return (
-    <section>
+    <section className="pv9-detail">
       <button className="back" onClick={onBack}>
         {backLabel}
       </button>

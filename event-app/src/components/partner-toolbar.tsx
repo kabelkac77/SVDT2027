@@ -1,0 +1,392 @@
+"use client";
+import "./partner-toolbar.css";
+import { useEffect, useRef, type RefObject } from "react";
+import {
+  statusLabel,
+  statuses,
+  todayPrague,
+  type Data,
+  type Prospect,
+} from "@/lib/model";
+import {
+  defaultPartnerStatuses,
+  facetCounts,
+  isDefaultStatus,
+  matchesSelection,
+  partnerColumns,
+  partnerDueOptions,
+  toggleSelection,
+  type MultiSelection,
+  type PartnerFacet,
+  type PartnerFilters,
+  type PartnerSort,
+} from "@/lib/partner-list";
+
+type Option = { value: string; label: string };
+type Facet = { key: PartnerFacet; label: string; options: Option[] };
+
+const sortColumns = partnerColumns.filter(
+  ([column]) => column !== "materials" && column !== "kind",
+);
+
+// Closes a disclosure on an outside pointer or on Escape from inside it.
+function useDismiss(ref: RefObject<HTMLDetailsElement | null>) {
+  useEffect(() => {
+    function outside(event: PointerEvent) {
+      const element = ref.current;
+      if (element?.open && !element.contains(event.target as Node))
+        element.open = false;
+    }
+    function escape(event: KeyboardEvent) {
+      const element = ref.current;
+      if (
+        event.key !== "Escape" ||
+        !element?.open ||
+        !element.contains(document.activeElement)
+      )
+        return;
+      element.open = false;
+      element.querySelector("summary")?.focus();
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [ref]);
+}
+
+function selectionLabel(facet: Facet, selected: MultiSelection) {
+  if (selected === null)
+    return facet.key === "status" ? "všechny včetně odmítnutých" : "vše";
+  if (!selected.length) return "nic";
+  return facet.options
+    .filter((option) => selected.includes(option.value))
+    .map((option) => option.label)
+    .join(", ");
+}
+
+export function PartnerToolbar({
+  year,
+  data,
+  editionId,
+  prospects,
+  shown,
+  filters,
+  onSearch,
+  onSelect,
+  onReset,
+  sort,
+  onSort,
+  disabled,
+  fullTable,
+  onFullTable,
+  onAdd,
+  adding,
+}: {
+  year: number;
+  data: Data;
+  editionId: string;
+  prospects: Prospect[];
+  shown: number;
+  filters: PartnerFilters;
+  onSearch: (value: string) => void;
+  onSelect: (facet: PartnerFacet, value: MultiSelection) => void;
+  onReset: () => void;
+  sort: PartnerSort;
+  onSort: (sort: PartnerSort) => void;
+  disabled: boolean;
+  fullTable: boolean;
+  onFullTable: () => void;
+  onAdd?: () => void;
+  adding: boolean;
+}) {
+  const filterRef = useRef<HTMLDetailsElement>(null);
+  const legendRef = useRef<HTMLDetailsElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  useDismiss(filterRef);
+  useDismiss(legendRef);
+  const today = todayPrague();
+  const facets: Facet[] = [
+    {
+      key: "status",
+      label: "Stav",
+      options: statuses.map((value) => ({ value, label: statusLabel(value) })),
+    },
+    {
+      key: "owner",
+      label: "Odpovídá",
+      options: data.members
+        .filter((member) => member.edition_id === editionId)
+        .map((member) => ({
+          value: member.user_id,
+          label: member.display_name,
+        })),
+    },
+    { key: "due", label: "Termín", options: partnerDueOptions },
+  ];
+  const active = facets.filter((facet) =>
+    facet.key === "status"
+      ? !isDefaultStatus(filters.status)
+      : filters[facet.key] !== null,
+  );
+  const statusCounts = facetCounts(prospects, data, filters, "status", today);
+  const declinedTotal = prospects.filter(
+    (prospect) => prospect.status === "zamítnut",
+  ).length;
+  function clearFacet(facet: PartnerFacet) {
+    onSelect(facet, facet === "status" ? [...defaultPartnerStatuses] : null);
+    searchRef.current?.focus();
+  }
+  function closeFilters() {
+    const element = filterRef.current;
+    if (!element) return;
+    element.open = false;
+    element.querySelector("summary")?.focus();
+  }
+  return (
+    <>
+      <div className="pv9-toolbar">
+        <h1 className="pv9-title">
+          Partneři <span>{year}</span>
+        </h1>
+        <label className="pv9-search">
+          <span className="sr-only">Hledat firmu, kontakt nebo další krok</span>
+          <input
+            ref={searchRef}
+            type="search"
+            value={filters.search}
+            onChange={(event) => onSearch(event.target.value)}
+            placeholder="Hledat firmu, kontakt, krok…"
+          />
+        </label>
+        <details className="pv9-pop pv9-filters" ref={filterRef}>
+          <summary>
+            Filtry
+            {active.length > 0 && (
+              <span className="pv9-badge">
+                {active.length}
+                <span className="sr-only"> aktivní</span>
+              </span>
+            )}
+          </summary>
+          <div className="pv9-panel" role="group" aria-label="Filtry a řazení">
+            <fieldset className="pv9-panel-body" disabled={disabled}>
+              {facets.map((facet) => {
+                const counts = facetCounts(
+                  prospects,
+                  data,
+                  filters,
+                  facet.key,
+                  today,
+                );
+                const selected = filters[facet.key];
+                const values = facet.options.map((option) => option.value);
+                return (
+                  <fieldset className="pv9-facet" key={facet.key}>
+                    <legend>{facet.label}</legend>
+                    <div className="pv9-facet-actions">
+                      <button
+                        type="button"
+                        aria-label={`${facet.label}: vybrat vše`}
+                        onClick={() => onSelect(facet.key, null)}
+                      >
+                        Vše
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`${facet.label}: zrušit výběr`}
+                        onClick={() => onSelect(facet.key, [])}
+                      >
+                        Nic
+                      </button>
+                    </div>
+                    {facet.options.map((option) => (
+                      <label key={option.value}>
+                        <input
+                          type="checkbox"
+                          checked={matchesSelection(selected, option.value)}
+                          onChange={() =>
+                            onSelect(
+                              facet.key,
+                              toggleSelection(selected, option.value, values),
+                            )
+                          }
+                        />
+                        {option.label}
+                        <span className="pv9-option-count">
+                          {counts[option.value] ?? 0}
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
+                );
+              })}
+              <fieldset className="pv9-facet pv9-sort">
+                <legend>Řazení</legend>
+                <label>
+                  Podle
+                  <select
+                    value={sort.column}
+                    onChange={(event) =>
+                      onSort({
+                        ...sort,
+                        column: event.target.value as PartnerSort["column"],
+                      })
+                    }
+                  >
+                    {sortColumns.map(([column, label]) => (
+                      <option key={column} value={column}>
+                        {column === "next_contact"
+                          ? "Termín dalšího kontaktu"
+                          : label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Směr
+                  <select
+                    value={sort.direction}
+                    onChange={(event) =>
+                      onSort({
+                        ...sort,
+                        direction: event.target
+                          .value as PartnerSort["direction"],
+                      })
+                    }
+                  >
+                    <option value="asc">Vzestupně</option>
+                    <option value="desc">Sestupně</option>
+                  </select>
+                </label>
+              </fieldset>
+            </fieldset>
+            <div className="pv9-panel-actions">
+              <button type="button" disabled={disabled} onClick={onReset}>
+                Výchozí filtry
+              </button>
+              <button type="button" onClick={closeFilters}>
+                Hotovo
+              </button>
+            </div>
+          </div>
+        </details>
+        <div className="pv9-meta">
+          <p className="pv9-shown" aria-live="polite">
+            {shown} z {prospects.length}
+            <span className="sr-only"> partnerů zobrazeno</span>
+          </p>
+          {declinedTotal > 0 && (
+            <label className="pv9-check">
+              <input
+                type="checkbox"
+                checked={matchesSelection(filters.status, "zamítnut")}
+                disabled={disabled}
+                onChange={() =>
+                  onSelect(
+                    "status",
+                    toggleSelection(filters.status, "zamítnut", [...statuses]),
+                  )
+                }
+              />
+              Odmítnuté ({statusCounts["zamítnut"] ?? 0})
+            </label>
+          )}
+          <details className="pv9-pop pv9-legend" ref={legendRef}>
+            <summary>Vysvětlivky</summary>
+            <div className="pv9-panel">
+              <ul className="pv9-legend-list">
+                {statuses.map((value) => (
+                  <li key={value}>
+                    <span
+                      className="pv9-swatch"
+                      data-partner-status={value}
+                      aria-hidden="true"
+                    />
+                    {statusLabel(value)}
+                  </li>
+                ))}
+              </ul>
+              <p>
+                Po termínu: datum dalšího kontaktu je před dneškem podle
+                pražského času. Dnešní termín po termínu není.
+              </p>
+              <p>
+                Uzavření a odmítnutí partneři nemají aktivní termín. Výchozí
+                řazení dává nejbližší termíny nahoru včetně prošlých, bez
+                termínu na konec.
+              </p>
+              <p>
+                Odmítnuté výchozí filtr skrývá. Kontakt firmy je společný pro
+                všechny ročníky; stav, odpovědná osoba, další krok a termín
+                patří k roku {year}.
+              </p>
+            </div>
+          </details>
+          <button type="button" aria-pressed={fullTable} onClick={onFullTable}>
+            Všechny sloupce
+          </button>
+        </div>
+        {onAdd && (
+          <button
+            type="button"
+            className="pv9-add"
+            aria-expanded={adding}
+            aria-controls={adding ? "partner-quick" : undefined}
+            onClick={onAdd}
+          >
+            + Partner
+          </button>
+        )}
+      </div>
+      {(filters.search || active.length > 0) && (
+        <div className="pv9-chips">
+          <ul aria-label="Aktivní filtry">
+            {filters.search && (
+              <li>
+                <button
+                  type="button"
+                  aria-label={`Odebrat hledání: ${filters.search}`}
+                  onClick={() => {
+                    onSearch("");
+                    searchRef.current?.focus();
+                  }}
+                >
+                  Hledání: {filters.search} <span aria-hidden="true">×</span>
+                </button>
+              </li>
+            )}
+            {active.map((facet) => {
+              const label = `${facet.label}: ${selectionLabel(facet, filters[facet.key])}`;
+              return (
+                <li key={facet.key}>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    aria-label={`Odebrat filtr ${label}`}
+                    onClick={() => clearFacet(facet.key)}
+                  >
+                    {label} <span aria-hidden="true">×</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <button
+            type="button"
+            className="pv9-reset-all"
+            disabled={disabled}
+            onClick={() => {
+              onReset();
+              searchRef.current?.focus();
+            }}
+          >
+            Zrušit filtry
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
