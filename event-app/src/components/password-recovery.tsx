@@ -3,6 +3,7 @@ import { appPath } from "@/lib/app-path";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/backend";
+import { ThemeSwitch } from "./theme-switch";
 import {
   passwordProblem,
   recoveryRequestNotice,
@@ -52,6 +53,7 @@ export function ForgotPassword() {
   }
   return (
     <main className="auth">
+      <ThemeSwitch />
       <a className="wordmark" href={appPath("/")}>
         SVDT<span>ORGANIZACE</span>
       </a>
@@ -219,6 +221,7 @@ export function ResetPassword() {
   }
   return (
     <main className="auth">
+      <ThemeSwitch />
       <a className="wordmark" href={appPath("/")}>
         SVDT<span>ORGANIZACE</span>
       </a>

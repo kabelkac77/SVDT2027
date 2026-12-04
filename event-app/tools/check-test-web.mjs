@@ -27,15 +27,27 @@ try {
     await page.locator(".test-environment").innerText(),
     /stejné evidence/,
   );
+  const themeGroup = page.getByRole("group", {
+    name: "Barevný režim",
+    exact: true,
+  });
+  await themeGroup.getByRole("button", { name: "Světlý", exact: true }).click();
+  await page.reload();
+  await themeGroup
+    .locator('[data-scheme="light"][aria-pressed="true"]')
+    .waitFor();
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
   await page
     .getByRole("link", { name: "Zapomenuté heslo", exact: true })
     .click();
   await page.getByRole("heading", { name: "Zapomenuté heslo" }).waitFor();
+  await themeGroup.waitFor();
   assert.ok(page.url().startsWith(base + "/zapomenute-heslo"));
   await page.goto(base + "/crew/");
   await page
     .getByRole("button", { name: "Přihlásit se", exact: true })
     .waitFor();
+  await themeGroup.waitFor();
   assert.equal(
     await page
       .getByRole("link", { name: "Zapomenuté heslo", exact: true })
@@ -44,17 +56,21 @@ try {
   );
   await page.goto(base + "/demo/");
   await page.locator(".partners-table tbody tr").nth(2).waitFor();
-  const colors = await page
-    .locator(".partners-table tbody tr")
-    .evaluateAll((rows) =>
-      rows.map((r) => [
-        getComputedStyle(r.cells[0]).backgroundColor,
-        getComputedStyle(r.cells[1]).backgroundColor,
-      ]),
-    );
-  assert.notEqual(colors[0][0], colors[1][0]);
-  assert.equal(colors[0][0], colors[2][0]);
-  assert.ok(colors.every((r) => r[0] === r[1]));
+  for (const label of ["Tmavý", "Světlý"]) {
+    await themeGroup.getByRole("button", { name: label, exact: true }).click();
+    const colors = await page
+      .locator(".partners-table tbody tr")
+      .evaluateAll((rows) =>
+        rows.map((r) => [
+          r.dataset.partnerStatus,
+          getComputedStyle(r.cells[0]).backgroundColor,
+          getComputedStyle(r.cells[1]).backgroundColor,
+        ]),
+      );
+    assert.ok(colors.every((r) => r[0] && r[1] === r[2]));
+    for (const a of colors)
+      for (const b of colors) if (a[0] !== b[0]) assert.notEqual(a[1], b[1]);
+  }
   await page
     .getByRole("button", { name: "Partner: sestupně", exact: true })
     .click();
@@ -99,7 +115,8 @@ try {
         "crew login",
         "demo sorting",
         "multiple filters",
-        "zebra and sticky cell",
+        "status tint and sticky cell",
+        "theme switch",
         "base-path links",
         "mobile390",
         "no anonymous business-data read",

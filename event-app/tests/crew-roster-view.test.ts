@@ -171,7 +171,7 @@ test("financial admin sees the known agreement and its separately saved details"
   assert.ok(html.includes("1234,50"));
   assert.ok(html.includes(fee.barter));
   assert.ok(html.includes(fee.merch));
-  assert.match(html, /<tr[^>]*crew-detail[\s\S]*?<td[^>]*col[Ss]pan="8"/);
+  assert.match(html, /<tr[^>]*crew-detail[\s\S]*?<td[^>]*col[Ss]pan="9"/);
 });
 test("coverage uses all saved assignments while the visible status filter can exclude the confirmation", () => {
   const p = base();
@@ -202,7 +202,7 @@ test("new draft remains anchored and visible after category changes despite inco
   p.anchorCategoryId = category.id;
   const html = render(p);
   assert.ok(html.includes("Unsaved new person"));
-  assert.match(html, /<tr[^>]*crew-detail[\s\S]*?<td[^>]*col[Ss]pan="8"/);
+  assert.match(html, /<tr[^>]*crew-detail[\s\S]*?<td[^>]*col[Ss]pan="9"/);
 });
 test("archive exposes saved values read-only in both operational and compensation fieldsets", () => {
   const p = base();
@@ -228,10 +228,23 @@ test("invalid category color cannot inject CSS classes", () => {
   assert.ok(!html.includes("injected"));
   assert.ok(html.includes("cat-11"));
 });
-test("table retains eight main columns and keeps contact details outside the collapsed entry rows", () => {
+test("table shows nine main columns including notes and keeps contact details outside the collapsed entry rows", () => {
   const html = render(base()),
     thead = html.match(/<thead[^>]*>([\s\S]*?)<\/thead>/)?.[1] || "";
-  assert.equal((thead.match(/<th[\s>]/g) || []).length, 8);
+  assert.deepEqual(
+    [...thead.matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) => m[1]),
+    [
+      "Jméno",
+      "Stav",
+      "Pozice",
+      "Kdo řeší",
+      "PÁ (od–do)",
+      "SO (od–do)",
+      "Domluva",
+      "Rok",
+      "Poznámka",
+    ],
+  );
   assert.ok(html.includes(own.friday));
   assert.ok(html.includes(own.saturday));
   assert.ok(!html.includes(own.email));

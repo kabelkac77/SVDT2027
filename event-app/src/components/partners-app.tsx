@@ -35,6 +35,8 @@ import {
 } from "@/lib/demo";
 import { Intake } from "./intake";
 import { InlineTextarea } from "./inline-textarea";
+import { NotePreview } from "./note-preview";
+import { ThemeSwitch } from "./theme-switch";
 import { Finance } from "./finance";
 import { SocialLogin } from "./social-login";
 import { routeRecoveryCallback } from "@/lib/password-recovery";
@@ -115,6 +117,7 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
     Record<string, Partial<PartnerInput>>
   >({});
   const [inlineSaving, setInlineSaving] = useState<string | null>(null);
+  const [noteEditing, setNoteEditing] = useState<string | null>(null);
   const inlineLock = useRef(false);
   const generation = useRef(0);
   const refresh = useCallback(async () => {
@@ -283,6 +286,7 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
   if (checking)
     return (
       <main className="auth">
+        <ThemeSwitch />
         <p role="status">Ověřuji přihlášení…</p>
       </main>
     );
@@ -380,6 +384,7 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
       <div className="workspace">
         <header className="topbar">
           <span className="muted small">Svatohorský Downtown Příbram</span>
+          <div className="topbar-controls">
           <label className="edition-select">
             Ročník
             <select
@@ -398,6 +403,8 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                 ))}
             </select>
           </label>
+          <ThemeSwitch />
+          </div>
         </header>
         <main id="content">
           <div className="banners">
@@ -744,7 +751,11 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                             const amount2025 = historicalAmount(history2025);
                             const edit = inlineEdits[p.id] || {};
                             return (
-                              <tr key={p.id} aria-busy={inlineSaving === p.id}>
+                              <tr
+                                key={p.id}
+                                aria-busy={inlineSaving === p.id}
+                                data-partner-status={p.status}
+                              >
                                 <td>
                                   <button
                                     className="partner-link"
@@ -838,8 +849,13 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                                     : "—"}
                                 </td>
                                 <td>
-                                  {canEdit ? (
+                                  {canEdit &&
+                                  (noteEditing === p.id ||
+                                    (edit.internal_note !== undefined &&
+                                      edit.internal_note !==
+                                        p.internal_note)) ? (
                                     <InlineTextarea
+                                      autoFocus={noteEditing === p.id}
                                       className="cell-control note-cell"
                                       aria-label={`Poznámka: ${o.name}`}
                                       value={
@@ -852,14 +868,40 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                                       }
                                       disabled={!!inlineSaving || loading}
                                       onBlur={(e) => {
+                                        setNoteEditing(null);
                                         if (e.target.value !== p.internal_note)
                                           void saveInline(p, {
                                             internal_note: e.target.value,
                                           });
                                       }}
                                     />
+                                  ) : canEdit ? (
+                                    <div
+                                      className="partner-note"
+                                      onClick={() => {
+                                        if (!inlineSaving && !loading)
+                                          setNoteEditing(p.id);
+                                      }}
+                                    >
+                                      {p.internal_note ? (
+                                        <NotePreview text={p.internal_note} />
+                                      ) : (
+                                        <span className="muted">—</span>
+                                      )}
+                                      <button
+                                        type="button"
+                                        className="quiet partner-inline-trigger"
+                                        aria-label={`Upravit poznámku: ${o.name}`}
+                                        disabled={!!inlineSaving || loading}
+                                        onClick={() => setNoteEditing(p.id)}
+                                      >
+                                        Upravit
+                                      </button>
+                                    </div>
+                                  ) : p.internal_note ? (
+                                    <NotePreview text={p.internal_note} />
                                   ) : (
-                                    p.internal_note || "—"
+                                    "—"
                                   )}
                                 </td>
                                 <td className="empty-cell">—</td>
@@ -1078,6 +1120,7 @@ function Login({ error: authError }: { error: string }) {
   }
   return (
     <main className="auth">
+      <ThemeSwitch />
       <a className="wordmark" href={appPath("/")}>
         SVDT<span>ORGANIZACE</span>
       </a>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, type ReactNode } from "react";
+import { NotePreview } from "./note-preview";
 import type { Edition } from "../lib/model";
 import {
   coverageFor,
@@ -230,6 +231,7 @@ export function CrewRosterView(props: CrewRosterProps) {
         <td data-label="SO (od–do)">{entry.saturday}</td>
         <td data-label="Domluva">{moneyCell(scope, entry, canFinance)}</td>
         <td data-label="Rok">{edition.year}</td>
+        <td data-label="Poznámka">{entry.notes ? <NotePreview text={entry.notes} /> : "—"}</td>
       </>
     );
   }
@@ -246,6 +248,7 @@ export function CrewRosterView(props: CrewRosterProps) {
           <th>SO (od–do)</th>
           <th>Domluva</th>
           <th>Rok</th>
+          <th>Poznámka</th>
         </tr>
       </thead>
       <tbody>
@@ -312,7 +315,7 @@ export function CrewRosterView(props: CrewRosterProps) {
               if (isOpen && draft) {
                 rows.push(
                   <tr key={`${entry.id}-detail`} className="crew-detail">
-                    <td colSpan={8}>{renderDetail(entry)}</td>
+                    <td colSpan={9}>{renderDetail(entry)}</td>
                   </tr>,
                 );
               }
@@ -332,7 +335,7 @@ export function CrewRosterView(props: CrewRosterProps) {
               );
               rows.push(
                 <tr key="new-draft-detail" className="crew-detail">
-                  <td colSpan={8}>{renderDetail(draft)}</td>
+                  <td colSpan={9}>{renderDetail(draft)}</td>
                 </tr>,
               );
             }
@@ -341,7 +344,7 @@ export function CrewRosterView(props: CrewRosterProps) {
           return (
             <Fragment key={category.id}>
               <tr className={`crew-group-row crew-category ${colorClass}`}>
-                <th colSpan={8}>
+                <th colSpan={9}>
                   <button
                     type="button"
                     aria-expanded={isExpanded}

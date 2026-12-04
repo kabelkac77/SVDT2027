@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { CrewRosterView } from "./crew-roster-view";
 import { OperationsPanel } from "./operations-panel";
 import { CrewCategoryForm, CrewMembershipForm } from "./crew-forms";
+import { ThemeSwitch } from "./theme-switch";
 import { Edition } from "../lib/model";
 import {
   CrewData,
@@ -409,6 +410,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
             Sdílená evidence. Současná místní data se sem nepřenášejí automaticky; změny od ostatních načteš tlačítkem Obnovit.
           </p>
           <button type="button" onClick={retry} disabled={saving}>Obnovit</button>
+          <ThemeSwitch />
         </div>
         {showCrew && <div className="section-heading compact"><h1>Lidi a crew</h1></div>}
         {pendingKind && <p className="muted">Nejdřív ulož nebo zahoď rozepsanou část.</p>}
