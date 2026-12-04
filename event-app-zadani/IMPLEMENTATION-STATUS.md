@@ -1,5 +1,9 @@
 # Stav implementace
 
+## 4. prosince 2026 · Moje služba
+
+[Popis a přejímka](83-MOJE-SLUZBA-NA-TELEFONU.md) pokrývají mobilní směnu, obnovu všech částí a návrat po výpadku v samostatné vývojové větvi #98. Provozní aktivace Crew zůstává otevřená. [Samostatné vydání vzhledu #99](https://github.com/kabelkac77/SVDT2027/pull/99) má základ z 29. listopadu. Stav zveřejnění je u tohoto PR.
+
 ## 2026-12-04 · Vývoj navazuje na kontrolu obnovy
 
 Nezávislá kontrola [#90](https://github.com/kabelkac77/SVDT2027/pull/90) na `80e16c0` uzavřela tři opravy Crew. Na [#91](https://github.com/kabelkac77/SVDT2027/pull/91) na `46ec7b8` prošla opakovaná zkouška obnovy fiktivních dat v PostgreSQL 18.6. Inventář se v této verzi shodoval se všemi 45 aplikačními tabulkami po 18 migracích.

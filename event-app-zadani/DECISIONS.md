@@ -1,5 +1,9 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 4. prosince 2026 · Samostatné vydání vzhledu
+
+Vojta schválil pro cestu /aplikace-test/ pouze světlý a tmavý režim, rozbalování poznámek a podbarvení Partnerů. Zachovat možnost návratu a veřejný WordPress. [Vydání #99](https://github.com/kabelkac77/SVDT2027/pull/99) vychází z dosavadního webu. Rozpracovaná Moje služba a další změny databáze zůstávají oddělené.
+
 ## 2026-12-04 · Claude Code implementuje přes GitHub
 
 Vojta vrací psaní kódu a opravy Claude Code. Codex drží produktový směr, zadává jednotlivé karty na GitHubu, nezávisle kontroluje výsledky, testuje a spravuje Git. Tím se mění rozdělení práce z 1. a 3. prosince. Hodinová kontrola Sola zůstává vypnutá. Rozsah provozních oprávnění se nemění. [Postup předání](HANDOFF-CLAUDE.md)

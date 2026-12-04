@@ -377,15 +377,8 @@ export function OperationsPanel({
             {serviceFailures.length > 0 && (
               <div role="alert" tabIndex={-1} className="error">
                 <p>
-                  {`${serviceFailures.join(", ").replace(/^./, (c) => c.toUpperCase())} se nepodařilo načíst. Zobrazené údaje nemusí být aktuální.${fullTime ? ` Celá služba byla naposledy načtena v ${fullTime}.` : ""}`}
+                  {`${serviceFailures.join(", ").replace(/^./, (c) => c.toUpperCase())} se nepodařilo načíst. Zobrazené údaje nemusí být aktuální.${fullTime ? ` Nejstarší údaje byly načteny v ${fullTime}.` : ""}`}
                 </p>
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => void refreshService()}
-                >
-                  Načíst znovu
-                </button>
               </div>
             )}
             {serviceFailures.length === 0 && (
@@ -470,13 +463,11 @@ export function OperationsPanel({
       {error && !(view === "service" && readFailed) && (
         <div role="alert" className="error" tabIndex={-1}>
           <p>{error}</p>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={view === "service" ? () => void refreshService() : reload}
-          >
-            Zkusit načíst znovu
-          </button>
+          {view !== "service" && (
+            <button type="button" disabled={saving} onClick={reload}>
+              Zkusit načíst znovu
+            </button>
+          )}
         </div>
       )}
       {notice && !error && (

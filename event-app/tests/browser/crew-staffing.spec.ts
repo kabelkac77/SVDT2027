@@ -253,7 +253,7 @@ test("the first load of My Service offers a retry without switching tabs", async
     await expect(shift(page, saturday.title)).toHaveCount(0);
     unavailable = false;
     await page
-      .getByRole("button", { name: "Načíst znovu", exact: true })
+      .getByRole("button", { name: "Obnovit celou službu", exact: true })
       .click();
     await expect(shift(page, saturday.title)).toContainText(
       "08:00–10:00 · Potvrzeno",
@@ -395,17 +395,15 @@ test("My Service refreshes a moved shift in place, states its scope, survives an
     ).toHaveCount(0);
     await expect(stamp).toHaveCount(0);
     await expect(refresh).toBeFocused();
-    await expect(failure).toContainText(
-      "Celá služba byla naposledy načtena v",
-    );
+    await expect(failure).toContainText("Nejstarší údaje byly načteny v");
+    await expect(failure).not.toContainText("Celá služba");
     await expect(failure).not.toContainText(";");
     await expect(page.locator("main").getByRole("alert")).toHaveCount(1);
-    await expect(serviceActions).toHaveCount(2);
+    await expect(serviceActions).toHaveCount(1);
+    await expect(failure.getByRole("button")).toHaveCount(0);
 
     unavailable = false;
-    await failure
-      .getByRole("button", { name: "Načíst znovu", exact: true })
-      .click();
+    await refresh.click();
     await expect(failure).toHaveCount(0);
     await expect(own).toContainText("08:00–10:00 · Potvrzeno");
     await expect(stamp).toBeVisible();
@@ -415,6 +413,8 @@ test("My Service refreshes a moved shift in place, states its scope, survives an
     await refresh.click();
     await expect(failure).toBeVisible();
     await expect(own).toContainText("Stav neověřen");
+    await expect(serviceActions).toHaveCount(1);
+    await expect(refresh).toBeFocused();
     unavailable = false;
     await refresh.click();
     await expect(failure).toHaveCount(0);
