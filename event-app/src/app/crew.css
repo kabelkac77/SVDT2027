@@ -225,3 +225,39 @@
 html[data-theme="light"] .crew-app .crew-status-confirmed { background: var(--svdt-success-surface); color: var(--svdt-success); }
 html[data-theme="light"] .crew-app .crew-status-contacted { background: var(--svdt-warning-surface); color: var(--svdt-warning-text); }
 html[data-theme="light"] .crew-app .crew-status-declined { background: #fae4e6; color: var(--svdt-error); }
+
+/* Moje služba: one refresh path, clear shift state and a compact phone header. */
+.crew-app .staffing-own { margin-block: 4px 8px; }
+.crew-app .staffing-own > h2 { margin: 0 0 4px; }
+.crew-app .staffing-own .staffing-shift { padding: 6px 0 6px 10px; border-left: 4px solid var(--svdt-success-border); }
+.crew-app .staffing-own .staffing-shift h3 { margin: 0; }
+.crew-app .staffing-own .staffing-shift p { margin: 2px 0; }
+.crew-app .staffing-own .staffing-pending { border-left-color: var(--svdt-due); }
+.crew-app .staffing-pending .staffing-state { color: var(--svdt-due); }
+.crew-app .staffing-own .staffing-stale { border-left-style: dashed; border-left-color: var(--svdt-line-strong); }
+.crew-app .staffing-stale .staffing-state { color: var(--svdt-error); }
+.crew-app .ops-service-refresh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 16px; }
+.crew-app .ops-service-refresh > .error { flex: 1 1 100%; margin: 0; }
+.crew-app .ops-service-refresh > .error p { margin: 0 0 4px; }
+.crew-app .ops-service-refresh > .error button { margin: 0; }
+.crew-app .ops-service-stamp { flex: 1 1 200px; margin: 0; font-size: 12px; color: var(--svdt-text-mid); }
+.crew-app .ops-panel .ops-service-legacy { margin-top: 8px; padding: 8px 12px; }
+.crew-app .ops-service-legacy p { margin: 4px 0; }
+@media(max-width:760px) {
+ body:has(.crew-app) .test-environment { padding: 4px 12px; line-height: 1.35; }
+ .crew-app .crew-sidebar { padding: 6px 12px; gap: 4px 8px; }
+ .crew-app .crew-sidebar .crew-wordmark { font-size: 20px; }
+ .crew-app .crew-sidebar .crew-wordmark span { margin-top: 4px; }
+ .crew-app .crew-sidebar nav { order: 3; flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px; }
+ .crew-app .crew-sidebar button.nav { width: auto; flex: 1 1 auto; min-height: 40px; padding: 6px 10px; }
+ .crew-app .crew-account.side-bottom { flex: 1 1 200px; width: auto; }
+ .crew-app main#content { padding: 8px 12px 32px; }
+ .crew-app .crew-topbar { padding: 4px 0 8px; gap: 8px; min-height: 0; align-items: center; }
+ .crew-app .crew-topbar > label { display: flex; align-items: center; gap: 6px; min-width: 0; }
+ .crew-app .crew-topbar > label select { width: auto; margin: 0; }
+ .crew-app .crew-content:has(.ops-panel[data-view="service"]) .crew-local-notice { display: none; }
+ .crew-app .ops-panel.panel { padding: 12px; }
+ .crew-app .ops-panel > .section-heading { margin: 0 0 8px; }
+ .crew-app .ops-panel > .section-heading h1 { margin: 0; font-size: 22px; }
+ .crew-app .ops-tabs { gap: 6px; margin-bottom: 10px; }
+}

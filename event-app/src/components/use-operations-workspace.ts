@@ -54,6 +54,8 @@ export function useOperationsWorkspace({
   const [notice, setNotice] = useState<string | null>(null);
   const [selection, setSelection] = useState<OperationSelection | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [readAt, setReadAt] = useState<number | null>(null);
+  const [readFailed, setReadFailed] = useState(false);
   const [view, setView] = useState<OperationView>(() =>
     crew.role === "member" ? "service" : "tasks",
   );
@@ -91,20 +93,23 @@ export function useOperationsWorkspace({
     return true;
   }
 
-  function performLoad(keepCurrent = false) {
+  function performLoad(keepCurrent = false): Promise<boolean> {
     const token = ++requestRef.current;
     setLoading(true);
     if (!keepCurrent) setData(null);
     setError(null);
-    loadOperations(edition.id)
+    return loadOperations(edition.id)
       .then((result) => {
-        if (!aliveRef.current || requestRef.current !== token) return;
+        if (!aliveRef.current || requestRef.current !== token) return false;
         setData(result);
         setLoading(false);
         setError(null);
+        setReadAt(Date.now());
+        setReadFailed(false);
+        return true;
       })
       .catch((err) => {
-        if (!aliveRef.current || requestRef.current !== token) return;
+        if (!aliveRef.current || requestRef.current !== token) return false;
         if (!keepCurrent || isOperationAccessError(err)) setData(null);
         if (isOperationAccessError(err)) {
           dirtyRef.current = false;
@@ -112,15 +117,17 @@ export function useOperationsWorkspace({
           setSelection(null);
         }
         setLoading(false);
+        setReadFailed(true);
         setError(operationsMessage(err));
+        return false;
       });
   }
 
   useEffect(() => {
     aliveRef.current = true;
-    performLoad();
+    void performLoad();
     function retryReads() {
-      if (!savingRef.current) performLoad(true);
+      if (!savingRef.current) void performLoad(true);
     }
     window.addEventListener(retrySessionReadsEvent, retryReads);
     return () => {
@@ -286,7 +293,13 @@ export function useOperationsWorkspace({
 
   function reload() {
     if (!closeDraft()) return;
-    performLoad();
+    void performLoad();
+  }
+
+  /** Refreshes operations while keeping the visible snapshot; null when a draft or save blocks it. */
+  function refreshData(): Promise<boolean> | null {
+    if (!closeDraft()) return null;
+    return performLoad(true);
   }
 
   async function save(
@@ -384,6 +397,8 @@ export function useOperationsWorkspace({
     savingRef.current = false;
     setSaving(false);
     setData(refreshed);
+    setReadAt(Date.now());
+    setReadFailed(false);
 
     if (current.kind === "registration_grant") {
       const value = refreshed.grants.find(
@@ -431,5 +446,8 @@ export function useOperationsWorkspace({
     cancel,
     reload,
     save,
+    readAt,
+    readFailed,
+    refreshData,
   };
 }

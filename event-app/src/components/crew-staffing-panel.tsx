@@ -21,10 +21,12 @@ function OwnShiftCard({
   edition,
   shift,
   refreshId,
+  stale,
 }: {
   edition: string;
   shift: OwnShift;
   refreshId: number;
+  stale: boolean;
 }) {
   const [coworkers, setCoworkers] = useState<CoworkerRead>();
   const current = coworkers?.refreshId === refreshId ? coworkers : undefined;
@@ -48,18 +50,28 @@ function OwnShiftCard({
   }
 
   return (
-    <article className="staffing-shift" aria-label={shift.title}>
+    <article
+      className={`staffing-shift${shift.confirmed ? "" : " staffing-pending"}${stale ? " staffing-stale" : ""}`}
+      aria-label={shift.title}
+    >
       <h3>{shift.title}</h3>
       <p>
-        <strong>{shiftDays[shift.day]}</strong> · {shiftTime(shift)} ·{" "}
-        {shift.confirmed ? "Potvrzeno" : "Čeká na potvrzení"}
+        <strong>{shiftDays[shift.day]}</strong> ·{" "}
+        {stale ? `naposledy známý čas ${shiftTime(shift)}` : shiftTime(shift)} ·{" "}
+        <strong className="staffing-state">
+          {stale
+            ? "Stav neověřen"
+            : shift.confirmed
+              ? "Potvrzeno"
+              : "Čeká na potvrzení"}
+        </strong>
       </p>
-      <p>{shift.place || "Místo srazu zatím není známé"}</p>
+      <p>Místo srazu: {shift.place || "zatím není známé"}</p>
       {shift.contact && <p>Pracovní kontakt: {shift.contact}</p>}
       {shift.instructions && (
         <p className="staffing-instructions">{shift.instructions}</p>
       )}
-      {shift.confirmed && (
+      {shift.confirmed && !stale && (
         <>
           <button
             type="button"
@@ -91,9 +103,13 @@ function OwnShiftCard({
 export function CrewStaffingPanel({
   edition,
   ownOnly = false,
+  bindRefresh,
+  onRead,
 }: {
   edition: string;
   ownOnly?: boolean;
+  bindRefresh?: (refresh: (() => Promise<boolean>) | null) => void;
+  onRead?: (ownCount: number | null) => void;
 }) {
   const [data, setData] = useState<Staffing | null>();
   const [unavailable, setUnavailable] = useState(false);
@@ -101,13 +117,18 @@ export function CrewStaffingPanel({
   const [notice, setNotice] = useState("");
   const readId = useRef(0);
   const [refreshId, setRefreshId] = useState(0);
+  const onReadRef = useRef(onRead);
+
+  useEffect(() => {
+    onReadRef.current = onRead;
+  }, [onRead]);
 
   const refresh = useCallback(async () => {
     const request = ++readId.current;
     setRefreshId(request);
     try {
       const current = await readStaffing(edition);
-      if (request !== readId.current) return;
+      if (request !== readId.current) return false;
       setData(current);
       setUnavailable(false);
       setEditing((previous) =>
@@ -117,8 +138,13 @@ export function CrewStaffingPanel({
           ? previous
           : null,
       );
+      onReadRef.current?.(current?.mine.length ?? 0);
+      return true;
     } catch {
-      if (request === readId.current) setUnavailable(true);
+      if (request !== readId.current) return false;
+      setUnavailable(true);
+      onReadRef.current?.(null);
+      return false;
     }
   }, [edition]);
 
@@ -133,6 +159,12 @@ export function CrewStaffingPanel({
     };
   }, [refresh]);
 
+  useEffect(() => {
+    if (!bindRefresh) return;
+    bindRefresh(refresh);
+    return () => bindRefresh(null);
+  }, [bindRefresh, refresh]);
+
   const area = data?.areas.find((category) => category.id === editing?.area);
   const alerts = unavailable ? (
     <p role="status">
@@ -143,8 +175,15 @@ export function CrewStaffingPanel({
     </p>
   ) : null;
 
+  const dayOrder = Object.keys(shiftDays);
   const myShifts = data
-    ? [...data.mine].sort((a, b) => Number(b.confirmed) - Number(a.confirmed))
+    ? [...data.mine].sort(
+        (a, b) =>
+          dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day) ||
+          (a.starts_at ?? "99").localeCompare(b.starts_at ?? "99") ||
+          (a.ends_at ?? "99").localeCompare(b.ends_at ?? "99") ||
+          a.title.localeCompare(b.title, "cs"),
+      )
     : [];
   const ownShifts = myShifts.length ? (
     <section className="staffing-own" aria-label="Moje směny">
@@ -155,11 +194,18 @@ export function CrewStaffingPanel({
           edition={edition}
           shift={shift}
           refreshId={refreshId}
+          stale={unavailable}
         />
       ))}
     </section>
   ) : null;
-  if (ownOnly) return unavailable ? alerts : ownShifts;
+  if (ownOnly)
+    return (
+      <>
+        {!bindRefresh && alerts}
+        {ownShifts}
+      </>
+    );
 
   return (
     <section className="crew-staffing">

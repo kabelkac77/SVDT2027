@@ -57,6 +57,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
   const [pendingKind, setPendingKind] = useState<CrewWriteKind | null>(null);
   const [settings, setSettings] = useState<SettingsTarget | null>(null);
   const [formEpoch, setFormEpoch] = useState(0);
+  const [crewLoadedAt, setCrewLoadedAt] = useState<number | null>(null);
 
   const [workspaceView, setWorkspaceView] = useState<CrewView | null>(null);
   const operationsGuardRef = useRef<() => boolean>(() => true);
@@ -123,23 +124,26 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
       });
   }, []);
 
-  const refreshCrew = useCallback((id: string, keepCurrent = false) => {
+  const refreshCrew = useCallback((id: string, keepCurrent = false): Promise<boolean> => {
     generationRef.current += 1;
     const generation = generationRef.current;
     if (!keepCurrent) setData(null);
     setLoading(true);
     setLoadError(null);
-    loadCrew(id)
+    return loadCrew(id)
       .then((result) => {
-        if (!liveRef.current || generation !== generationRef.current) return;
+        if (!liveRef.current || generation !== generationRef.current) return false;
         setData(result);
+        setCrewLoadedAt(Date.now());
         setLoading(false);
+        return true;
       })
       .catch((e) => {
-        if (!liveRef.current || generation !== generationRef.current) return;
+        if (!liveRef.current || generation !== generationRef.current) return false;
         if (accessDenied(e)) clearProtected();
         setLoading(false);
         setLoadError(crewMessage(e, "load"));
+        return false;
       });
   }, [clearProtected]);
 
@@ -157,6 +161,11 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
     if (editionId) refreshCrew(editionId, true);
     else loadEditionsList();
   }, [editionId, loadEditionsList, refreshCrew]);
+
+  const refreshCrewForService = useCallback(() => {
+    if (writeLockRef.current || !editionId) return Promise.resolve(false);
+    return refreshCrew(editionId, true);
+  }, [editionId, refreshCrew]);
 
   useEffect(() => {
     window.addEventListener(retrySessionReadsEvent, retryRead);
@@ -387,6 +396,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
       if (generation !== generationRef.current || !liveRef.current) return false;
       requestIdsRef.current.delete(fingerprint);
       setData(refreshed);
+      setCrewLoadedAt(Date.now());
       setLoadError(null);
       setError(null);
       setNotice("Uloženo.");
@@ -615,7 +625,7 @@ export function CrewWorkspace({ userId, userEmail, onLogout }: CrewWorkspaceProp
           </section>
         )}
         </>}
-        {activeView === "operations" && edition && data && <OperationsPanel key={`${userId}:${edition.id}`} edition={edition} crew={data} userId={userId} onGuardChange={registerOperationsGuard} />}
+        {activeView === "operations" && edition && data && <OperationsPanel key={`${userId}:${edition.id}`} edition={edition} crew={data} userId={userId} onGuardChange={registerOperationsGuard} crewReadAt={crewLoadedAt} crewFailed={Boolean(loadError)} onRefreshCrew={refreshCrewForService} />}
         {activeView === "staffing" && edition && role && <CrewStaffingPanel key={`${userId}:${edition.id}`} edition={edition.id} />}
         {activeView === "brigades" && edition && role && <BrigadesPanel key={`${userId}:${edition.id}`} edition={edition.id} />}
       </main>
