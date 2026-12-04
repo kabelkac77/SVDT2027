@@ -84,6 +84,14 @@ import { SocialLogin } from "./social-login";
 import { routeRecoveryCallback } from "@/lib/password-recovery";
 import { PartnerToolbar } from "./partner-toolbar";
 import {
+  PartnerCards,
+  PartnerTable,
+  listPosition,
+  restoreListPosition,
+  usePartnerLayout,
+  type ListPosition,
+} from "./partner-table";
+import {
   partnerColumns,
   sortPartners,
   filterPartners,
@@ -476,6 +484,15 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   const [inlineSaving, setInlineSaving] = useState<string | null>(null);
   const inlineLock = useRef(false);
   const generation = useRef(0);
+  const listRef = useRef<HTMLElement>(null);
+  const listReturn = useRef<ListPosition>(null);
+  const layout = usePartnerLayout(listRef, Object.keys(inlineEdits).length > 0);
+  useEffect(() => {
+    // Back from the detail: same list position and focus on the partner.
+    if (view !== "partners" || selected || !data || !listReturn.current) return;
+    restoreListPosition(listReturn.current);
+    listReturn.current = null;
+  }, [view, selected, data]);
   const refresh = useCallback(async () => {
     const ticket = ++generation.current;
     setLoading(true);
@@ -648,24 +665,6 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       />
     );
   }
-  function partnerNote(record: Prospect, name: string) {
-    return (
-      <PartnerInlineField
-        field={{
-          label: `Poznámka: ${name}`,
-          format: "note",
-          noteTarget: "poznámku",
-        }}
-        value={record.internal_note}
-        onFinish={
-          canEdit
-            ? (value, edit) =>
-                finishPartnerField(record.id, "internal_note", value, edit)
-            : undefined
-        }
-      />
-    );
-  }
   async function savedDeliverable(input: DeliverableInput) {
     if (demo) writeDemoDeliverable(editionId, input);
     else await saveDeliverable(editionId, input);
@@ -717,6 +716,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       if (!canLeave()) return;
       setDraft(null);
     }
+    if (view === "partners" && !selected) listReturn.current = listPosition(id);
     setPartnerFinance(finance);
     setFromFulfillments(false);
     setFocusDeliverable(null);
@@ -1144,262 +1144,39 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                     }}
                   />
                 )}
-                <section className="list-panel">
-                  {records.length > 0 && !showFullTable && (
-                    <ul className="partner-compact-list">
-                      {sortedRecords.map((record) => {
-                        const organization = data.organizations.find(
-                          (o) => o.id === record.organization_id,
-                        )!;
-                        const payments = ledger?.[record.id];
-                        return (
-                          <li
-                            key={record.id}
-                            data-partner-status={record.status}
-                          >
-                            <button
-                              className="partner-link"
-                              onClick={() => openPartner(record.id)}
-                            >
-                              {organization.name}
-                              <span aria-hidden="true">↗</span>
-                            </button>
-                            <div className="partner-compact-meta">
-                              <Badge value={record.status} />
-                            </div>
-                            {payments && (
-                              <button
-                                type="button"
-                                className="quiet partner-compact-finance"
-                                aria-label={`Platby a barter: ${organization.name}`}
-                                onClick={() => openPartner(record.id, true)}
-                              >
-                                Kč {czk(payments.received_minor)} · Bartr{" "}
-                                {barterLabel(payments)}
-                              </button>
-                            )}
-                            <div className="partner-compact-step">
-                              {nextStep(record, organization.name)}
-                              <div
-                                className={
-                                  contactTerm(record, todayPrague()) ===
-                                  "overdue"
-                                    ? "overdue"
-                                    : undefined
-                                }
-                              >
-                                <PartnerInlineField
-                                  field={{
-                                    label: `Další kontakt: ${organization.name}`,
-                                    type: "date",
-                                  }}
-                                  value={record.next_contact_on ?? ""}
-                                  formatted={dateLabel(record.next_contact_on)}
-                                  onFinish={
-                                    canEdit
-                                      ? (value, edit) =>
-                                          finishPartnerField(
-                                            record.id,
-                                            "next_contact_on",
-                                            value,
-                                            edit,
-                                          )
-                                      : undefined
-                                  }
-                                />
-                              </div>
-                            </div>
-                            {(record.internal_note || canEdit) &&
-                              partnerNote(record, organization.name)}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                  {records.length ? (
-                    <div
-                      className={
-                        showFullTable
-                          ? "table-scroll"
-                          : "table-scroll partner-wide-table"
-                      }
-                    >
-                      <table className="partners-table">
-                        <thead>
-                          <tr>
-                            {partnerColumns.map(([column, label]) => (
-                              <th
-                                key={column}
-                                scope="col"
-                                aria-sort={
-                                  sort.column === column
-                                    ? sort.direction === "asc"
-                                      ? "ascending"
-                                      : "descending"
-                                    : "none"
-                                }
-                              >
-                                <span className="partner-column-heading">
-                                  {label}
-                                  <span className="partner-sort">
-                                    <button
-                                      type="button"
-                                      aria-label={`${label}: vzestupně`}
-                                      aria-pressed={
-                                        sort.column === column &&
-                                        sort.direction === "asc"
-                                      }
-                                      disabled={!!inlineSaving || loading}
-                                      onClick={() =>
-                                        setSort({ column, direction: "asc" })
-                                      }
-                                    >
-                                      ↑
-                                    </button>
-                                    <button
-                                      type="button"
-                                      aria-label={`${label}: sestupně`}
-                                      aria-pressed={
-                                        sort.column === column &&
-                                        sort.direction === "desc"
-                                      }
-                                      disabled={!!inlineSaving || loading}
-                                      onClick={() =>
-                                        setSort({ column, direction: "desc" })
-                                      }
-                                    >
-                                      ↓
-                                    </button>
-                                  </span>
-                                </span>
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {sortedRecords.map((p) => {
-                            const o = data.organizations.find(
-                              (o) => o.id === p.organization_id,
-                            )!;
-                            const c = data.people.find(
-                              (c) => c.id === o.primary_contact_id,
-                            );
-                            const s = data.partnerships.find(
-                              (s) => s.prospect_id === p.id,
-                            );
-                            const ds = data.deliverables.filter(
-                              (d) => d.partnership_id === s?.id,
-                            );
-                            const history2025 = data.partnerHistory.filter(
-                              (record) =>
-                                record.organization_id === o.id &&
-                                record.year === 2025 &&
-                                record.event_name === "SVDT",
-                            );
-                            const amount2025 = historicalAmount(history2025);
-                            const edit = inlineEdits[p.id] || {};
-                            return (
-                              <tr
-                                key={p.id}
-                                data-partner-status={p.status}
-                                aria-busy={inlineSaving === p.id}
-                              >
-                                <td>
-                                  <button
-                                    className="partner-link"
-                                    onClick={() => openPartner(p.id)}
-                                  >
-                                    {o.name}
-                                    <span>↗</span>
-                                  </button>
-                                  <small>
-                                    {c?.name || "Kontakt zatím nedoplněn"}
-                                  </small>
-                                  {inlineEdits[p.id] && (
-                                    <button
-                                      disabled={!!inlineSaving || loading}
-                                      aria-label={`Uložit změny: ${o.name}`}
-                                      onClick={() => void saveInline(p, {})}
-                                    >
-                                      Uložit změny
-                                    </button>
-                                  )}
-                                </td>
-                                <td
-                                  className={
-                                    contactTerm(p, todayPrague()) === "overdue"
-                                      ? "overdue"
-                                      : ""
-                                  }
-                                >
-                                  {canEdit ? (
-                                    <input
-                                      className="cell-control cell-date"
-                                      aria-label={`Další kontakt: ${o.name}`}
-                                      type="date"
-                                      value={
-                                        edit.next_contact_on ??
-                                        p.next_contact_on ??
-                                        ""
-                                      }
-                                      disabled={!!inlineSaving || loading}
-                                      onChange={(e) =>
-                                        void saveInline(p, {
-                                          next_contact_on: e.target.value,
-                                        })
-                                      }
-                                    />
-                                  ) : (
-                                    dateLabel(p.next_contact_on)
-                                  )}
-                                  {nextStep(p, o.name)}
-                                </td>
-                                <td>
-                                  {canEdit ? (
-                                    <select
-                                      className="cell-control"
-                                      aria-label={`Stav: ${o.name}`}
-                                      value={edit.status ?? p.status}
-                                      disabled={!!inlineSaving || loading}
-                                      onChange={(e) =>
-                                        void saveInline(p, {
-                                          status: e.target
-                                            .value as PartnerInput["status"],
-                                        })
-                                      }
-                                    >
-                                      {statuses.map((value) => (
-                                        <option key={value} value={value}>
-                                          {statusLabel(value)}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  ) : (
-                                    <Badge value={p.status} />
-                                  )}
-                                </td>
-                                <PartnerInvoiceCell
-                                  key={`${editionId}:${p.id}`}
-                                  edition={editionId}
-                                  prospect={p.id}
-                                  name={o.name}
-                                  group={invoices?.[p.id]}
-                                  verified={!!invoices}
-                                  hint={
-                                    demo
-                                      ? "Faktury se v demu neevidují"
-                                      : invoices === undefined
-                                        ? "Načítám faktury"
-                                        : invoices === null
-                                          ? "Fakturace není dostupná"
-                                          : undefined
-                                  }
-                                  onSave={(change) =>
-                                    writePartnerInvoice(supabase()!, change)
-                                  }
-                                  onReload={reloadInvoices}
-                                  onAccessChange={reloadFinancialAccess}
-                                />
+                <section className="list-panel pt-panel" ref={listRef}>
+                  {records.length > 0 &&
+                    !showFullTable &&
+                    (() => {
+                      const list = {
+                        rows: sortedRecords,
+                        data,
+                        editionId,
+                        year: edition.year,
+                        today: todayPrague(),
+                        canEdit,
+                        demo,
+                        busy: !!inlineSaving || loading,
+                        saving: inlineSaving,
+                        edits: inlineEdits,
+                        amounts,
+                        ledger,
+                        onOpen: openPartner,
+                        onSaveInline: saveInline,
+                        onFinish: canEdit ? finishPartnerField : undefined,
+                        amountEditor: (
+                          p: Prospect,
+                          o: Data["organizations"][number],
+                        ) => (
+                          <table className="pt-amount-table">
+                            <thead>
+                              <tr>
+                                <th scope="col">Potvrzeno</th>
+                                <th scope="col">Odhad</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr>
                                 <PartnerAmountCells
                                   row={amounts?.[p.id]}
                                   edition={editionId}
@@ -1431,240 +1208,471 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                     reloadLedger();
                                   }}
                                 />
-                                <td className="amount-cell">
-                                  {ledger?.[p.id] ? (
-                                    <button
-                                      type="button"
-                                      className="quiet"
-                                      aria-label={`Kč: ${o.name}`}
-                                      onClick={() => openPartner(p.id, true)}
-                                    >
-                                      {czk(ledger[p.id].received_minor)}
-                                    </button>
-                                  ) : (
-                                    "—"
-                                  )}
-                                </td>
-                                <td className="amount-cell">
-                                  {ledger?.[p.id] ? (
-                                    <button
-                                      type="button"
-                                      className="quiet"
-                                      aria-label={`Bartr: ${o.name}`}
-                                      onClick={() => openPartner(p.id, true)}
-                                    >
-                                      {barterLabel(ledger[p.id])}
-                                    </button>
-                                  ) : (
-                                    "—"
-                                  )}
-                                </td>
-                                <td className="amount-cell">
-                                  {amount2025 !== null
-                                    ? new Intl.NumberFormat("cs-CZ", {
-                                        style: "currency",
-                                        currency: "CZK",
-                                        maximumFractionDigits: 0,
-                                      }).format(amount2025)
-                                    : "—"}
-                                </td>
-                                <td>
-                                  {canEdit && editingNote === p.id ? (
-                                    <InlineTextarea
-                                      className="cell-control note-cell"
-                                      aria-label={`Poznámka: ${o.name}`}
-                                      autoFocus
-                                      value={
-                                        edit.internal_note ?? p.internal_note
-                                      }
-                                      onChange={(event) =>
-                                        editInline(p, {
-                                          internal_note: event.target.value,
-                                        })
-                                      }
-                                      disabled={!!inlineSaving || loading}
-                                      onBlur={async (event) => {
-                                        const internal_note =
-                                          event.target.value;
-                                        if (
-                                          internal_note === p.internal_note ||
-                                          (await saveInline(p, {
-                                            internal_note,
-                                          }))
-                                        ) {
-                                          setEditingNote((id) =>
-                                            id === p.id ? null : id,
-                                          );
+                              </tr>
+                            </tbody>
+                          </table>
+                        ),
+                      };
+                      return layout === "table" ? (
+                        <PartnerTable {...list} sort={sort} onSort={setSort} />
+                      ) : (
+                        <PartnerCards {...list} />
+                      );
+                    })()}
+                  {records.length ? (
+                    showFullTable ? (
+                      <div
+                        data-partner-scroll
+                        className={"table-scroll partner-full-scroll"}
+                      >
+                        <table className="partners-table">
+                          <thead>
+                            <tr>
+                              {partnerColumns.map(([column, label]) => (
+                                <th
+                                  key={column}
+                                  scope="col"
+                                  aria-sort={
+                                    sort.column === column
+                                      ? sort.direction === "asc"
+                                        ? "ascending"
+                                        : "descending"
+                                      : "none"
+                                  }
+                                >
+                                  <span className="partner-column-heading">
+                                    {label}
+                                    <span className="partner-sort">
+                                      <button
+                                        type="button"
+                                        aria-label={`${label}: vzestupně`}
+                                        aria-pressed={
+                                          sort.column === column &&
+                                          sort.direction === "asc"
                                         }
-                                      }}
-                                    />
-                                  ) : (
-                                    <>
-                                      {p.internal_note && (
-                                        <NotePreview text={p.internal_note} />
-                                      )}
-                                      {canEdit && (
-                                        <button
-                                          type="button"
-                                          className="quiet"
-                                          aria-label={`Upravit poznámku: ${o.name}`}
-                                          onClick={() => setEditingNote(p.id)}
-                                          disabled={!!inlineSaving || loading}
-                                        >
-                                          {p.internal_note
-                                            ? "Upravit"
-                                            : "Doplnit"}
-                                        </button>
-                                      )}
-                                      {!canEdit && !p.internal_note && "—"}
-                                    </>
-                                  )}
-                                </td>
-                                <td className="empty-cell">—</td>
-                                <td className="empty-cell">—</td>
-                                <td>
-                                  {canEdit ? (
-                                    <select
-                                      className="cell-control"
-                                      aria-label={`Owner: ${o.name}`}
-                                      value={edit.owner_id ?? p.owner_id}
-                                      disabled={!!inlineSaving || loading}
-                                      onChange={(e) =>
-                                        void saveInline(p, {
-                                          owner_id: e.target.value,
-                                        })
-                                      }
+                                        disabled={!!inlineSaving || loading}
+                                        onClick={() =>
+                                          setSort({ column, direction: "asc" })
+                                        }
+                                      >
+                                        ↑
+                                      </button>
+                                      <button
+                                        type="button"
+                                        aria-label={`${label}: sestupně`}
+                                        aria-pressed={
+                                          sort.column === column &&
+                                          sort.direction === "desc"
+                                        }
+                                        disabled={!!inlineSaving || loading}
+                                        onClick={() =>
+                                          setSort({ column, direction: "desc" })
+                                        }
+                                      >
+                                        ↓
+                                      </button>
+                                    </span>
+                                  </span>
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {sortedRecords.map((p) => {
+                              const o = data.organizations.find(
+                                (o) => o.id === p.organization_id,
+                              )!;
+                              const c = data.people.find(
+                                (c) => c.id === o.primary_contact_id,
+                              );
+                              const s = data.partnerships.find(
+                                (s) => s.prospect_id === p.id,
+                              );
+                              const ds = data.deliverables.filter(
+                                (d) => d.partnership_id === s?.id,
+                              );
+                              const history2025 = data.partnerHistory.filter(
+                                (record) =>
+                                  record.organization_id === o.id &&
+                                  record.year === 2025 &&
+                                  record.event_name === "SVDT",
+                              );
+                              const amount2025 = historicalAmount(history2025);
+                              const edit = inlineEdits[p.id] || {};
+                              return (
+                                <tr
+                                  key={p.id}
+                                  data-partner-row={p.id}
+                                  data-partner-status={p.status}
+                                  aria-busy={inlineSaving === p.id}
+                                >
+                                  <td>
+                                    <button
+                                      className="partner-link"
+                                      onClick={() => openPartner(p.id)}
                                     >
-                                      {data.members
-                                        .filter(
-                                          (m) =>
-                                            m.edition_id === editionId &&
-                                            m.role !== "viewer",
-                                        )
-                                        .map((m) => (
-                                          <option
-                                            key={m.user_id}
-                                            value={m.user_id}
-                                          >
-                                            {m.display_name}
+                                      {o.name}
+                                      <span>↗</span>
+                                    </button>
+                                    <small>
+                                      {c?.name || "Kontakt zatím nedoplněn"}
+                                    </small>
+                                    {inlineEdits[p.id] && (
+                                      <button
+                                        disabled={!!inlineSaving || loading}
+                                        aria-label={`Uložit změny: ${o.name}`}
+                                        onClick={() => void saveInline(p, {})}
+                                      >
+                                        Uložit změny
+                                      </button>
+                                    )}
+                                  </td>
+                                  <td
+                                    className={
+                                      contactTerm(p, todayPrague()) ===
+                                      "overdue"
+                                        ? "overdue"
+                                        : ""
+                                    }
+                                  >
+                                    {canEdit ? (
+                                      <input
+                                        className="cell-control cell-date"
+                                        aria-label={`Další kontakt: ${o.name}`}
+                                        type="date"
+                                        value={
+                                          edit.next_contact_on ??
+                                          p.next_contact_on ??
+                                          ""
+                                        }
+                                        disabled={!!inlineSaving || loading}
+                                        onChange={(e) =>
+                                          void saveInline(p, {
+                                            next_contact_on: e.target.value,
+                                          })
+                                        }
+                                      />
+                                    ) : (
+                                      dateLabel(p.next_contact_on)
+                                    )}
+                                    {nextStep(p, o.name)}
+                                  </td>
+                                  <td>
+                                    {canEdit ? (
+                                      <select
+                                        className="cell-control"
+                                        aria-label={`Stav: ${o.name}`}
+                                        value={edit.status ?? p.status}
+                                        disabled={!!inlineSaving || loading}
+                                        onChange={(e) =>
+                                          void saveInline(p, {
+                                            status: e.target
+                                              .value as PartnerInput["status"],
+                                          })
+                                        }
+                                      >
+                                        {statuses.map((value) => (
+                                          <option key={value} value={value}>
+                                            {statusLabel(value)}
                                           </option>
                                         ))}
-                                    </select>
-                                  ) : (
-                                    data.members.find(
-                                      (m) =>
-                                        m.edition_id === editionId &&
-                                        m.user_id === p.owner_id,
-                                    )?.display_name
-                                  )}
-                                </td>
-                                <td>
-                                  {canEdit ? (
-                                    <div className="contact-cells">
+                                      </select>
+                                    ) : (
+                                      <Badge value={p.status} />
+                                    )}
+                                  </td>
+                                  <PartnerInvoiceCell
+                                    key={`${editionId}:${p.id}`}
+                                    edition={editionId}
+                                    prospect={p.id}
+                                    name={o.name}
+                                    group={invoices?.[p.id]}
+                                    verified={!!invoices}
+                                    hint={
+                                      demo
+                                        ? "Faktury se v demu neevidují"
+                                        : invoices === undefined
+                                          ? "Načítám faktury"
+                                          : invoices === null
+                                            ? "Fakturace není dostupná"
+                                            : undefined
+                                    }
+                                    onSave={(change) =>
+                                      writePartnerInvoice(supabase()!, change)
+                                    }
+                                    onReload={reloadInvoices}
+                                    onAccessChange={reloadFinancialAccess}
+                                  />
+                                  <PartnerAmountCells
+                                    row={amounts?.[p.id]}
+                                    edition={editionId}
+                                    name={o.name}
+                                    readHint={
+                                      amounts === null
+                                        ? "Částky se nepodařilo načíst"
+                                        : amounts === undefined
+                                          ? "Načítám částky"
+                                          : undefined
+                                    }
+                                    disabled={!!inlineSaving || loading}
+                                    onReload={reloadAmounts}
+                                    onAccessChange={reloadFinancialAccess}
+                                    onDemoEdit={
+                                      demo &&
+                                      amounts?.[p.id] &&
+                                      !edition.archived
+                                        ? () => {
+                                            setFinanceOrganization(o.id);
+                                            setView("finance");
+                                          }
+                                        : undefined
+                                    }
+                                    onSave={async (change) => {
+                                      await writePartnerAmount(
+                                        supabase()!,
+                                        change,
+                                      );
+                                      reloadAmounts();
+                                      reloadLedger();
+                                    }}
+                                  />
+                                  <td className="amount-cell">
+                                    {ledger?.[p.id] ? (
+                                      <button
+                                        type="button"
+                                        className="quiet"
+                                        aria-label={`Kč: ${o.name}`}
+                                        onClick={() => openPartner(p.id, true)}
+                                      >
+                                        {czk(ledger[p.id].received_minor)}
+                                      </button>
+                                    ) : (
+                                      "—"
+                                    )}
+                                  </td>
+                                  <td className="amount-cell">
+                                    {ledger?.[p.id] ? (
+                                      <button
+                                        type="button"
+                                        className="quiet"
+                                        aria-label={`Bartr: ${o.name}`}
+                                        onClick={() => openPartner(p.id, true)}
+                                      >
+                                        {barterLabel(ledger[p.id])}
+                                      </button>
+                                    ) : (
+                                      "—"
+                                    )}
+                                  </td>
+                                  <td className="amount-cell">
+                                    {amount2025 !== null
+                                      ? new Intl.NumberFormat("cs-CZ", {
+                                          style: "currency",
+                                          currency: "CZK",
+                                          maximumFractionDigits: 0,
+                                        }).format(amount2025)
+                                      : "—"}
+                                  </td>
+                                  <td>
+                                    {canEdit && editingNote === p.id ? (
                                       <InlineTextarea
-                                        className="cell-control"
-                                        aria-label={`Jméno kontaktu: ${o.name}`}
-                                        aria-describedby="partner-contact-scope"
+                                        className="cell-control note-cell"
+                                        aria-label={`Poznámka: ${o.name}`}
+                                        autoFocus
                                         value={
-                                          edit.contact_name ?? c?.name ?? ""
+                                          edit.internal_note ?? p.internal_note
                                         }
-                                        onChange={(e) =>
+                                        onChange={(event) =>
                                           editInline(p, {
-                                            contact_name: e.target.value,
+                                            internal_note: event.target.value,
                                           })
                                         }
-                                        placeholder="Jméno"
                                         disabled={!!inlineSaving || loading}
-                                        onBlur={(e) => {
+                                        onBlur={async (event) => {
+                                          const internal_note =
+                                            event.target.value;
                                           if (
-                                            e.target.value !== (c?.name || "")
+                                            internal_note === p.internal_note ||
+                                            (await saveInline(p, {
+                                              internal_note,
+                                            }))
+                                          ) {
+                                            setEditingNote((id) =>
+                                              id === p.id ? null : id,
+                                            );
+                                          }
+                                        }}
+                                      />
+                                    ) : (
+                                      <>
+                                        {p.internal_note && (
+                                          <NotePreview text={p.internal_note} />
+                                        )}
+                                        {canEdit && (
+                                          <button
+                                            type="button"
+                                            className="quiet"
+                                            aria-label={`Upravit poznámku: ${o.name}`}
+                                            onClick={() => setEditingNote(p.id)}
+                                            disabled={!!inlineSaving || loading}
+                                          >
+                                            {p.internal_note
+                                              ? "Upravit"
+                                              : "Doplnit"}
+                                          </button>
+                                        )}
+                                        {!canEdit && !p.internal_note && "—"}
+                                      </>
+                                    )}
+                                  </td>
+                                  <td className="empty-cell">—</td>
+                                  <td className="empty-cell">—</td>
+                                  <td>
+                                    {canEdit ? (
+                                      <select
+                                        className="cell-control"
+                                        aria-label={`Owner: ${o.name}`}
+                                        value={edit.owner_id ?? p.owner_id}
+                                        disabled={!!inlineSaving || loading}
+                                        onChange={(e) =>
+                                          void saveInline(p, {
+                                            owner_id: e.target.value,
+                                          })
+                                        }
+                                      >
+                                        {data.members
+                                          .filter(
+                                            (m) =>
+                                              m.edition_id === editionId &&
+                                              m.role !== "viewer",
                                           )
-                                            void saveInline(p, {
+                                          .map((m) => (
+                                            <option
+                                              key={m.user_id}
+                                              value={m.user_id}
+                                            >
+                                              {m.display_name}
+                                            </option>
+                                          ))}
+                                      </select>
+                                    ) : (
+                                      data.members.find(
+                                        (m) =>
+                                          m.edition_id === editionId &&
+                                          m.user_id === p.owner_id,
+                                      )?.display_name
+                                    )}
+                                  </td>
+                                  <td>
+                                    {canEdit ? (
+                                      <div className="contact-cells">
+                                        <InlineTextarea
+                                          className="cell-control"
+                                          aria-label={`Jméno kontaktu: ${o.name}`}
+                                          aria-describedby="partner-contact-scope"
+                                          value={
+                                            edit.contact_name ?? c?.name ?? ""
+                                          }
+                                          onChange={(e) =>
+                                            editInline(p, {
                                               contact_name: e.target.value,
-                                            });
-                                        }}
-                                      />
-                                      <input
-                                        className="cell-control"
-                                        aria-label={`Telefon kontaktu: ${o.name}`}
-                                        aria-describedby="partner-contact-scope"
-                                        value={
-                                          edit.contact_phone ?? c?.phone ?? ""
-                                        }
-                                        onChange={(e) =>
-                                          editInline(p, {
-                                            contact_phone: e.target.value,
-                                          })
-                                        }
-                                        placeholder="Telefon"
-                                        disabled={!!inlineSaving || loading}
-                                        onBlur={(e) => {
-                                          if (
-                                            e.target.value !== (c?.phone || "")
-                                          )
-                                            void saveInline(p, {
+                                            })
+                                          }
+                                          placeholder="Jméno"
+                                          disabled={!!inlineSaving || loading}
+                                          onBlur={(e) => {
+                                            if (
+                                              e.target.value !== (c?.name || "")
+                                            )
+                                              void saveInline(p, {
+                                                contact_name: e.target.value,
+                                              });
+                                          }}
+                                        />
+                                        <input
+                                          className="cell-control"
+                                          aria-label={`Telefon kontaktu: ${o.name}`}
+                                          aria-describedby="partner-contact-scope"
+                                          value={
+                                            edit.contact_phone ?? c?.phone ?? ""
+                                          }
+                                          onChange={(e) =>
+                                            editInline(p, {
                                               contact_phone: e.target.value,
-                                            });
-                                        }}
-                                      />
-                                      <input
-                                        className="cell-control"
-                                        aria-label={`E-mail kontaktu: ${o.name}`}
-                                        aria-describedby="partner-contact-scope"
-                                        value={
-                                          edit.contact_email ?? c?.email ?? ""
-                                        }
-                                        onChange={(e) =>
-                                          editInline(p, {
-                                            contact_email: e.target.value,
-                                          })
-                                        }
-                                        placeholder="E-mail"
-                                        disabled={!!inlineSaving || loading}
-                                        onBlur={(e) => {
-                                          if (
-                                            e.target.value !== (c?.email || "")
-                                          )
-                                            void saveInline(p, {
+                                            })
+                                          }
+                                          placeholder="Telefon"
+                                          disabled={!!inlineSaving || loading}
+                                          onBlur={(e) => {
+                                            if (
+                                              e.target.value !==
+                                              (c?.phone || "")
+                                            )
+                                              void saveInline(p, {
+                                                contact_phone: e.target.value,
+                                              });
+                                          }}
+                                        />
+                                        <input
+                                          className="cell-control"
+                                          aria-label={`E-mail kontaktu: ${o.name}`}
+                                          aria-describedby="partner-contact-scope"
+                                          value={
+                                            edit.contact_email ?? c?.email ?? ""
+                                          }
+                                          onChange={(e) =>
+                                            editInline(p, {
                                               contact_email: e.target.value,
-                                            });
-                                        }}
-                                      />
-                                    </div>
-                                  ) : (
-                                    <>
-                                      <span>{c?.name || "—"}</span>
-                                      <small>
-                                        {[c?.phone, c?.email]
-                                          .filter(Boolean)
-                                          .join(" · ")}
-                                      </small>
-                                    </>
-                                  )}
-                                </td>
-                                <td>
-                                  {s ? (
-                                    <>
-                                      <span className="numbers">
-                                        {
-                                          ds.filter(
-                                            (d) => d.status === "splněno",
-                                          ).length
-                                        }{" "}
-                                        / {ds.length}
-                                      </span>
-                                      <small>splněno</small>
-                                    </>
-                                  ) : (
-                                    "—"
-                                  )}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
+                                            })
+                                          }
+                                          placeholder="E-mail"
+                                          disabled={!!inlineSaving || loading}
+                                          onBlur={(e) => {
+                                            if (
+                                              e.target.value !==
+                                              (c?.email || "")
+                                            )
+                                              void saveInline(p, {
+                                                contact_email: e.target.value,
+                                              });
+                                          }}
+                                        />
+                                      </div>
+                                    ) : (
+                                      <>
+                                        <span>{c?.name || "—"}</span>
+                                        <small>
+                                          {[c?.phone, c?.email]
+                                            .filter(Boolean)
+                                            .join(" · ")}
+                                        </small>
+                                      </>
+                                    )}
+                                  </td>
+                                  <td>
+                                    {s ? (
+                                      <>
+                                        <span className="numbers">
+                                          {
+                                            ds.filter(
+                                              (d) => d.status === "splněno",
+                                            ).length
+                                          }{" "}
+                                          / {ds.length}
+                                        </span>
+                                        <small>splněno</small>
+                                      </>
+                                    ) : (
+                                      "—"
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : null
                   ) : (
                     <div className="empty">
                       <h2>

@@ -1,0 +1,333 @@
+/* Partners v9 only: main table from 900 px and cards below it. */
+.partner-v9 .pt-panel:has(> .pt-cards) {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.partner-v9 .pt-scroll {
+  overflow: auto;
+  max-height: max(320px, calc(100dvh - var(--pt-top, 180px) - 8px));
+}
+.partner-v9 .partner-full-scroll {
+  max-height: calc(100dvh - 120px);
+  overflow: auto;
+}
+.partner-v9 .pt-table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 1300px;
+  font-variant-numeric: tabular-nums;
+}
+.partner-v9 .pt-table > thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 4px 8px;
+  background: var(--svdt-bg-soft);
+  color: var(--svdt-text-mid);
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0;
+  text-transform: none;
+  vertical-align: bottom;
+  box-shadow: inset 0 -1px 0 var(--svdt-line-strong);
+}
+.partner-v9 .pt-table [data-col="name"] {
+  width: 190px;
+}
+.partner-v9 .pt-table [data-col="status"] {
+  width: 124px;
+}
+.partner-v9 .pt-table [data-col="owner"] {
+  width: 120px;
+}
+.partner-v9 .pt-table [data-col="step"] {
+  width: 190px;
+}
+.partner-v9 .pt-table [data-col="next_contact"] {
+  width: 112px;
+}
+.partner-v9 .pt-table [data-col="fulfillment"] {
+  width: 68px;
+}
+.partner-v9 .pt-table [data-col="agreement"] {
+  width: 112px;
+}
+.partner-v9 .pt-table :is([data-col="received"], [data-col="barter"]) {
+  width: 96px;
+}
+.partner-v9 .pt-table > tbody > tr > td {
+  padding: 8px;
+  border-top: 1px solid var(--svdt-border);
+  font-size: 15px;
+  line-height: 20px;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: color-mix(
+    in srgb,
+    var(--partner-tint, var(--row-surface)) var(--svdt-partner-tint),
+    var(--row-surface)
+  );
+}
+.partner-v9 .pt-table > :is(thead, tbody) > tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-shadow: inset -1px 0 0 var(--svdt-border);
+}
+.partner-v9 .pt-table > thead > tr > :first-child {
+  z-index: 3;
+  box-shadow:
+    inset -1px 0 0 var(--svdt-border),
+    inset 0 -1px 0 var(--svdt-line-strong);
+}
+.partner-v9 .pt-table > tbody > tr[aria-busy="true"] > td {
+  opacity: 0.65;
+}
+.partner-v9 .pt-table :focus-visible {
+  outline-offset: 1px;
+}
+.partner-v9 .pt-sort {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  white-space: normal;
+}
+.partner-v9 .pt-sort:hover {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.partner-v9 .pt-num {
+  text-align: right;
+}
+.partner-v9 th.pt-num .pt-sort {
+  justify-content: flex-end;
+  text-align: right;
+}
+.partner-v9 .pt-name {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--svdt-text);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  white-space: normal;
+  text-decoration: underline;
+  text-decoration-color: var(--svdt-line-strong);
+  text-underline-offset: 4px;
+}
+.partner-v9 .pt-name:hover {
+  background: none;
+  color: var(--svdt-red);
+}
+.partner-v9 .pt-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--svdt-text-soft);
+  font-size: 13px;
+  line-height: 16px;
+}
+.partner-v9 .pt-due {
+  display: block;
+  color: var(--svdt-due);
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 700;
+}
+.partner-v9 .pt-select {
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.partner-v9 .pt-value {
+  margin: 0 -4px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--svdt-text);
+  font: inherit;
+  font-weight: 500;
+  text-align: inherit;
+  white-space: normal;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+.partner-v9 .pt-value:hover {
+  background: var(--svdt-hover);
+}
+.partner-v9 :is(.pt-table, .pt-card) .partner-inline-trigger {
+  font-weight: 500;
+}
+.partner-v9 :is(.pt-table, .pt-card) .note-preview__text {
+  --note-line: 20px;
+}
+.partner-v9 .pt-table td.pt-agreement {
+  position: relative;
+}
+.partner-v9 .pt-amounts {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--svdt-line-strong);
+  border-radius: 8px;
+  background: var(--svdt-bg-card);
+  text-align: left;
+}
+.partner-v9 .pt-table .pt-amounts {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 4;
+  width: max-content;
+  box-shadow: 0 8px 24px #0005;
+}
+.partner-v9 .pt-amount-table {
+  width: auto;
+}
+.partner-v9 .pt-amount-table th {
+  padding: 0 8px;
+  background: none;
+  color: var(--svdt-text-soft);
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: right;
+}
+.partner-v9 .pt-amount-table td {
+  padding: 4px 8px;
+  border: 0;
+  font-size: 15px;
+}
+
+/* Cards below 900 px; two side by side where they fit. */
+.partner-v9 .pt-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.partner-v9 .pt-card {
+  --row-surface: var(--svdt-bg-card);
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--svdt-border);
+  border-radius: 8px;
+  background: color-mix(
+    in srgb,
+    var(--partner-tint, var(--row-surface)) var(--svdt-partner-tint),
+    var(--row-surface)
+  );
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.partner-v9 .pt-card[aria-busy="true"] {
+  opacity: 0.65;
+}
+.partner-v9 .pt-card :is(button, select, a, summary) {
+  min-height: 44px;
+  min-width: 44px;
+}
+.partner-v9 .pt-card select {
+  font-size: 16px;
+}
+.partner-v9 .pt-card .note-preview .quiet {
+  min-height: 44px;
+}
+.partner-v9 .pt-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.partner-v9 .pt-card-head .pt-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+.partner-v9 .pt-card-head .pt-select {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 50%;
+}
+.partner-v9 .pt-card-head .pt-badge {
+  align-self: center;
+  font-size: 14px;
+}
+.partner-v9 .pt-card-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 16px;
+  line-height: 24px;
+}
+.partner-v9 .pt-card-step .note-preview__text {
+  --note-line: 24px;
+}
+.partner-v9 .pt-card-step > :is(.note-preview, .partner-inline-editor) {
+  flex-basis: 100%;
+}
+.partner-v9 :is(.pt-card-meta, .pt-card-money) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+.partner-v9 .pt-card-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.partner-v9 .pt-card-owner .pt-select {
+  width: auto;
+  max-width: 100%;
+}
+.partner-v9 .pt-card-money > span {
+  display: grid;
+  justify-items: start;
+}
+.partner-v9 .pt-card-money small {
+  color: var(--svdt-text-soft);
+  font-size: 14px;
+}
+.partner-v9 .pt-card .pt-value {
+  margin: 0;
+  padding: 10px 4px;
+  text-align: left;
+}
+.partner-v9 .pt-card .pt-amounts {
+  justify-items: start;
+  max-width: 100%;
+  overflow-x: auto;
+}

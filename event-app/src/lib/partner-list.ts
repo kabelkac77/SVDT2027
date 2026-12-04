@@ -27,8 +27,22 @@ export const partnerColumns = [
   ["contact", "Kontakt"],
   ["fulfillment", "Plnění"],
 ] as const;
+// Main table columns: existing sort keys plus the step and the agreed amount.
+export const partnerMainColumns = [
+  ["name", "Partner"],
+  ["status", "Stav"],
+  ["owner", "Odpovídá"],
+  ["step", "Další krok"],
+  ["next_contact", "Termín"],
+  ["note", "Poznámka"],
+  ["fulfillment", "Plnění"],
+  ["agreement", "Dohoda"],
+  ["received", "Přijato"],
+  ["barter", "Barter"],
+] as const;
 export type PartnerSort = {
-  column: (typeof partnerColumns)[number][0];
+  column:
+    (typeof partnerColumns)[number][0] | (typeof partnerMainColumns)[number][0];
   direction: "asc" | "desc";
 };
 export type MultiSelection = string[] | null;
@@ -189,6 +203,12 @@ export function sortPartners(
               r.event_name === "SVDT",
           ),
         );
+      case "step":
+        return p.next_step?.trim() || null;
+      case "agreement": {
+        const row = amounts?.[p.id];
+        return row?.confirmed_minor ?? row?.planned_minor ?? null;
+      }
       case "note":
         return p.internal_note || null;
       case "owner":
