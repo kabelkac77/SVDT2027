@@ -2,7 +2,11 @@
 
 ## 2026-12-04 · Vývoj navazuje na kontrolu obnovy
 
-Nezávislá kontrola [#90](https://github.com/kabelkac77/SVDT2027/pull/90) na `80e16c0` uzavřela tři opravy Crew. Na [#91](https://github.com/kabelkac77/SVDT2027/pull/91) na `46ec7b8` prošla opakovaná zkouška obnovy fiktivních dat v PostgreSQL 18.6. Inventář se v této verzi shodoval se všemi 45 aplikačními tabulkami po 18 migracích. [Karta #92](https://github.com/kabelkac77/SVDT2027/issues/92) má tuto shodu ověřovat průběžně. Skutečný katalog, stažení a obnova provozní zálohy, práva a vydání zůstávají otevřené. [Aktuální rozdělení práce](HANDOFF-CLAUDE.md)
+Nezávislá kontrola [#90](https://github.com/kabelkac77/SVDT2027/pull/90) na `80e16c0` uzavřela tři opravy Crew. Na [#91](https://github.com/kabelkac77/SVDT2027/pull/91) na `46ec7b8` prošla opakovaná zkouška obnovy fiktivních dat v PostgreSQL 18.6. Inventář se v této verzi shodoval se všemi 45 aplikačními tabulkami po 18 migracích.
+
+Pro [kartu #92](https://github.com/kabelkac77/SVDT2027/issues/92) přidává [Draft PR #94](https://github.com/kabelkac77/SVDT2027/pull/94) průběžné porovnání seznamu pro zkoušku obnovy s katalogem izolované databáze po plánovaných migracích. Test kontroluje běžné i oddílové tabulky ve schématech `public`, `svdt_partners` a `svdt_finance`. Při přidání dalšího aplikačního schématu je potřeba rozsah rozšířit. Auth a Storage se posuzují zvlášť.
+
+Po opravě prošel TypeScript a 17 cílených testů. Při čtyřech nezávislých zkouškách na kopii dotazu kontrola vždy označila dotčenou tabulku. Postupně jsme položku vynechali, zdvojili, přidali neexistující tabulku a zařadili aplikační tabulku mezi platformní. Skutečný katalog, stažení a obnova provozní zálohy, práva a vydání zůstávají otevřené. [Aktuální rozdělení práce](HANDOFF-CLAUDE.md)
 
 ## 2026-12-03 · Příprava Crew k použití
 

@@ -30,6 +30,73 @@ async function setup() {
   );
   return db;
 }
+
+const APPLICATION_SCHEMAS = ["public", "svdt_partners", "svdt_finance"];
+const PLATFORM_SCHEMAS = ["auth", "storage"];
+
+type InventoryRow = {
+  name: string;
+  scope: "application" | "platform";
+  present: unknown;
+};
+
+function inventoryRows(sets: any[][]): InventoryRow[] {
+  const candidates = sets.filter((rows) =>
+    rows.every(
+      (r: any) =>
+        r !== null &&
+        typeof r === "object" &&
+        typeof r.name === "string" &&
+        (r.scope === "application" || r.scope === "platform") &&
+        "present" in r,
+    ),
+  );
+  assert.equal(
+    candidates.length,
+    1,
+    "výstup kontroly musí obsahovat právě jednu sadu inventáře (name, scope, present)",
+  );
+  return candidates[0] as InventoryRow[];
+}
+
+async function catalogTables(db: PGlite): Promise<string[]> {
+  const { rows } = await db.query<{ name: string }>(
+    `select n.nspname || '.' || c.relname as name
+       from pg_catalog.pg_class c
+       join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+      where c.relkind in ('r', 'p')
+        and n.nspname = any($1::text[])`,
+    [APPLICATION_SCHEMAS],
+  );
+  return rows.map((r) => r.name);
+}
+
+function verifyInventory(actual: string[], listed: string[]): void {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const name of listed) (seen.has(name) ? repeated : seen).add(name);
+  const actualSet = new Set(actual);
+  const problems = (
+    [
+      ["V inventáři chybí", actual.filter((n) => !seen.has(n))],
+      ["V inventáři přebývá", [...seen].filter((n) => !actualSet.has(n))],
+      ["V inventáři se opakuje", [...repeated]],
+    ] as const
+  )
+    .filter(([, names]) => names.length)
+    .map(([label, names]) => `${label}: ${[...names].sort().join(", ")}`);
+  if (problems.length) throw new Error(problems.join("\n"));
+}
+
+async function checkRestoreInventory(db: PGlite): Promise<InventoryRow[]> {
+  const rows = inventoryRows(resultSets(await db.exec(script)));
+  verifyInventory(
+    await catalogTables(db),
+    rows.filter((r) => r.scope === "application").map((r) => r.name),
+  );
+  return rows;
+}
+
 test("catalog preflight reports absent objects on an empty database without assuming an applied migration", async () => {
   const db = new PGlite();
   try {
@@ -183,4 +250,61 @@ test("read-only diagnostics also work for an unprivileged authenticated role wit
   } finally {
     await db.close();
   }
+});
+test("restore inventory lists exactly the application tables present in the catalog after all planned migrations", async () => {
+  const db = await setup();
+  try {
+    const rows = await checkRestoreInventory(db);
+    for (const row of rows) {
+      if (row.scope === "application") {
+        assert.equal(row.present, true, row.name);
+      } else {
+        assert.ok(
+          PLATFORM_SCHEMAS.includes(row.name.split(".")[0]),
+          `Platformní položka mimo Auth a Storage: ${row.name}`,
+        );
+      }
+    }
+  } finally {
+    await db.close();
+  }
+});
+test("restore inventory check fails and names new synthetic tables omitted from the inventory", async () => {
+  const db = await setup();
+  try {
+    await db.exec(
+      `create table public.zz_synthetic_untracked_table(id integer primary key);
+       create table svdt_finance.zz_synthetic_untracked_partitioned(id integer not null) partition by range (id);`,
+    );
+    await assert.rejects(checkRestoreInventory(db), {
+      message:
+        "V inventáři chybí: public.zz_synthetic_untracked_table, svdt_finance.zz_synthetic_untracked_partitioned",
+    });
+  } finally {
+    await db.close();
+  }
+});
+test("restore inventory check reports missing, extra and duplicate entries by table name only", () => {
+  assert.throws(
+    () =>
+      verifyInventory(
+        ["public.synthetic_a", "public.synthetic_b", "svdt_partners.synthetic_c"],
+        [
+          "public.synthetic_a",
+          "public.synthetic_a",
+          "svdt_partners.synthetic_c",
+          "svdt_finance.synthetic_gone",
+        ],
+      ),
+    {
+      message: [
+        "V inventáři chybí: public.synthetic_b",
+        "V inventáři přebývá: svdt_finance.synthetic_gone",
+        "V inventáři se opakuje: public.synthetic_a",
+      ].join("\n"),
+    },
+  );
+  assert.doesNotThrow(() =>
+    verifyInventory(["public.synthetic_a"], ["public.synthetic_a"]),
+  );
 });
