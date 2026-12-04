@@ -293,3 +293,105 @@ test("theme choice and status tint stay readable while short notes need no toggl
     ),
   ).toBe(true);
 });
+
+test("mobile note column stays readable beside the pinned partner after horizontal scroll", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  const longNote =
+    "Domluva partnera a podklady ".repeat(12) +
+    "\nDruhý odstavec: " +
+    "dlouhytextbezmezer".repeat(8);
+  const note = page.getByLabel(`Poznámka: ${name}`, { exact: true });
+  const row = page.locator(".partners-table tbody tr").filter({ hasText: name });
+  const edit = row.getByRole("button", {
+    name: `Upravit poznámku: ${name}`,
+    exact: true,
+  });
+  await edit.click();
+  await note.fill(longNote);
+  await note.press("Tab");
+  await expect(page.getByText("Řádek byl uložen.")).toBeVisible();
+  await expect(note).toHaveCount(0);
+  const geometry = () =>
+    row.evaluate((tr: HTMLTableRowElement) => {
+      const scroller = tr.closest(".table-scroll")!.getBoundingClientRect();
+      const sticky = tr.cells[0].getBoundingClientRect();
+      const cell = tr.cells[8];
+      const fits = (el: Element | null) => {
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        return (
+          r.width > 0 &&
+          r.left >= sticky.right - 1 &&
+          r.right <= scroller.right + 1
+        );
+      };
+      const text = cell.querySelector(".note-preview__text");
+      const head = tr.closest("table")!.tHead!.rows[0].cells[0];
+      const editor = cell.querySelector("textarea");
+      return {
+        pinned: Math.abs(sticky.left - scroller.left) <= 1,
+        heading:
+          head.scrollWidth <= head.clientWidth + 1 &&
+          [...head.querySelectorAll("button")].every(
+            (b) => b.getBoundingClientRect().right <= sticky.right + 1,
+          ),
+        cell: fits(cell),
+        text: fits(text) && text!.scrollWidth <= text!.clientWidth + 1,
+        toggle: fits(cell.querySelector(".note-preview button")),
+        edit: fits(cell.querySelector(".partner-inline-trigger")),
+        editor: editor ? fits(editor) : null,
+      };
+    });
+  const fitted = {
+    pinned: true,
+    heading: true,
+    cell: true,
+    text: true,
+    toggle: true,
+    edit: true,
+    editor: null,
+  };
+  const scrollLeft = () =>
+    row.evaluate((tr) => tr.closest(".table-scroll")!.scrollLeft);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await row.evaluate((tr: HTMLTableRowElement) => {
+      window.scrollTo(
+        window.scrollX,
+        window.scrollY + tr.getBoundingClientRect().top - 200,
+      );
+      const scroller = tr.closest(".table-scroll")!;
+      scroller.scrollLeft = 0;
+      scroller.scrollLeft =
+        tr.cells[8].getBoundingClientRect().left -
+        tr.cells[0].getBoundingClientRect().right;
+    });
+    await expect.poll(geometry).toEqual(fitted);
+    const offset = await scrollLeft();
+    expect(offset).toBeGreaterThan(0);
+    await row.getByRole("button", { name: "Více", exact: true }).click();
+    await expect(
+      row.getByRole("button", { name: "Méně", exact: true }),
+    ).toHaveAttribute("aria-expanded", "true");
+    await expect.poll(geometry).toEqual(fitted);
+    expect(await scrollLeft()).toBe(offset);
+    await row.getByRole("button", { name: "Méně", exact: true }).click();
+    await expect(row.locator(".note-preview__text")).toHaveAttribute(
+      "data-collapsed",
+      "",
+    );
+    await expect.poll(geometry).toEqual(fitted);
+    expect(await scrollLeft()).toBe(offset);
+    await edit.click();
+    await expect(note).toBeFocused();
+    await expect(note).toHaveValue(longNote);
+    await expect
+      .poll(geometry)
+      .toEqual({ ...fitted, text: false, toggle: false, edit: false, editor: true });
+    expect(await scrollLeft()).toBe(offset);
+    await note.press("Tab");
+    await expect(note).toHaveCount(0);
+  }
+});

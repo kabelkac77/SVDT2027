@@ -1268,3 +1268,26 @@ html[data-theme="light"] .crew-app .crew-status-declined { background: #f8e1e4; 
   .partners-table .partner-inline-trigger { min-height: 44px; }
   .crew-app .crew-sheet td[data-label="Poznámka"] .note-preview { margin-top: 4px; }
 }
+/* Mobile: pinned partner and the whole note column share the visible scroll area. */
+@media (max-width: 760px) {
+  .table-scroll:has(> .partners-table) { container-type: inline-size; }
+  .partners-table {
+    min-width: 0;
+    width: 1797px;
+    width: calc(1457px + clamp(104px, 34cqi, 128px) + min(100cqi - clamp(104px, 34cqi, 128px), 360px));
+  }
+  .partners-table th:first-child,
+  .partners-table td:first-child {
+    width: 120px;
+    width: clamp(104px, 34cqi, 128px);
+    padding-inline: 8px;
+  }
+  .partners-table th:nth-child(9),
+  .partners-table td:nth-child(9) {
+    width: 220px;
+    width: min(100cqi - clamp(104px, 34cqi, 128px), 360px);
+    padding-inline: 8px;
+  }
+  .partners-table th:first-child .partner-column-heading { flex-wrap: wrap; }
+  .partners-table .note-cell { min-width: 0; }
+}

@@ -82,7 +82,7 @@ test("CRB03 clicking a day cell opens the detail directly under its original row
       el.nextElementSibling?.classList.contains("crew-detail"),
     ),
   ).toBe(true);
-  expect(await detail(page).locator("td").getAttribute("colspan")).toBe("8");
+  expect(await detail(page).locator("td").getAttribute("colspan")).toBe("9");
   await expect(detail(page).getByLabel("E-mail", { exact: true })).toHaveValue(
     "private-crew@example.invalid",
   );
@@ -451,6 +451,59 @@ test("CRB16 narrow crew cards keep explicit day labels and inline fields inside 
     );
   expect(overflow).toEqual([]);
   expect(api.writes()).toHaveLength(0);
+});
+
+test("CRB19 narrow crew note expands and collapses without opening the detail or saving", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const api = await crewFixture(page);
+  const note =
+    "Syntetická poznámka crew bez skutečných údajů. ".repeat(12) +
+    "\nDruhý odstavec: " +
+    "dlouhytextbezmezer".repeat(12);
+  api.state.entries.find((e) => e.id === eva)!.notes = note;
+  await page.reload();
+  await api.ready();
+  await group(page, "Registrace").getByRole("button").click();
+  const cell = person(page)
+    .locator("xpath=ancestor::tr")
+    .locator('[data-label="Poznámka"]');
+  const preview = cell.locator(".note-preview__text");
+  const clamped = () =>
+    preview.evaluate(
+      (el) =>
+        el.scrollHeight > el.clientHeight &&
+        el.clientHeight <= 3 * parseFloat(getComputedStyle(el).lineHeight) + 1,
+    );
+  await expect(preview).toHaveAttribute("data-collapsed", "");
+  await expect.poll(clamped).toBe(true);
+  await cell.getByRole("button", { name: "Více", exact: true }).click();
+  await expect(
+    cell.getByRole("button", { name: "Méně", exact: true }),
+  ).toHaveAttribute("aria-expanded", "true");
+  expect(await preview.evaluate((el) => el.hasAttribute("data-collapsed"))).toBe(
+    false,
+  );
+  expect(await preview.evaluate((el) => el.textContent)).toBe(note);
+  await expect
+    .poll(() => preview.evaluate((el) => el.clientHeight >= el.scrollHeight))
+    .toBe(true);
+  await expect(detail(page)).toHaveCount(0);
+  await cell.getByRole("button", { name: "Méně", exact: true }).click();
+  await expect(preview).toHaveAttribute("data-collapsed", "");
+  await expect(
+    cell.getByRole("button", { name: "Více", exact: true }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await expect.poll(clamped).toBe(true);
+  await expect(detail(page)).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - innerWidth,
+    ),
+  ).toBeLessThanOrEqual(1);
+  expect(api.writes()).toHaveLength(0);
+  expect(api.state.commits).toBe(0);
 });
 
 test("CRB17 category editing changes its stripe and new category keeps unknown distinct from zero", async ({

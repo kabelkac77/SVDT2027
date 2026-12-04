@@ -1,5 +1,21 @@
 # 68 — Testovací aplikace na webu
 
+## 4. prosince 2026 · Samostatné vydání vzhledu
+
+[PR #99](https://github.com/kabelkac77/SVDT2027/pull/99) vychází z vydání `798a88d`. Zachovává čtyři původní stavy Partnerů, přihlášení, práci s ročníky a dosavadní databázové rozhraní. Rozsah souhlasu je pouze testovací cesta. Vývojová větev s novějšími moduly pokračuje samostatně.
+
+- Světlý a tmavý režim se přepínají nahoře. První volba vychází ze systému, vlastní volbu si pamatuje prohlížeč.
+- Dlouhá poznámka ukazuje tři řádky a volbu Více nebo Méně. U Partnerů lze klepnout na text nebo Upravit. Zápis dál probíhá při opuštění změněného pole. U Crew zůstává úprava v detailu osoby. Rozbalení samo nic nezapisuje.
+- Barva celého řádku odpovídá stavu firmy. Na telefonu zůstává první sloupec připnutý a při posunu k poznámce je vedle firmy prostor pro celý řádek textu.
+
+Před vydáním porovnat předchozí soukromý balíček se všemi veřejnými soubory. Vložit jen změněné soubory do stávající složky přes FTPS. Nejdřív přidat nové soubory s jedinečnými názvy, poté data stránek, podstránky a naposledy hlavní index. Starší soubory ponechat. Pravidla hostingu jsou shodná. Ověřit kontrolní součty, ochranné hlavičky, všech šest vstupů a průchod ve fiktivním demu.
+
+Při návratu nejdřív ověřit, že mezitím nevyšla další verze. Vrátit původní data stránek, podstránky a nakonec původní hlavní index ze soukromé kopie. Ověřit výsledné soubory a průchod webem. Záloha tohoto vydání pokrývá rozhraní. Rozsah nezahrnuje databázi, účty ani přílohy.
+
+Výsledek zveřejnění a přesnou verzi zaznamenat u PR. Toto vydání nezprovozňuje databázi Crew ani žádnou novější funkci z navazujících větví.
+
+## Původní vydání
+
 Stav 2026-11-29: **NASAZENO / veřejný vstup ověřen, přihlášení uživatele na nové adrese čeká na ruční průchod.**
 
 Adresa: https://svdtpribram.cz/aplikace-test/ . Samostatná složka stávajícího hostingu Active24/Websupport, mimo soubory veřejného WordPressu. Nasazení výslovně vyžádal uživatel, s podmínkou ponechat aplikaci jako test. Původně uvažovaná subdoména zatím nemá platný HTTPS certifikát; proto zvolená cesta na existující HTTPS doméně bez změny DNS nebo tarifu.
