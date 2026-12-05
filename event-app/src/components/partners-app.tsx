@@ -1,4 +1,5 @@
 "use client";
+import { DirectoryPanel } from "./directory-panel";
 import { ThemeSwitch } from "@/components/theme-switch";
 import "./partner-navigation.css";
 import {
@@ -130,7 +131,7 @@ function Badge({ value }: { value: string }) {
 // Actions that would unmount these editors wait until the user saves or cancels.
 // An unchanged inline editor (data-clean) is closed instead of blocking.
 const unfinishedSelector =
-  "#content .partner-inline-editor:not([data-clean]), #content .partner-amount-form, #content .pt-panel form:not([data-clean])";
+  "#content [data-directory-pending], #content .partner-inline-editor:not([data-clean]), #content .partner-amount-form, #content .pt-panel form:not([data-clean])";
 // Any open list editor, also an unchanged one: the list allows only one.
 const listEditorSelector = "#content .pt-panel form";
 const unfinishedHint =
@@ -380,7 +381,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   >(null);
   const [quickRestore, setQuickRestore] = useState<QuickRestore | null>(null);
   const [view, setView] = useState<
-    "partners" | "fulfillments" | "intake" | "finance"
+    "partners" | "directory" | "fulfillments" | "intake" | "finance"
   >("partners");
   const [fulfillmentFilter, setFulfillmentFilter] = useState<FulfillmentFilter>(
     {
@@ -390,6 +391,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   );
   const [focusDeliverable, setFocusDeliverable] = useState<string | null>(null);
   const [fromFulfillments, setFromFulfillments] = useState(false);
+  const [fromDirectory, setFromDirectory] = useState(false);
   const detailEditing = useRef(false);
   const setDetailEditing = useCallback((editing: boolean) => {
     detailEditing.current = editing;
@@ -942,12 +944,13 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     );
   }
   function showSection(
-    next: "partners" | "fulfillments" | "intake" | "finance",
+    next: "partners" | "directory" | "fulfillments" | "intake" | "finance",
   ) {
     if (next === "finance" && partnersOnly && !demo) return false;
     if (keepWork() || !canLeave()) return false;
     setEditingNote(null);
     detailEditing.current = false;
+    setFromDirectory(false);
     setView(next);
     setDraft(null);
     setSelected(null);
@@ -991,6 +994,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     setQuickStash(null);
     setQuickRestore(null);
     setEditingNote(null);
+    setFromDirectory(false);
     setEditionId(id);
     setBudgetPartner(null);
     setSelected(null);
@@ -1093,6 +1097,13 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
             onClick={() => showSection("partners")}
           >
             Partneři
+          </button>
+          <button
+            type="button"
+            aria-current={view === "directory" ? "page" : undefined}
+            onClick={() => showSection("directory")}
+          >
+            Adresář
           </button>
           <button
             type="button"
@@ -1235,6 +1246,46 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   přístup k partnerům nedává.
                 </p>
               </div>
+            ) : view === "directory" ? (
+              <DirectoryPanel
+                contacts={data}
+                key={editionId}
+                demo={demo}
+                edition={edition}
+                member={member}
+                members={data.members}
+                refresh={refresh}
+                onYear={
+                  data.editions.some(
+                    (x) =>
+                      x.event_id === edition.event_id && x.year > edition.year,
+                  )
+                    ? undefined
+                    : (id) => {
+                        changeEdition(id);
+                        setView("directory");
+                      }
+                }
+                onBack={() => {
+                  if (showSection("partners")) resetFilters();
+                }}
+                onOpen={async (id) => {
+                  if (keepWork()) return;
+                  const latest = await refresh();
+                  if (
+                    !latest?.prospects.some(
+                      (p) => p.id === id && p.edition_id === editionId,
+                    )
+                  ) {
+                    setNotice(
+                      "Firmu se nepodařilo načíst. Zkontroluj přístup a obnov adresář.",
+                    );
+                    return;
+                  }
+                  setFromDirectory(true);
+                  openPartner(id);
+                }}
+              />
             ) : view === "finance" && demo ? (
               <Finance
                 key={editionId}
@@ -1317,6 +1368,18 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   </button>
                 )}
                 <PartnerDetail
+                  collaboration={
+                    <DirectoryPanel
+                      contacts={data}
+                      key={p.id}
+                      demo={demo}
+                      edition={edition}
+                      member={member}
+                      members={data.members}
+                      prospect={p}
+                      refresh={refresh}
+                    />
+                  }
                   key={p.id}
                   data={data}
                   prospect={p}
@@ -1326,6 +1389,11 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                     detailEditing.current = false;
                     setSelected(null);
                     setFocusDeliverable(null);
+                    if (fromDirectory) {
+                      setFromDirectory(false);
+                      setView("directory");
+                      return;
+                    }
                     if (fromFulfillments) {
                       setFromFulfillments(false);
                       setView("fulfillments");
@@ -1341,7 +1409,13 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   }}
                   initialFinance={partnerFinance}
                   focusDeliverable={focusDeliverable}
-                  backLabel={fromFulfillments ? "← Zpět na plnění" : undefined}
+                  backLabel={
+                    fromDirectory
+                      ? "← Zpět do adresáře"
+                      : fromFulfillments
+                        ? "← Zpět na plnění"
+                        : undefined
+                  }
                   onEditingChange={setDetailEditing}
                   finance={
                     selectedLedger && (
@@ -1619,6 +1693,9 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                       <span>↗</span>
                                     </button>
                                     <small>
+                                      {p.directory_blocked && (
+                                        <strong>Trvale neoslovovat · </strong>
+                                      )}
                                       {c?.name || "Kontakt zatím nedoplněn"}
                                     </small>
                                     {inlineEdits[p.id] && (
@@ -2553,6 +2630,7 @@ function PartnerForm({
 }
 
 function PartnerDetail({
+  collaboration,
   data,
   prospect: p,
   canEdit,
@@ -2569,6 +2647,7 @@ function PartnerDetail({
 }: {
   data: Data;
   prospect: Prospect;
+  collaboration: ReactNode;
   canEdit: boolean;
   onBack: () => void;
   onEdit: () => void;
@@ -2590,9 +2669,6 @@ function PartnerDetail({
   const c = data.people.find((c) => c.id === o.primary_contact_id);
   const s = data.partnerships.find((s) => s.prospect_id === p.id);
   const ds = data.deliverables.filter((d) => d.partnership_id === s?.id);
-  const partnerHistory = data.partnerHistory
-    .filter((record) => record.organization_id === o.id)
-    .sort((a, b) => b.year - a.year);
   const [draft, setDraft] = useState<DeliverableInput | null>(() => {
     const target =
       canEdit && (p.status === "potvrzen" || p.status === "uzavřeno")
@@ -2614,9 +2690,21 @@ function PartnerDetail({
       target
     ).focus();
   }, [focusDeliverable]);
-  const [tab, setTab] = useState(
+  const [tab, changeTab] = useState(
     initialFinance && finance ? "finance" : "overview",
   );
+  function setTab(next: string) {
+    if (
+      tab === "collaboration" &&
+      document.querySelector("[data-directory-pending]")
+    ) {
+      setTabWarning(true);
+      return;
+    }
+    setTabWarning(false);
+    changeTab(next);
+  }
+  const [tabWarning, setTabWarning] = useState(false);
   const base = partnerInput(data, p);
   const owners = data.members
     .filter(
@@ -2651,7 +2739,10 @@ function PartnerDetail({
     .filter(
       (a) =>
         a.edition_id === p.edition_id &&
-        (a.entity_id === p.id || ds.some((d) => d.id === a.entity_id)),
+        (a.entity_id === p.id ||
+          (a.entity === "partner_directory" &&
+            a.entity_id === p.organization_id) ||
+          ds.some((d) => d.id === a.entity_id)),
     )
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
   const closed = p.status === "uzavřeno";
@@ -2685,6 +2776,7 @@ function PartnerDetail({
             Partner / {data.editions.find((e) => e.id === p.edition_id)?.name}
           </p>
           <h1>{o.name}</h1>
+          {p.directory_blocked && <p role="status">Trvale neoslovovat</p>}
           <Badge value={p.status} />
         </div>
         {canEdit && <button onClick={onEdit}>Upravit partnera</button>}
@@ -2705,12 +2797,24 @@ function PartnerDetail({
           </button>
         )}
         <button
+          aria-pressed={tab === "collaboration"}
+          onClick={() => {
+            setTab("collaboration");
+          }}
+        >
+          Historie spolupráce
+        </button>
+        <button
           aria-pressed={tab === "history"}
           onClick={() => setTab("history")}
         >
           Historie změn ({history.length})
         </button>
       </div>
+      {tabWarning && (
+        <p role="alert">Nejdřív dokonči úpravu v historii spolupráce.</p>
+      )}
+      {tab === "collaboration" && collaboration}
       {tab === "finance" && finance}
       {tab === "history" && (
         <section className="panel">
@@ -2724,8 +2828,20 @@ function PartnerDetail({
                 {new Date(a.created_at).toLocaleString("cs-CZ", {
                   timeZone: "Europe/Prague",
                 })}{" "}
-                · {a.entity === "partner" ? "Partner" : "Plnění"}{" "}
-                {a.action === "created" ? "vytvořen" : "upraven"} ·{" "}
+                ·{" "}
+                {a.entity === "partner_directory"
+                  ? ((
+                      {
+                        block: "Trvale neoslovovat",
+                        review: "Znovu zařadit",
+                        skip: "Letos vynechat",
+                      } as Record<string, string>
+                    )[a.action] ?? "Změna adresáře")
+                  : a.action === "category"
+                    ? "Upravena kategorie"
+                    : (a.entity === "partner" ? "Partner " : "Plnění ") +
+                      (a.action === "created" ? "vytvořen" : "upraven")}{" "}
+                ·{" "}
                 {data.members.find(
                   (m) =>
                     m.user_id === a.actor_id && m.edition_id === p.edition_id,
@@ -2745,7 +2861,13 @@ function PartnerDetail({
           ))}
         </section>
       )}
-      <div hidden={tab === "history" || (tab === "finance" && !!finance)}>
+      <div
+        hidden={
+          tab === "collaboration" ||
+          tab === "history" ||
+          (tab === "finance" && !!finance)
+        }
+      >
         <div className="detail-grid">
           <aside>
             <section className="panel">
@@ -2824,31 +2946,15 @@ function PartnerDetail({
             </section>
             <section className="panel">
               <p className="eyebrow">Historie</p>
-              <h2>Dřívější SVDT</h2>
-              {!partnerHistory.length && (
-                <p className="muted">Zatím bez importované historie.</p>
-              )}
-              {partnerHistory.map((record) => (
-                <div key={record.id} className="history-record">
-                  <strong>
-                    {record.event_name} {record.year}
-                  </strong>
-                  <p>
-                    Částka:{" "}
-                    {record.cash_amount_czk === null
-                      ? "neuvedena"
-                      : new Intl.NumberFormat("cs-CZ", {
-                          style: "currency",
-                          currency: "CZK",
-                          maximumFractionDigits: 0,
-                        }).format(record.cash_amount_czk)}
-                  </p>
-                  {record.position && <p>Pozice: {record.position}</p>}
-                  {record.fulfillment && (
-                    <NotePreview text={`Plnění: ${record.fulfillment}`} />
-                  )}
-                </div>
-              ))}
+              <h2>Kategorie a spolupráce</h2>
+              <p>{p.category || "Kategorie zatím neuvedena"}</p>
+              <button
+                onClick={() => {
+                  setTab("collaboration");
+                }}
+              >
+                Zobrazit roky a kategorii
+              </button>
             </section>
             <section className="panel">
               <p className="eyebrow">Pouze interně</p>

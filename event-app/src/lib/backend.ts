@@ -38,7 +38,7 @@ async function allRows(table: string) {
   for (let from = 0; ; from += 500) {
     const { data, error } = await supabase()!
       .from(table)
-      .select("*")
+      .select(table === "partner_prospects" ? "*,directory_blocked" : "*")
       .order(table === "edition_members" ? "user_id" : "id")
       .range(from, from + 499);
     if (error) throw error;

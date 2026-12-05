@@ -122,7 +122,7 @@ async function loginFixture(
     partner_prospects: data.prospects,
     edition_partnerships: data.partnerships,
     partner_deliverables: data.deliverables,
-    partner_historical_records: data.partnerHistory,
+    partner_historical_records: role === "admin" ? data.partnerHistory : [],
     audit_log: data.audit,
   };
   const user = {
@@ -219,7 +219,7 @@ test("pending RPC locks all row editors; version conflict preserves draft until 
   await expect(note).toHaveValue("Fiktivní data pro vyzkoušení aplikace.");
 });
 
-test("viewer sees history with unknown amount and cannot edit rows", async ({
+test("viewer sees annual history without private evidence and cannot edit rows", async ({
   page,
 }) => {
   await loginFixture(page, "viewer");
@@ -232,8 +232,46 @@ test("viewer sees history with unknown amount and cannot edit rows", async ({
   });
   await expect(row.locator("td").nth(8)).toHaveText("—");
   await page.getByRole("button", { name: name + " ↗", exact: true }).click();
-  await expect(page.getByText("Částka: neuvedena")).toBeVisible();
-  await expect(page.getByText("Plnění: Fixture evidence")).toBeVisible();
+  await page.route("**/rest/v1/rpc/partner_directory*", (r) =>
+    r.fulfill({
+      json: [
+        {
+          id: "o1",
+          name,
+          registration: "",
+          prospect: "p1",
+          status: "potvrzen",
+          decision: "review",
+          version: 0,
+          owner: null,
+          years: [
+            {
+              year: 2027,
+              category: "",
+              status: "potvrzen",
+              cooperation: true,
+              source: "edition",
+              finance: false,
+              cash: null,
+              barter: [],
+              note: "",
+              fulfillment: "Veřejné plnění",
+            },
+          ],
+        },
+      ],
+    }),
+  );
+  await page.getByRole("button", { name: "Historie spolupráce" }).click();
+  await expect(
+    page.getByText("Finanční údaje nejsou k dispozici"),
+  ).toBeVisible();
+  await page.getByText("Plnění a poznámky").click();
+  await expect(page.getByText("Veřejné plnění")).toBeVisible();
+  await expect(page.getByText("Fixture evidence")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Upravit kategorii" }),
+  ).toHaveCount(0);
 });
 
 test("detail form saves annual work and shared contact independently", async ({

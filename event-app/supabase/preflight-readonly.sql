@@ -40,6 +40,7 @@ WITH expected(name,scope) AS (VALUES
  ('public.operations_tasks','application'),
  ('public.operations_registrations','application'),
  ('svdt_partners.save_receipts','application'),
+  ('svdt_partners.directory_state','application'), ('svdt_partners.directory_receipts','application'),
  ('svdt_finance.partner_grants','application'),
  ('svdt_finance.items','application'),
  ('svdt_finance.partner_amount_changes','application'),
@@ -73,6 +74,8 @@ SELECT o.name,o.scope,o.object_id IS NOT NULL AS present,c.relrowsecurity AS rls
 FROM objects o CROSS JOIN roles r LEFT JOIN pg_class c ON c.oid=o.object_id ORDER BY o.name;
 WITH expected(signature) AS (VALUES
  ('public.save_partner(uuid,jsonb)'),
+  ('public.directory_blocked(public.partner_prospects)'), ('public.partner_directory(uuid,uuid)'), ('public.change_partner_directory(uuid,uuid,text,jsonb)'),
+  ('public.open_partner_year(uuid,uuid)'),
  ('public.save_deliverable(uuid,jsonb)'),
  ('public.crew_role(uuid)'),
  ('public.crew_finance(uuid)'),

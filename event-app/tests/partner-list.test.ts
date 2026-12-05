@@ -182,7 +182,7 @@ test("visible Czech status labels drive sorting and rejected partners are hidden
   });
   assert.deepEqual(
     sorted.map((p) => statusLabel(p.status)),
-    ["Kandidát", "Odmítnutý", "Oslovený", "Potvrzeno", "Řeší se", "Uzavřeno"],
+    ["Neoslovený", "Odmítnutý", "Oslovený", "Potvrzeno", "Řeší se", "Uzavřeno"],
   );
   assert.equal(
     sorted.filter((p) => !matchesSelection(defaultPartnerStatuses, p.status))[0]
@@ -198,7 +198,7 @@ test("visible Czech status labels drive sorting and rejected partners are hidden
   );
   assert.match(
     partnerAuditSnapshot({ prospect: { status: "neosloven" } }),
-    /"status": "Kandidát"/,
+    /"status": "Neoslovený"/,
   );
 });
 

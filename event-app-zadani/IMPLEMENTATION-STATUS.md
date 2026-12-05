@@ -1,5 +1,11 @@
 # Stav implementace
 
+## 5. prosince 2026 · Adresář Partnerů ve vývoji
+
+Na samostatné vydání Partnerů [107](https://github.com/kabelkac77/SVDT2027/pull/107) navazuje [adresář a historie spolupráce](86-ADRESAR-A-HISTORIE.md). Stav starší přípravy vydání níže je historický. Pracovní seznam 2027 není ověřeným výsledkem roku 2026. Přihlášení do dosavadní aplikace uživatel potvrdil.
+
+Nová karta přidává výběr napříč roky, Neoslovený jako výchozí stav, kategorii, přehled skutečných plateb po vratkách a oddělený barter. Obsahuje samostatný postup pro soukromou kontrolu podkladů. Vývojová změna nebyla nasazena. Žádné přístupy, provozní záznamy ani historické částky se touto prací nezměnily. Crew má připravené navazující zadání. Místní zkoušky a podmínky vydání jsou v dokumentu 86.
+
 ## 5. prosince 2026 · Příprava samostatného vydání Partnerů
 
 [Zkouška vydání a návratu](85-PARTNERI-VYDANI.md) prošla místně. Testovací web při kontrole odpovídal #99. Čtyři čtecí rozhraní partnerských financí nebyla přes Data API dostupná s očekávanými podpisy. Čeká se na kontrolu katalogu. Návrat k #99 po použití nových stavů omezuje zápisy. K nasazení ani změnám provozní databáze nedošlo.

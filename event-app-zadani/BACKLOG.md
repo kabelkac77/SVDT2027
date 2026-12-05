@@ -1,5 +1,14 @@
 # MASTER BACKLOG
 
+## 5. prosince 2026 · Nejprve dokončit Partnery
+
+- [x] Připravit ve vývoji [adresář, výběr do ročníku, kategorie a historii](86-ADRESAR-A-HISTORIE.md). Zachovat souběžnou práci na registracích a původní místní dokumenty.
+- [ ] Před vydáním prověřit společný ročník registrací, děděné role, nové tabulky v záloze, obnovu a návrat webu. Získat samostatný souhlas se změnou databáze a vydáním.
+- [ ] Po dodání podkladů soukromě porovnat rok 2026 a následně starší roky. Předložit neshody, duplicity a neověřené částky. Připravit oddělený náhled případné opravy stavů roku 2027. Do té doby je zachovat.
+- [ ] Po dokončení Partnerů navázat adresářem Crew podle dokumentu 86. Bez automatického importu lidí a přístupů.
+
+Následující zápisy popisují dřívější pořadí práce.
+
 ## Aktuální priorita · pouze Partneři
 
 - [x] Implementovat a místně ověřit [Partnery v9 včetně ročníkového Plnění](84-PARTNERI-V9.md).

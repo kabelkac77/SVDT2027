@@ -169,6 +169,15 @@
         "202612031000_crew_brigades.sql"
       ],
       "autoApply": false
+    },
+    {
+      "name": "202612051500_partner_directory.sql",
+      "sha256": "ad12db48a277b875e187d479f5dd8c933cf365f095c908573b83eef1d34ef4f4",
+      "dependsOn": [
+        "202612011520_partner_statuses.sql",
+        "202612011830_partner_ledger.sql"
+      ],
+      "autoApply": false
     }
   ],
   "requiredBeforeDdl": [
