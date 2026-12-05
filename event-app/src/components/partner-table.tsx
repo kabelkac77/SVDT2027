@@ -49,6 +49,19 @@ function barterText(row: LedgerSummary) {
   return known ? known + " + bez ocenění" : "Bez ocenění";
 }
 
+// A whole amount with Kč never wraps inside; a line may break around it.
+function Amount({ minor }: { minor: number }) {
+  return <span className="pt-amount">{money(minor)}</span>;
+}
+
+// Display twin of barterText: the known amount stays whole.
+function barterContent(row: LedgerSummary): ReactNode {
+  if (row.barter_minor === null)
+    return row.unpriced_barters ? "Bez ocenění" : "—";
+  const known = <Amount minor={row.barter_minor} />;
+  return row.unpriced_barters ? <>{known} + bez ocenění</> : known;
+}
+
 const wideQuery = "(min-width: 900px)";
 const numeric = new Set<string>([
   "fulfillment",
@@ -307,7 +320,11 @@ function Money({
       aria-description={text}
       onClick={() => l.onOpen(p.id, true)}
     >
-      {text}
+      {kind === "received" ? (
+        <Amount minor={row.received_minor} />
+      ) : (
+        barterContent(row)
+      )}
     </button>
   );
 }
@@ -379,8 +396,23 @@ function Agreement({
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        {text}
-        {editable && <span aria-hidden="true">{"\u00a0"}✎</span>}
+        {row.confirmed_minor !== null ? (
+          <Amount minor={row.confirmed_minor} />
+        ) : row.planned_minor !== null ? (
+          <>
+            odhad <Amount minor={row.planned_minor} />
+          </>
+        ) : (
+          text
+        )}
+        {editable && (
+          <>
+            {" "}
+            <span className="pt-pencil" aria-hidden="true">
+              ✎
+            </span>
+          </>
+        )}
       </button>
       {open && (
         <div
@@ -417,14 +449,38 @@ export function PartnerTable({
   useLayoutEffect(() => {
     const element = scroll.current;
     if (!element) return;
-    const measure = () =>
+    const measure = () => {
       element.style.setProperty(
         "--pt-top",
         `${Math.round(element.getBoundingClientRect().top + window.scrollY)}px`,
       );
+      // Amount columns grow to their widest whole amount; the table then
+      // widens inside this scroller instead of wrapping digits or Kč.
+      for (const column of ["agreement", "received", "barter"]) {
+        let widest = 0;
+        element
+          .querySelectorAll<HTMLElement>(
+            `td[data-amount="${column}"] .pt-amount`,
+          )
+          .forEach((amount) => {
+            widest = Math.max(widest, amount.getBoundingClientRect().width);
+          });
+        element.style.setProperty(
+          `--pt-need-${column}`,
+          widest ? `${Math.ceil(widest) + 18}px` : "0px",
+        );
+      }
+    };
     measure();
+    let live = true;
+    void document.fonts?.ready.then(() => {
+      if (live) measure();
+    });
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    return () => {
+      live = false;
+      window.removeEventListener("resize", measure);
+    };
   });
   return (
     <div className="pt-scroll" ref={scroll} data-partner-scroll>
@@ -554,7 +610,7 @@ export function PartnerTable({
                   </div>
                 </td>
                 <td className="pt-num">{fulfillment ?? "—"}</td>
-                <td className="pt-num pt-agreement">
+                <td className="pt-num pt-agreement" data-amount="agreement">
                   <Agreement
                     row={l.amounts?.[p.id]}
                     state={l.amounts}
@@ -565,10 +621,10 @@ export function PartnerTable({
                     editor={() => l.amountEditor(p, o)}
                   />
                 </td>
-                <td className="pt-num">
+                <td className="pt-num" data-amount="received">
                   <Money p={p} name={o.name} l={l} kind="received" />
                 </td>
-                <td className="pt-num">
+                <td className="pt-num" data-amount="barter">
                   <Money p={p} name={o.name} l={l} kind="barter" />
                 </td>
               </tr>

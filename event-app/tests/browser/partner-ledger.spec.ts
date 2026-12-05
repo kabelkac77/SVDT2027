@@ -697,3 +697,77 @@ test("partner receipt validates the date and amount before writing exact haléř
     await database.db.close();
   }
 });
+
+test("amounts keep their currency on one line, including haléře and partly unpriced barter", async ({
+  page,
+}) => {
+  const database = await setupLedgerDatabase();
+  try {
+    for (const change of [
+      { kind: "payment", amount_minor: 12345678 },
+      { kind: "barter", amount_minor: 7654321 },
+      { kind: "barter", amount_minor: null },
+    ] as const)
+      await database.write(
+        f.vlasta,
+        { ...change, posted_on: "2026-11-01", note: "Zkouška zobrazení" },
+        crypto.randomUUID(),
+        f.edition,
+        f.prospect,
+      );
+    await signInLedger(page, f.vlasta, database);
+    for (const width of [1366, 900, 390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      const barter = page.getByRole("button", {
+        name: "Barter: " + f.name,
+        exact: true,
+      });
+      await expect(barter).toContainText(/76\s543,21\s+Kč.*bez ocenění/i);
+      await expect(cashCell(page)).toContainText(/123\s456,78\s+Kč/);
+      await page.evaluate(() => document.fonts.ready);
+      for (const button of [cashCell(page), barter]) {
+        expect(
+          await button.evaluate((el) => {
+            const nodes = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            const range = document.createRange();
+            let started = false;
+            while (nodes.nextNode()) {
+              const node = nodes.currentNode;
+              const text = node.textContent ?? "";
+              const digit = text.search(/\d/);
+              if (!started && digit >= 0) {
+                range.setStart(node, digit);
+                started = true;
+              }
+              const end = text.indexOf("Kč");
+              if (started && end >= 0) {
+                range.setEnd(node, end + 2);
+                const box = el.closest("td,.pt-card")!.getBoundingClientRect();
+                const parts = Array.from(range.getClientRects()).filter(
+                  (r) => r.width > 0,
+                );
+                return (
+                  parts.length > 0 &&
+                  parts.every(
+                    (r) =>
+                      Math.abs(r.top - parts[0].top) < 2 &&
+                      r.left >= box.left - 1 &&
+                      r.right <= box.right + 1,
+                  )
+                );
+              }
+            }
+            return false;
+          }),
+          "Částka i měna musí být čitelné v jedné buňce na jediném řádku při šířce " +
+            width,
+        ).toBe(true);
+      }
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+    }
+  } finally {
+    await database.db.close();
+  }
+});

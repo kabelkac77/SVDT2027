@@ -174,7 +174,7 @@ test("390 px: create by name only and reopen the single candidate after a reload
     page.getByText("Kandidát", { exact: true }).first(),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Upravit odpovědná osoba" }),
+    page.getByRole("button", { name: "Upravit odpovědnou osobu" }),
   ).toContainText("Ukázkový správce");
 });
 
@@ -311,7 +311,12 @@ test("next step accepts Shift+Enter, saves with Enter in the list and detail and
   await expect(detail).toHaveCount(0);
   await page.reload();
   await expect(row).toContainText("Předat grafiku");
-  await row.getByRole("button", { name: /^Upravit poznámk/ }).click();
+  await row
+    .getByRole("button", {
+      name: "Upravit poznámku: Ukázka · Horský servis",
+      exact: true,
+    })
+    .click();
   const note = row.getByRole("textbox", { name: /Poznámka/ });
   await note.fill("Jeden");
   await note.press("Enter");

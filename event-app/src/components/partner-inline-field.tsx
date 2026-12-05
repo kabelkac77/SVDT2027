@@ -20,6 +20,18 @@ export type PartnerField = {
 
 type Finish = (value: string | null, edit: PartnerFieldEdit) => Promise<void>;
 
+// Czech accusative for labels that need it; the rest (e.g. a company name
+// after the colon) keeps its case. Other labels stay as before.
+const accusative: [RegExp, string][] = [
+  [/^poznámka(?=$|[\s:])/iu, "poznámku"],
+  [/^odpovědná osoba(?=$|[\s:])/iu, "odpovědnou osobu"],
+];
+function editLabelOf(label: string) {
+  for (const [pattern, target] of accusative)
+    if (pattern.test(label)) return `Upravit ${label.replace(pattern, target)}`;
+  return `Upravit ${label.toLocaleLowerCase("cs")}`;
+}
+
 export function PartnerInlineField({
   field,
   value,
@@ -186,7 +198,7 @@ export function PartnerInlineField({
   }
 
   const shown = formatted ?? value;
-  const editLabel = `Upravit ${label.toLocaleLowerCase("cs")}`;
+  const editLabel = editLabelOf(label);
   const editButton = (content: ReactNode) => (
     <button
       ref={trigger}

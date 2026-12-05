@@ -502,3 +502,45 @@
     width: 168px;
   }
 }
+/* A whole amount with Kč never wraps inside; lines may break around it. */
+.partner-v9 .pt-amount,
+.partner-v9 .pt-pencil {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+/* Amount columns widen to the widest amount (measured in PartnerTable);
+   the table grows by the same difference inside its scroller. */
+.partner-v9 .pt-table {
+  min-width: calc(
+    1300px + max(0px, var(--pt-need-agreement, 0px) - 136px) +
+      max(0px, var(--pt-need-received, 0px) - 96px) +
+      max(0px, var(--pt-need-barter, 0px) - 96px)
+  );
+}
+.partner-v9 .pt-table [data-col="agreement"] {
+  width: max(136px, var(--pt-need-agreement, 0px));
+}
+.partner-v9 .pt-table [data-col="received"] {
+  width: max(96px, var(--pt-need-received, 0px));
+}
+.partner-v9 .pt-table [data-col="barter"] {
+  width: max(96px, var(--pt-need-barter, 0px));
+}
+/* Card amounts side by side; a block that no longer fits moves whole
+   to the next line, never wider than the card. */
+.partner-v9 .pt-card-money {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 8px;
+}
+.partner-v9 .pt-card-money > span {
+  flex: 1 1 96px;
+  min-width: auto;
+  max-width: 100%;
+}
+.partner-v9 .pt-card-money > span:has(> .pt-amounts) {
+  flex-basis: 100%;
+  min-width: 0;
+}
