@@ -429,12 +429,25 @@ body:has(.partner-v9) .test-environment {
   .partner-v9 .pv9-demo button {
     min-height: 44px;
   }
-  /* The on-screen keyboard needs the space: hide the bottom bar while typing. */
+  /* Keyboard space and reliable taps: hide the bottom bar while typing (not in
+     search, so Plnění stays one tap away) and while any editor is open, so the
+     bar never returns under the finger aimed at Uložit. Open editors block
+     navigation until they are saved or cancelled. */
   .partner-v9:has(
       :is(
-        input:not([type="checkbox"], [type="radio"], [type="button"]),
+        input:not(
+          [type="checkbox"],
+          [type="radio"],
+          [type="button"],
+          [type="search"]
+        ),
         textarea
-      ):focus
+      ):focus,
+      .partner-inline-editor,
+      .partner-amount-form,
+      .fulfillment-form,
+      .pt-panel form,
+      .pv9-quick form:focus-within
     )
     .partner-nav {
     display: none;

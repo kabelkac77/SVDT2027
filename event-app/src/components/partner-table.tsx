@@ -314,6 +314,7 @@ function Agreement({
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+  const [hint, setHint] = useState("");
   useEffect(() => {
     if (open) box.current?.querySelector<HTMLElement>("button, input")?.focus();
   }, [open]);
@@ -340,6 +341,15 @@ function Agreement({
           ? "Doplnit"
           : "Neuvedeno";
   function close() {
+    // An open amount form, also after an unverified save, stays until
+    // the user saves or cancels it.
+    if (box.current?.querySelector("form")) {
+      setHint(
+        "Částku nejprve ulož, nebo úpravu zruš. Potom lze Dohodu zavřít.",
+      );
+      return;
+    }
+    setHint("");
     setOpen(false);
     requestAnimationFrame(() => toggle.current?.focus());
   }
@@ -369,6 +379,11 @@ function Agreement({
           }}
         >
           {editor()}
+          {hint && (
+            <p className="error small" role="alert">
+              {hint}
+            </p>
+          )}
           <button type="button" className="pt-value" onClick={close}>
             Hotovo
           </button>

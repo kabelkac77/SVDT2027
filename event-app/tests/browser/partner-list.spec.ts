@@ -28,7 +28,13 @@ test("desktop filters fit the window and closing them restores keyboard focus", 
   await expect(filter(page)).toBeFocused();
 });
 
-for (const action of ["columns", "search", "fulfillments", "detail"] as const) {
+for (const action of [
+  "columns",
+  "search",
+  "fulfillments",
+  "detail",
+  "decline",
+] as const) {
   test(`an open next step survives an attempted switch via ${action} without writing`, async ({
     page,
   }) => {
@@ -45,13 +51,15 @@ for (const action of ["columns", "search", "fulfillments", "detail"] as const) {
         .locator(".partner-nav")
         .getByRole("button", { name: /^Plnění/ }),
       detail: row.locator(".pt-name"),
+      decline: row.getByRole("combobox", { name: /^Stav:/ }),
     }[action];
     await expect(target).toBeVisible();
     if (await target.isEnabled()) {
       if (action === "search") {
         if (await target.isEditable())
           await target.fill("nezobrazit žádnou firmu");
-      } else await target.click();
+      } else if (action === "decline") await target.selectOption("zamítnut");
+      else await target.click();
     }
     await expect(draft).toHaveValue("Rozepsaný krok bez souhlasu k uložení");
     expect(

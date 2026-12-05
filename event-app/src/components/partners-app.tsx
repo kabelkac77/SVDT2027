@@ -126,6 +126,11 @@ function Badge({ value }: { value: string }) {
     </span>
   );
 }
+// Actions that would unmount these editors wait until the user saves or cancels.
+const unfinishedSelector =
+  "#content .partner-inline-editor, #content .partner-amount-form, #content .pt-panel form";
+const unfinishedHint =
+  "Rozepsanou úpravu nejprve ulož, nebo ji zruš (Uložit / Zrušit). Do té doby nelze měnit zobrazení, filtry, ročník ani přejít jinam.";
 const themeKey = "svdt-color-theme";
 function subscribeTheme(notify: () => void) {
   const observer = new MutationObserver(notify);
@@ -670,6 +675,11 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     scope: PartnerWriteScope | null,
     creation?: PartnerCreation,
   ) {
+    // Quick create opens the new firm; an open list editor must not be lost.
+    if (quick && openWork()) {
+      setWorkHint(unfinishedHint);
+      throw Error(unfinishedHint);
+    }
     const id = scope ? await persistPartner(input, scope, creation) : input.id!;
     setDraft(null);
     setSelected(id);
@@ -802,6 +812,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     }
   }
   function openPartner(id: string, finance = false) {
+    if (keepWork()) return;
     if (draft) {
       if (!canLeave()) return;
       setDraft(null);
@@ -817,11 +828,37 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   const fulfillmentList =
     data && edition ? fulfillmentRows(data, editionId, todayPrague()) : [];
   const openFulfillments = fulfillmentList.filter((row) => row.open).length;
+  const [workHint, setWorkHint] = useState("");
+  useEffect(() => {
+    if (!workHint) return;
+    function check() {
+      if (!document.querySelector(unfinishedSelector)) setWorkHint("");
+    }
+    document.addEventListener("focusin", check);
+    return () => document.removeEventListener("focusin", check);
+  }, [workHint]);
+  // Open local editors, unsaved row changes or a running inline save.
+  function openWork() {
+    return (
+      Object.keys(inlineEdits).length > 0 ||
+      editingNote !== null ||
+      !!inlineSaving ||
+      !!document.querySelector(unfinishedSelector)
+    );
+  }
+  // Refuses an action that would discard an open editor and says why.
+  // Nothing is sent or dropped: the editor keeps its draft and request.
+  function keepWork() {
+    if (!openWork()) {
+      setWorkHint("");
+      return false;
+    }
+    setWorkHint(unfinishedHint);
+    return true;
+  }
   function canLeave(includeInline = false) {
     const dirty =
-      !!draft ||
-      detailEditing.current ||
-      (includeInline && Object.keys(inlineEdits).length > 0);
+      !!draft || detailEditing.current || (includeInline && openWork());
     return (
       !dirty ||
       window.confirm("Opustit rozepsané úpravy? Neuložené změny se ztratí.")
@@ -830,7 +867,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   function showSection(
     next: "partners" | "fulfillments" | "intake" | "finance",
   ) {
-    if (!canLeave()) return false;
+    if (keepWork() || !canLeave()) return false;
     detailEditing.current = false;
     setView(next);
     setDraft(null);
@@ -841,6 +878,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     return true;
   }
   function openFulfillment(prospectId: string, deliverableId: string) {
+    if (keepWork()) return;
     setPartnerFinance(false);
     setFocusDeliverable(deliverableId);
     setFromFulfillments(true);
@@ -896,7 +934,8 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
         : member.role === "viewer"
           ? "Pouze ke čtení"
           : "Může upravovat partnery";
-  function leaveToCrew(event: ReactMouseEvent<HTMLAnchorElement>) {
+  // Full page navigation from the header would drop every open editor.
+  function leavePage(event: ReactMouseEvent<HTMLAnchorElement>) {
     if (
       event.metaKey ||
       event.ctrlKey ||
@@ -905,7 +944,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       event.button !== 0
     )
       return;
-    if (!canLeave(true)) event.preventDefault();
+    if (keepWork() || !canLeave()) event.preventDefault();
   }
   function closeAccount(element: HTMLElement) {
     const menu = element.closest("details");
@@ -927,7 +966,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
         >
           Podklady k importu
         </button>
-        <a className={className} href={appPath("/crew")} onClick={leaveToCrew}>
+        <a className={className} href={appPath("/crew")} onClick={leavePage}>
           Lidi a crew <span aria-hidden="true">↗</span>
         </a>
       </>
@@ -939,7 +978,11 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
         Přejít na obsah
       </a>
       <header className="partner-topbar">
-        <a className="partner-brand" href={appPath(demo ? "/demo" : "/")}>
+        <a
+          className="partner-brand"
+          href={appPath(demo ? "/demo" : "/")}
+          onClick={leavePage}
+        >
           SVDT
         </a>
         <select
@@ -949,7 +992,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
           disabled={!!draft || !!inlineSaving}
           value={editionId}
           onChange={(e) => {
-            if (canLeave()) changeEdition(e.target.value);
+            if (!keepWork() && canLeave()) changeEdition(e.target.value);
           }}
         >
           {data?.editions
@@ -1020,7 +1063,11 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
               <p className="partner-account-who">{accountName}</p>
               <p className="muted">{accessLabel}</p>
               {secondaryLinks("partner-menu-secondary")}
-              {demo && <a href={appPath("/")}>Skutečná evidence ↗</a>}
+              {demo && (
+                <a href={appPath("/")} onClick={leavePage}>
+                  Skutečná evidence ↗
+                </a>
+              )}
               {!demo && (
                 <button
                   type="button"
@@ -1047,6 +1094,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   className="quiet"
                   disabled={!!inlineSaving}
                   onClick={() => {
+                    if (keepWork()) return;
                     setInlineEdits({});
                     resetDemo();
                     localStorage.removeItem(financeKey);
@@ -1076,6 +1124,11 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   Načíst aktuální data a zahodit úpravy
                 </button>
               </div>
+            )}
+            {workHint && (
+              <p className="notice" role="alert">
+                {workHint}
+              </p>
             )}
             {notice && (
               <p className="success" role="status">
@@ -1169,6 +1222,8 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                 {demo && (
                   <button
                     onClick={() => {
+                      if (keepWork() || !canLeave()) return;
+                      detailEditing.current = false;
                       setFinanceOrganization(p.organization_id);
                       setView("finance");
                     }}
@@ -1182,7 +1237,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   prospect={p}
                   canEdit={canEdit}
                   onBack={() => {
-                    if (!canLeave()) return;
+                    if (keepWork() || !canLeave()) return;
                     detailEditing.current = false;
                     setSelected(null);
                     setFocusDeliverable(null);
@@ -1191,7 +1246,9 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                       setView("fulfillments");
                     }
                   }}
-                  onEdit={() => setDraft(partnerInput(data, p))}
+                  onEdit={() => {
+                    if (!keepWork()) setDraft(partnerInput(data, p));
+                  }}
                   onFinishPartner={finishPartnerField}
                   onSave={savedDeliverable}
                   onReload={async () => {
@@ -1222,20 +1279,27 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   prospects={prospects}
                   shown={records.length}
                   filters={{ search, status, owner, due }}
-                  onSearch={setSearch}
-                  onSelect={(facet, value) =>
+                  onSearch={(value) => {
+                    if (!keepWork()) setSearch(value);
+                  }}
+                  onSelect={(facet, value) => {
+                    if (keepWork()) return;
                     (facet === "status"
                       ? setStatus
                       : facet === "owner"
                         ? setOwner
-                        : setDue)(value)
-                  }
-                  onReset={resetFilters}
+                        : setDue)(value);
+                  }}
+                  onReset={() => {
+                    if (!keepWork()) resetFilters();
+                  }}
                   sort={sort}
                   onSort={setSort}
                   disabled={!!inlineSaving || loading}
                   fullTable={showFullTable}
-                  onFullTable={() => setShowFullTable((shown) => !shown)}
+                  onFullTable={() => {
+                    if (!keepWork()) setShowFullTable((shown) => !shown);
+                  }}
                   onAdd={canEdit ? startQuickCreate : undefined}
                   adding={quick}
                 />
@@ -1304,6 +1368,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                   onDemoEdit={
                                     demo && amounts?.[p.id] && !edition.archived
                                       ? () => {
+                                          if (keepWork()) return;
                                           setFinanceOrganization(o.id);
                                           setView("finance");
                                         }
@@ -1532,6 +1597,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                       amounts?.[p.id] &&
                                       !edition.archived
                                         ? () => {
+                                            if (keepWork()) return;
                                             setFinanceOrganization(o.id);
                                             setView("finance");
                                           }
@@ -2253,9 +2319,12 @@ function PartnerForm({
                 type="button"
                 onClick={() => {
                   setExpanded(true);
-                  requestAnimationFrame(() =>
-                    document.getElementById("partner-quick-name")?.focus(),
-                  );
+                  requestAnimationFrame(() => {
+                    // The button is gone; a field the user already chose keeps focus.
+                    const active = document.activeElement;
+                    if (!active || active === document.body)
+                      document.getElementById("partner-quick-name")?.focus();
+                  });
                 }}
               >
                 Více polí
