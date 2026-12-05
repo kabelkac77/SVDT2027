@@ -2,7 +2,7 @@
 
 ## Aktuální priorita · pouze Partneři
 
-- [ ] Dokončit a ověřit [Partnery v9 včetně ročníkového Plnění](84-PARTNERI-V9.md).
+- [x] Implementovat a místně ověřit [Partnery v9 včetně ročníkového Plnění](84-PARTNERI-V9.md).
 - [ ] Ověřit kompatibilitu cíle, připravit samostatné vydání a návrat, projít výsledek před nasazením. Další moduly zatím počkají.
 
 ## Po kontrole ze 4. prosince 2026

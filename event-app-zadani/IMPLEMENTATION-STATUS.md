@@ -1,8 +1,8 @@
 # Stav implementace
 
-## Partneři v9 ve vývoji
+## Partneři v9 po místní přejímce
 
-[Přehled změn, výsledky přejímky a podmínky vydání](84-PARTNERI-V9.md). Vývojová větev a nasazená verze #99 se liší.
+[Přehled změn, výsledky přejímky a podmínky vydání](84-PARTNERI-V9.md). [Draft PR #105](https://github.com/kabelkac77/SVDT2027/pull/105) obsahuje změny Partnerů a jejich Plnění. Místní kontrola zahrnuje i statický export s fiktivními účty a údaji. Na testovací web se tato verze zatím nevydávala. Oproti vydání #99 je třeba ověřit databázovou kompatibilitu a připravit oddělené vydání s možností návratu.
 
 ## 4. prosince 2026 · Moje služba
 
