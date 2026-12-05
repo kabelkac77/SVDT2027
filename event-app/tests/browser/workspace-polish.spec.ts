@@ -176,7 +176,10 @@ test("quick edits persist from partner detail and next step stays editable on mo
   async function edit(label: string, value: string, select = false) {
     await page
       .getByRole("button", {
-        name: `Upravit ${label.toLocaleLowerCase("cs")}`,
+        name:
+          label === "Odpovědná osoba"
+            ? "Upravit odpovědnou osobu"
+            : `Upravit ${label.toLocaleLowerCase("cs")}`,
         exact: true,
       })
       .click();
