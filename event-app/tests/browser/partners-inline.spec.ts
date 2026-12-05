@@ -541,7 +541,10 @@ test("signed-in mobile editor saves and repeats the same request after a lost re
     exact: true,
   });
   await save.click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  const warning = page.locator("form").filter({ has: save }).getByRole("alert");
+  await expect(warning).toBeVisible();
+  await expect(warning).toContainText("Uložení se nepodařilo potvrdit");
+  expect(requests).toHaveLength(1);
   await save.click();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   expect(requests).toHaveLength(2);

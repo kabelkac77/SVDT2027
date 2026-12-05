@@ -92,6 +92,10 @@ export async function savePartner(
     ![408, 425, 429].includes(status)
   )
     throw new PartnerWriteRejected(error.message, error.code);
+  if (error && status === 0)
+    throw Error(
+      "Uložení se nepodařilo potvrdit. Po obnovení spojení zkus tutéž změnu uložit znovu.",
+    );
   if (error) throw error;
   return data as string;
 }
