@@ -15,7 +15,7 @@ const jwtError = (message: string) => ({
   json: { code: "PGRST303", message },
 });
 const open = (page: Page) =>
-  page.locator(".partner-link:visible").filter({ hasText: f.name }).click();
+  page.locator(".pt-name:visible").filter({ hasText: f.name }).click();
 const step = (page: Page) =>
   page.getByRole("textbox", { name: "Další krok", exact: true });
 const save = (page: Page) =>
@@ -48,8 +48,8 @@ for (const mobile of [false, true]) {
     try {
       if (mobile) await page.setViewportSize({ width: 390, height: 844 });
       await signInLedger(page, f.vlasta, database);
-      if (mobile)
-        await page.getByRole("button", { name: "Rozšířená tabulka" }).click();
+      if (mobile) await page.locator(".pv9-more summary").click();
+      await page.getByRole("button", { name: "Všechny sloupce", exact: true }).click();
       await page.getByRole("button", { name: "Fakturace: " + f.name, exact: true }).click();
       await invoice(page).getByRole("button", {
         name: mobile ? "Upravit TEST-01" : "Přidat fakturu",
@@ -137,6 +137,7 @@ test("invoices discard the draft on confirmed revocation even when the grant lat
   const database = await setupLedgerDatabase();
   try {
     await signInLedger(page, f.vlasta, database);
+    await page.getByRole("button", { name: "Všechny sloupce", exact: true }).click();
     const access = page.getByRole("button", { name: "Fakturace: " + f.name, exact: true });
     await access.click();
     await invoice(page).getByRole("button", { name: "Přidat fakturu" }).click();
@@ -194,7 +195,7 @@ test("Partners automatically retry a future token and offer Czech retry for a pe
     });
     await page.reload();
     await expect(
-      page.getByRole("button", { name: f.name + " ↗", exact: true }),
+      page.getByRole("button", { name: f.name, exact: true }),
     ).toBeVisible();
     expect(rejected).toBe(1);
     expect(refreshes).toBe(0);
@@ -207,7 +208,7 @@ test("Partners automatically retry a future token and offer Czech retry for a pe
     persistent = false;
     await recovery(page).getByRole("button", { name: "Zkusit znovu" }).click();
     await expect(
-      page.getByRole("button", { name: f.name + " ↗", exact: true }),
+      page.getByRole("button", { name: f.name, exact: true }),
     ).toBeVisible();
     expect(refreshes).toBe(0);
     await expect(page.getByText("JWT issued at future")).toHaveCount(0);

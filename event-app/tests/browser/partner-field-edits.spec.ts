@@ -9,7 +9,7 @@ const nextStep = "Další krok";
 const contactDate = "Datum dalšího kontaktu";
 const originalStep = "Původní domluva";
 const open = (page: Page) =>
-  page.locator(".partner-link:visible").filter({ hasText: f.name }).click();
+  page.locator(".pt-name:visible").filter({ hasText: f.name }).click();
 const input = (page: Page, name: string) =>
   page.getByLabel(name, { exact: true });
 const editing = (page: Page, name: string) => input(page, name).locator("..");

@@ -30,6 +30,7 @@ export function PartnerAmountCells({
   onReload,
   onAccessChange,
   onDemoEdit,
+  canStart,
 }: {
   row?: PartnerAmounts;
   edition: string;
@@ -40,6 +41,7 @@ export function PartnerAmountCells({
   onReload: () => void;
   onAccessChange: () => void;
   onDemoEdit?: () => void;
+  canStart?: () => boolean;
 }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState("");
@@ -48,7 +50,7 @@ export function PartnerAmountCells({
   const lock = useRef(false);
 
   function edit(field: AmountField) {
-    if (!row) return;
+    if (!row || (canStart && !canStart())) return;
     const amount = row[field];
     setError("");
     setDraft({

@@ -1,0 +1,529 @@
+/* Partners v9 only: main table from 900 px and cards below it. */
+.partner-v9 .pt-panel:has(> .pt-cards) {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.partner-v9 .pt-scroll {
+  overflow: auto;
+  max-height: max(320px, calc(100dvh - var(--pt-top, 180px) - 8px));
+}
+.partner-v9 .partner-full-scroll {
+  max-height: calc(100dvh - 120px);
+  overflow: auto;
+}
+.partner-v9 .pt-table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 1300px;
+  font-variant-numeric: tabular-nums;
+}
+.partner-v9 .pt-table > thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 4px 8px;
+  background: var(--svdt-bg-soft);
+  color: var(--svdt-text-mid);
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0;
+  text-transform: none;
+  vertical-align: bottom;
+  box-shadow: inset 0 -1px 0 var(--svdt-line-strong);
+}
+.partner-v9 .pt-table [data-col="name"] {
+  width: 190px;
+}
+.partner-v9 .pt-table [data-col="status"] {
+  width: 124px;
+}
+.partner-v9 .pt-table [data-col="owner"] {
+  width: 120px;
+}
+.partner-v9 .pt-table [data-col="step"] {
+  width: 190px;
+}
+.partner-v9 .pt-table [data-col="next_contact"] {
+  width: 112px;
+}
+.partner-v9 .pt-table [data-col="fulfillment"] {
+  width: 68px;
+}
+.partner-v9 .pt-table [data-col="agreement"] {
+  width: 136px;
+}
+.partner-v9 .pt-table :is([data-col="received"], [data-col="barter"]) {
+  width: 96px;
+}
+.partner-v9 .pt-table > tbody > tr > td {
+  padding: 8px;
+  border-top: 1px solid var(--svdt-border);
+  font-size: 15px;
+  line-height: 20px;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: color-mix(
+    in srgb,
+    var(--partner-tint, var(--row-surface)) var(--svdt-partner-tint),
+    var(--row-surface)
+  );
+}
+.partner-v9 .pt-table > :is(thead, tbody) > tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-shadow: inset -1px 0 0 var(--svdt-border);
+}
+.partner-v9 .pt-table > thead > tr > :first-child {
+  z-index: 3;
+  box-shadow:
+    inset -1px 0 0 var(--svdt-border),
+    inset 0 -1px 0 var(--svdt-line-strong);
+}
+.partner-v9 .pt-table > tbody > tr[aria-busy="true"] > td {
+  opacity: 0.65;
+}
+.partner-v9 .pt-table :focus-visible {
+  outline-offset: 1px;
+}
+.partner-v9 .pt-sort {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  white-space: normal;
+}
+.partner-v9 .pt-sort:hover {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.partner-v9 .pt-num {
+  text-align: right;
+}
+.partner-v9 th.pt-num .pt-sort {
+  justify-content: flex-end;
+  text-align: right;
+}
+.partner-v9 .pt-name {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--svdt-text);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  white-space: normal;
+  text-decoration: underline;
+  text-decoration-color: var(--svdt-line-strong);
+  text-underline-offset: 4px;
+}
+.partner-v9 .pt-name:hover {
+  background: none;
+  color: var(--svdt-red);
+}
+.partner-v9 .pt-sub {
+  display: block;
+  margin-top: 0;
+  color: var(--svdt-text-soft);
+  font-size: 13px;
+  line-height: 16px;
+}
+.partner-v9 .pt-due {
+  display: block;
+  color: var(--svdt-due);
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.partner-v9 .pt-select {
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.partner-v9 .pt-value {
+  margin: 0 -4px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--svdt-text);
+  font: inherit;
+  font-weight: 500;
+  text-align: inherit;
+  white-space: normal;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+.partner-v9 .pt-value:hover {
+  background: var(--svdt-hover);
+}
+.partner-v9 :is(.pt-table, .pt-card) .partner-inline-trigger {
+  font-weight: 500;
+}
+.partner-v9 .pt-table .partner-inline-trigger {
+  margin: 0 -4px;
+  padding: 0 4px;
+  min-height: 20px;
+  line-height: 20px;
+}
+.partner-v9 .pt-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.partner-v9 .pt-field > .note-preview {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.partner-v9 .pt-field > .partner-inline-editor {
+  flex: 1 1 100%;
+}
+/* A filled step or note keeps only the pencil; the full name stays in aria-label. */
+.partner-v9 .pt-field > .note-preview + .partner-inline-trigger {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 0;
+}
+.partner-v9 .pt-field > .note-preview + .partner-inline-trigger > span {
+  font-size: 15px;
+}
+.partner-v9 :is(.pt-table, .pt-card) .note-preview__text {
+  --note-line: 20px;
+}
+.partner-v9 .pt-table td.pt-agreement {
+  position: relative;
+}
+.partner-v9 .pt-amounts {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--svdt-line-strong);
+  border-radius: 8px;
+  background: var(--svdt-bg-card);
+  text-align: left;
+}
+.partner-v9 .pt-table .pt-amounts {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 4;
+  width: max-content;
+  box-shadow: 0 8px 24px #0005;
+}
+.partner-v9 .pt-amount-table {
+  width: auto;
+}
+.partner-v9 .pt-amount-table th {
+  padding: 0 8px;
+  background: none;
+  color: var(--svdt-text-soft);
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: right;
+}
+.partner-v9 .pt-amount-table td {
+  padding: 4px 8px;
+  border: 0;
+  font-size: 15px;
+}
+
+/* Cards below 900 px; two side by side where they fit. */
+.partner-v9 .pt-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.partner-v9 .pt-card {
+  --row-surface: var(--svdt-bg-card);
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 4px 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--svdt-border);
+  border-radius: 8px;
+  background: color-mix(
+    in srgb,
+    var(--partner-tint, var(--row-surface)) var(--svdt-partner-tint),
+    var(--row-surface)
+  );
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.partner-v9 .pt-card[aria-busy="true"] {
+  opacity: 0.65;
+}
+/* Every block takes a full line; the step edit button and Detail share the last one. */
+.partner-v9 .pt-card > *,
+.partner-v9 .pt-card-step > * {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.partner-v9 .pt-card-step {
+  display: contents;
+  font-size: 16px;
+  line-height: 24px;
+}
+.partner-v9 .pt-card-step .note-preview__text {
+  --note-line: 24px;
+}
+.partner-v9 .pt-card :is(button, select, a, summary) {
+  min-height: 44px;
+  min-width: 44px;
+}
+.partner-v9 .pt-card select {
+  font-size: 16px;
+}
+.partner-v9 .pt-card .note-preview .quiet {
+  min-height: 44px;
+}
+.partner-v9 .pt-card > .pt-detail,
+.partner-v9 .pt-card-step > .partner-inline-trigger {
+  order: 1;
+  flex: 1 1 calc(50% - 4px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--svdt-line-strong);
+  border-radius: 6px;
+  background: var(--svdt-bg-elevated);
+  color: var(--svdt-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.partner-v9 .pt-card > .pt-detail:hover,
+.partner-v9 .pt-card-step > .partner-inline-trigger:hover {
+  background: var(--svdt-hover);
+}
+.partner-v9 .pt-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.partner-v9 .pt-card-head .pt-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+}
+.partner-v9 .pt-card-head .pt-select {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 50%;
+}
+.partner-v9 .pt-card-head .pt-badge {
+  align-self: center;
+  font-size: 14px;
+}
+.partner-v9 :is(.pt-card-meta, .pt-card-note) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+.partner-v9 .pt-card .pt-term {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+.partner-v9 .pt-card .pt-due {
+  font-size: 14px;
+  line-height: 20px;
+}
+.partner-v9 .pt-card-owner {
+  color: var(--svdt-text-mid);
+}
+.partner-v9 .pt-card-money small {
+  color: var(--svdt-text-soft);
+  font-size: 14px;
+}
+.partner-v9 .pt-card .pt-value {
+  margin: 0;
+  padding: 0 4px;
+  text-align: left;
+}
+.partner-v9 .pt-card .pt-amounts {
+  flex: 1 1 100%;
+  justify-items: start;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.partner-v9 .pt-card-fulfillment {
+  color: var(--svdt-text-mid);
+  white-space: nowrap;
+}
+.partner-v9 .pt-card-note .pt-field {
+  flex: 1 1 180px;
+}
+.partner-v9 .pt-card-empty {
+  color: var(--svdt-text-soft);
+}
+.partner-v9 .pt-card .pt-field > .note-preview + .partner-inline-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+/* Status: text plus a gentle tint also in the control (both themes). */
+.partner-v9 :is(.pt-status, .pt-badge)[data-partner-status] {
+  border-color: var(--svdt-line-strong);
+  background: color-mix(
+    in srgb,
+    var(--partner-tint, var(--svdt-bg-soft)) 55%,
+    var(--svdt-bg-card)
+  );
+  color: var(--svdt-text);
+  font-weight: 500;
+}
+/* Card amounts: label above the value. Each block is at least as wide as its
+   whole amount (Kč included) plus padding and moves whole to the next line
+   when it no longer fits; an open Dohoda editor takes the full width. */
+.partner-v9 .pt-card-money {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 8px;
+}
+.partner-v9 .pt-card-money > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1 1 96px;
+  min-width: min-content;
+}
+.partner-v9 .pt-card-money > span:has(> .pt-amounts) {
+  flex-basis: 100%;
+  min-width: 0;
+}
+.partner-v9 .pt-card-money > span > .pt-amounts {
+  align-self: stretch;
+}
+.partner-v9 .pt-card-money > span > small {
+  position: relative;
+  z-index: 1;
+  line-height: 16px;
+  pointer-events: none;
+}
+/* The 44 px target reaches under its label, so the block stays 48 px high.
+   No percentage max-width: the button's real width sets the block minimum. */
+.partner-v9 .pt-card-money > span > .pt-value {
+  max-width: none;
+  margin: -12px 0 0;
+  padding: 12px 4px;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+/* Actions row: Upravit krok, Detail and a compact add-note button. */
+.partner-v9 .pt-card > .pt-detail,
+.partner-v9 .pt-card-step > .partner-inline-trigger {
+  flex: 1 1 auto;
+  padding: 8px;
+  white-space: normal;
+}
+.partner-v9 .pt-card-note[data-empty],
+.partner-v9 .pt-card-addnote {
+  display: contents;
+}
+.partner-v9 .pt-card-addnote > .partner-inline-trigger {
+  order: 2;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--svdt-line-strong);
+  border-radius: 6px;
+  background: var(--svdt-bg-elevated);
+  color: var(--svdt-text);
+  font-size: 0;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.partner-v9 .pt-card-addnote > .partner-inline-trigger > span {
+  display: none;
+}
+.partner-v9 .pt-card-addnote > .partner-inline-trigger::before {
+  content: "+ Poznámka";
+  font-size: 14px;
+  font-weight: 500;
+}
+.partner-v9 .pt-card-addnote > .partner-inline-trigger:hover {
+  background: var(--svdt-hover);
+}
+.partner-v9 .pt-card-addnote > .partner-inline-editor {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+/* The expanded table keeps its own scroller and compact cells on narrow screens. */
+@media (max-width: 899px) {
+  .partner-v9 .partner-full-scroll {
+    max-height: calc(100dvh - 128px - env(safe-area-inset-bottom));
+  }
+  .partner-v9 .partners-table :is(th, td) {
+    padding: 8px;
+  }
+  .partner-v9 .partners-table :is(th, td):first-child {
+    width: 168px;
+  }
+}
+/* A whole amount with Kč never wraps inside; lines may break around it. */
+.partner-v9 .pt-amount,
+.partner-v9 .pt-pencil {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+/* Amount columns widen to the widest amount (measured in PartnerTable);
+   the table grows by the same difference inside its scroller. */
+.partner-v9 .pt-table {
+  min-width: calc(
+    1300px + max(0px, var(--pt-need-agreement, 0px) - 136px) +
+      max(0px, var(--pt-need-received, 0px) - 96px) +
+      max(0px, var(--pt-need-barter, 0px) - 96px)
+  );
+}
+.partner-v9 .pt-table [data-col="agreement"] {
+  width: max(136px, var(--pt-need-agreement, 0px));
+}
+.partner-v9 .pt-table [data-col="received"] {
+  width: max(96px, var(--pt-need-received, 0px));
+}
+.partner-v9 .pt-table [data-col="barter"] {
+  width: max(96px, var(--pt-need-barter, 0px));
+}

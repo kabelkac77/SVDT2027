@@ -9,10 +9,14 @@ import {
   type FormEvent,
 } from "react";
 import { supabase } from "@/lib/backend";
-import { czk, money } from "@/lib/finance";
+import { czk } from "@/lib/finance";
 import { dateLabel, todayPrague } from "@/lib/model";
 import {
   barterLabel,
+  ledgerAmountInput,
+  ledgerDateError,
+  parseLedgerAmount,
+  paymentAllocationStatus,
   readLedgerDetails,
   writeLedger,
   type LedgerChange,
@@ -99,6 +103,24 @@ function LedgerForm({
             ),
         ) ?? [])
       : [];
+  const selectedInvoice = invoices.find((invoice) => invoice.id === invoiceId);
+  const priorMinor =
+    payment?.allocations.find((a) => a.invoice_id === invoiceId)
+      ?.amount_minor ?? 0;
+  const allocationHint =
+    !selectedInvoice || !payment
+      ? ""
+      : [
+          `K této faktuře je z platby přiřazeno ${czk(priorMinor)}.`,
+          selectedInvoice.status === "void"
+            ? "U stornované faktury lze přiřazení jen snížit."
+            : payment.available_minor === null
+              ? "Volný zbytek platby není určen."
+              : `Celkem lze zadat nejvýše ${czk(priorMinor + Math.max(payment.available_minor, 0))} z této platby.`,
+          selectedInvoice.remaining_minor === null
+            ? "Zůstatek faktury neurčen."
+            : `Zůstatek faktury ${czk(selectedInvoice.remaining_minor)}.`,
+        ].join(" ");
   async function refreshAllocation() {
     const current = await onReload();
     const next = current?.movements.find(
@@ -112,7 +134,7 @@ function LedgerForm({
     }
     const prior = next.allocations.find((a) => a.invoice_id === invoiceId);
     setPayment(next);
-    setAmount(prior ? String(prior.amount_minor / 100) : "");
+    setAmount(prior ? ledgerAmountInput(prior.amount_minor) : "");
     setAllocationConflict(false);
     setError(
       "Přiřazení se mezitím změnilo. Načetla se aktuální částka. Zkontroluj ji před dalším uložením.",
@@ -143,36 +165,41 @@ function LedgerForm({
           );
           change = {
             kind: "allocation",
-            amount_minor: money(amount),
+            amount_minor: parseLedgerAmount(amount, true),
             invoice_id: invoiceId,
             payment_id: action.payment.id,
             version: prior?.version ?? 0,
           };
-        } else if (action.kind === "barter") {
-          change = {
-            kind: "barter",
-            amount_minor: amount.trim() ? money(amount) : null,
-            note: description,
-            posted_on: date,
-          };
         } else {
-          const minor = money(amount);
-          if (!minor) throw Error("Zadej kladnou částku.");
-          change =
-            action.kind === "refund"
-              ? {
-                  kind: "refund",
-                  amount_minor: minor,
-                  note: description,
-                  posted_on: date,
-                  payment_id: action.payment.id,
-                }
-              : {
-                  kind: "payment",
-                  amount_minor: minor,
-                  note: description,
-                  posted_on: date,
-                };
+          const dateProblem = ledgerDateError(action.kind, date, todayPrague());
+          if (dateProblem) throw Error(dateProblem);
+          if (action.kind === "barter") {
+            change = {
+              kind: "barter",
+              amount_minor: amount.trim()
+                ? parseLedgerAmount(amount, true)
+                : null,
+              note: description,
+              posted_on: date,
+            };
+          } else {
+            const minor = parseLedgerAmount(amount);
+            change =
+              action.kind === "refund"
+                ? {
+                    kind: "refund",
+                    amount_minor: minor,
+                    note: description,
+                    posted_on: date,
+                    payment_id: action.payment.id,
+                  }
+                : {
+                    kind: "payment",
+                    amount_minor: minor,
+                    note: description,
+                    posted_on: date,
+                  };
+          }
         }
         pending.current = { id: crypto.randomUUID(), change };
       } catch (cause) {
@@ -246,7 +273,9 @@ function LedgerForm({
                     const prior = payment?.allocations.find(
                       (a) => a.invoice_id === id,
                     );
-                    setAmount(prior ? String(prior.amount_minor / 100) : "");
+                    setAmount(
+                      prior ? ledgerAmountInput(prior.amount_minor) : "",
+                    );
                   }}
                   required
                 >
@@ -283,10 +312,20 @@ function LedgerForm({
               />
             </label>
             {action.kind === "allocation" ? (
-              <p className="muted small">
-                Zadej celkovou část této platby pro vybranou fakturu. Nulou
-                přiřazení odebereš.
-              </p>
+              <>
+                <p className="muted small">
+                  Zadej celkovou část této platby pro vybranou fakturu. Nulou
+                  přiřazení odebereš.
+                </p>
+                {payment && (
+                  <p className="small">
+                    {paymentAllocationStatus(payment, details.movements)}
+                  </p>
+                )}
+                {allocationHint && (
+                  <p className="muted small">{allocationHint}</p>
+                )}
+              </>
             ) : (
               <label>
                 {action.kind === "barter" ? "Popis" : "Poznámka"}
@@ -559,7 +598,7 @@ function LedgerContent({
                 </p>
               )}
               {isPayment && (
-                <p>K přiřazení {czk(movement.available_minor ?? 0)}</p>
+                <p>{paymentAllocationStatus(movement, details.movements)}</p>
               )}
               {assigned.map((a) => (
                 <p key={a.invoice_id} className="muted small">

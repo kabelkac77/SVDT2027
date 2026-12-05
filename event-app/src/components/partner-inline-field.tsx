@@ -14,23 +14,48 @@ export type PartnerField = {
   options?: { label: string; value: string }[];
   required?: boolean;
   maxLength?: number;
+  // Plain Enter saves the note-format field, Shift+Enter keeps a new line.
+  enterSaves?: boolean;
 };
 
 type Finish = (value: string | null, edit: PartnerFieldEdit) => Promise<void>;
+
+// Czech accusative for labels that need it; the rest (e.g. a company name
+// after the colon) keeps its case. Other labels stay as before.
+const accusative: [RegExp, string][] = [
+  [/^poznámka(?=$|[\s:])/iu, "poznámku"],
+  [/^odpovědná osoba(?=$|[\s:])/iu, "odpovědnou osobu"],
+];
+function editLabelOf(label: string) {
+  for (const [pattern, target] of accusative)
+    if (pattern.test(label)) return `Upravit ${label.replace(pattern, target)}`;
+  return `Upravit ${label.toLocaleLowerCase("cs")}`;
+}
 
 export function PartnerInlineField({
   field,
   value,
   formatted,
   onFinish,
+  canOpen,
 }: {
   field: PartnerField;
   value: string;
   formatted?: ReactNode;
   onFinish?: Finish;
+  // Lets the list refuse a second editor while another one is open.
+  canOpen?: () => boolean;
 }) {
-  const { label, type, format, noteTarget, options, required, maxLength } =
-    field;
+  const {
+    label,
+    type,
+    format,
+    noteTarget,
+    options,
+    required,
+    maxLength,
+    enterSaves,
+  } = field;
   const [draft, setDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState<"saving" | "checking" | null>(null);
   const [error, setError] = useState("");
@@ -39,6 +64,7 @@ export function PartnerInlineField({
   const trigger = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const inputId = useId();
+  const hintId = useId();
 
   function close() {
     setDraft(null);
@@ -78,11 +104,26 @@ export function PartnerInlineField({
     return (
       <form
         className="partner-inline-editor"
+        // Unchanged, idle and without an unresolved error: safe to close.
+        data-clean={draft === value && !busy && !error ? "" : undefined}
         onSubmit={submit}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             event.preventDefault();
             void finish(null);
+            return;
+          }
+          // Same as Uložit, never an automatic retry. IME composition keeps Enter.
+          if (
+            enterSaves &&
+            event.key === "Enter" &&
+            !event.shiftKey &&
+            !event.nativeEvent.isComposing &&
+            event.keyCode !== 229 &&
+            event.target instanceof HTMLTextAreaElement
+          ) {
+            event.preventDefault();
+            if (!busy && draft !== null) void finish(draft);
           }
         }}
       >
@@ -105,14 +146,22 @@ export function PartnerInlineField({
             ))}
           </select>
         ) : format === "note" ? (
-          <InlineTextarea
-            id={inputId}
-            autoFocus
-            disabled={!!busy}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            maxLength={maxLength}
-          />
+          <>
+            <InlineTextarea
+              id={inputId}
+              autoFocus
+              disabled={!!busy}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              maxLength={maxLength}
+              aria-describedby={enterSaves ? hintId : undefined}
+            />
+            {enterSaves && (
+              <p id={hintId} className="partner-inline-hint muted">
+                Enter uloží, Shift+Enter přidá nový řádek.
+              </p>
+            )}
+          </>
         ) : (
           <input
             id={inputId}
@@ -149,7 +198,7 @@ export function PartnerInlineField({
   }
 
   const shown = formatted ?? value;
-  const editLabel = `Upravit ${label.toLocaleLowerCase("cs")}`;
+  const editLabel = editLabelOf(label);
   const editButton = (content: ReactNode) => (
     <button
       ref={trigger}
@@ -162,6 +211,7 @@ export function PartnerInlineField({
           : undefined
       }
       onClick={() => {
+        if (canOpen && !canOpen()) return;
         edit.current = { expected: value };
         setDraft(value);
       }}

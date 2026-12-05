@@ -15,6 +15,9 @@ test("inline fields persist, failed validation retains draft, and archive has no
 }) => {
   await page.goto("/demo");
   await page
+    .getByRole("button", { name: "Všechny sloupce", exact: true })
+    .click();
+  await page
     .getByLabel(`Stav: ${name}`, { exact: true })
     .selectOption("neosloven");
   await expect(page.getByText("Řádek byl uložen.")).toBeVisible();
@@ -57,6 +60,9 @@ test("inline fields persist, failed validation retains draft, and archive has no
   await email.press("Tab");
   await expect(page.locator(".banners [role=alert]")).toHaveCount(0);
   await page.reload();
+  await page
+    .getByRole("button", { name: "Všechny sloupce", exact: true })
+    .click();
   await expect(page.getByLabel(`Stav: ${name}`, { exact: true })).toHaveValue(
     "neosloven",
   );
@@ -162,7 +168,7 @@ async function loginFixture(
     `/#access_token=${token}&refresh_token=fixture&expires_in=3600&token_type=bearer&type=signup`,
   );
   await expect(
-    page.getByRole("heading", { name: "Partneři", exact: true }),
+    page.getByRole("heading", { name: /^Partneři 202[67]$/ }),
   ).toBeVisible();
   return { data, id };
 }
@@ -171,6 +177,9 @@ test("pending RPC locks all row editors; version conflict preserves draft until 
   page,
 }) => {
   await loginFixture(page);
+  await page
+    .getByRole("button", { name: "Všechny sloupce", exact: true })
+    .click();
   let release!: () => void;
   const pending = new Promise<void>((resolve) => {
     release = resolve;
@@ -214,6 +223,9 @@ test("viewer sees history with unknown amount and cannot edit rows", async ({
   page,
 }) => {
   await loginFixture(page, "viewer");
+  await page
+    .getByRole("button", { name: "Všechny sloupce", exact: true })
+    .click();
   await expect(page.locator(".cell-control")).toHaveCount(0);
   const row = page.getByRole("row").filter({
     has: page.getByRole("button", { name: name + " ↗", exact: true }),
@@ -228,6 +240,9 @@ test("detail form saves annual work and shared contact independently", async ({
   page,
 }) => {
   await page.goto("/demo");
+  await page
+    .getByRole("button", { name: "Všechny sloupce", exact: true })
+    .click();
   await page.getByRole("button", { name: name + " ↗", exact: true }).click();
   await page.getByRole("button", { name: "Upravit partnera" }).click();
   await page
@@ -261,16 +276,24 @@ test("detail form saves annual work and shared contact independently", async ({
 
 test("a new sign-in starts with saved partner fields", async ({ page }) => {
   await loginFixture(page);
+  await page
+    .getByRole("button", { name: "Všechny sloupce", exact: true })
+    .click();
   const email = page.getByLabel(`E-mail kontaktu: ${name}`, { exact: true });
   await email.fill("nedopsano");
   await email.press("Tab");
   await expect(page.locator(".banners [role=alert]")).toContainText(
     "platný e-mail",
   );
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator(".partner-account summary").click();
   await page.getByRole("button", { name: "Odhlásit se" }).click();
   await page.locator('form input[name="email"]').fill("fixture@example.com");
   await page.getByLabel("Heslo").fill(crypto.randomUUID());
   await page.getByRole("button", { name: "Přihlásit se", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Všechny sloupce", exact: true })
+    .click();
   await expect(email).toHaveValue("partner@example.com");
   await expect(page.locator(".banners [role=alert]")).toHaveCount(0);
 });
@@ -296,6 +319,9 @@ test("uncertain financial write keeps its request and a missing finance backend 
     if (requests.length === 1) return route.abort("failed");
     await route.fulfill({ json: 1 });
   });
+  await page
+    .getByRole("button", { name: "Všechny sloupce", exact: true })
+    .click();
   const label = "Kč odhad: " + name;
   const amount = page.getByRole("button", { name: label, exact: true });
   await amount.click();
@@ -320,6 +346,9 @@ test("uncertain financial write keeps its request and a missing finance backend 
     route.fulfill({ status: 404, json: { code: "PGRST202" } }),
   );
   await page.reload();
+  await page
+    .getByRole("button", { name: "Všechny sloupce", exact: true })
+    .click();
   await expect(
     page.getByText("Partnerské částky se nepodařilo načíst.", { exact: false }),
   ).toBeVisible();
@@ -351,7 +380,8 @@ test("invoice entry remains usable on mobile and a missing invoice API leaves co
     () => [],
     () => [row],
   );
-  await page.getByRole("button", { name: "Rozšířená tabulka" }).click();
+  await page.locator(".pv9-more summary").click();
+  await page.getByRole("button", { name: "Všechny sloupce" }).click();
   const cell = page.getByRole("button", {
     name: "Fakturace: " + name,
     exact: true,
@@ -388,7 +418,8 @@ test("invoice entry remains usable on mobile and a missing invoice API leaves co
     r.fulfill({ status: 404, json: { code: "PGRST202" } }),
   );
   await page.reload();
-  await page.getByRole("button", { name: "Rozšířená tabulka" }).click();
+  await page.locator(".pv9-more summary").click();
+  await page.getByRole("button", { name: "Všechny sloupce" }).click();
   await expect(
     page.getByRole("button", { name: "Načíst faktury znovu" }),
   ).toBeVisible();
@@ -419,7 +450,7 @@ test("signed-in mobile editor saves and repeats the same request after a lost re
   await expect(
     page.getByText("Fakturaci se nepodařilo načíst.", { exact: false }),
   ).toBeVisible();
-  const first = page.locator(".partner-compact-list .partner-link").first();
+  const first = page.locator(".pt-card .pt-name").first();
   await expect(first).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   const noHorizontalScroll = () =>
@@ -427,7 +458,7 @@ test("signed-in mobile editor saves and repeats the same request after a lost re
       () => document.documentElement.scrollWidth <= window.innerWidth,
     );
   expect(await noHorizontalScroll()).toBe(true);
-  await page.getByLabel("Hledat partnera").fill("Horsky");
+  await page.getByRole("searchbox").fill("Horsky");
   const link = page.getByRole("button", { name, exact: true });
   await link.click();
   await page.getByRole("button", { name: "Upravit partnera" }).click();
@@ -480,15 +511,16 @@ test("signed-in mobile editor saves and repeats the same request after a lost re
   expect(requests[1]).toEqual(requests[0]);
   await page.reload();
   await expect(page.getByLabel("Ročník", { exact: true })).toHaveValue("2027");
-  await expect(link.locator("..")).toContainText("Řeší se");
-  await expect(link.locator("..")).toContainText("Vyžádat podklady");
+  const card = page.locator(".pt-card").filter({ has: link });
+  await expect(card.getByLabel(`Stav: ${name}`)).toHaveValue("řeší se");
+  await expect(card).toContainText("Vyžádat podklady");
   await link.click();
   await page.getByRole("button", { name: "Historie změn (1)" }).click();
   await page.locator("details.audit summary").click();
   await expect(page.locator(".audit-values")).toContainText("Potvrzeno");
   await expect(page.locator(".audit-values")).toContainText("Řeší se");
   await page.getByLabel("Ročník", { exact: true }).selectOption("2026");
-  await expect(link.locator("..")).toContainText("Potvrzeno");
+  await expect(card.getByText("Potvrzeno", { exact: true })).toBeVisible();
   await link.click();
   await expect(
     page.getByRole("button", { name: "Upravit partnera" }),
@@ -656,16 +688,17 @@ async function verifyCreationAfterLostResponse(
         .then(({ rows }) => rows);
 
     const add = page.getByRole("button", {
-      name: "+ Přidat partnera",
+      name: "+ Partner",
       exact: true,
     });
     const save = page.getByRole("button", {
-      name: "Uložit partnera",
+      name: "Založit",
       exact: true,
     });
     const note = page.getByLabel("Interní poznámka", { exact: true });
     async function fillNewPartner() {
       await add.click();
+      await page.getByRole("button", { name: "Více polí" }).click();
       await page.getByLabel("Název organizace").fill(name);
       await page.getByLabel("Owner *").selectOption(id);
       await page.getByLabel("Stav spolupráce *").selectOption("neosloven");
@@ -714,6 +747,19 @@ async function verifyCreationAfterLostResponse(
       expect(requests[2].request_id).not.toBe(requests[0].request_id);
       return;
     }
+    // A missing reply is not permission to abandon the original request.
+    await note.press("Escape");
+    await expect(note).toHaveValue("Původní poznámka");
+    await page
+      .locator("#partner-quick")
+      .getByRole("button", { name: "Zrušit" })
+      .click();
+    await page
+      .locator(".partner-nav")
+      .getByRole("button", { name: /^Plnění/ })
+      .click();
+    await expect(note).toHaveValue("Původní poznámka");
+    expect(requests).toHaveLength(1);
     const [company] = await readOrganization();
     const [original] = await readPartner();
     expect(company.registration_id).toBeNull();
@@ -787,7 +833,7 @@ test("partner detail keeps the entered value and repeats a scoped request after 
     await route.fulfill({ json: payload.id });
   });
 
-  await page.getByRole("button", { name: name + " ↗", exact: true }).click();
+  await page.getByRole("button", { name: name, exact: true }).click();
   await page
     .getByRole("button", { name: "Upravit další krok", exact: true })
     .click();
@@ -809,11 +855,7 @@ test("partner detail keeps the entered value and repeats a scoped request after 
   await page.getByRole("button", { name: "Historie změn (1)" }).click();
   await expect(page.locator("details.audit")).toHaveCount(1);
   await page.getByRole("button", { name: "Všichni partneři" }).click();
-  await expect(page.locator(".partners-table")).toContainText(
-    "Ověřit počet cen.",
-  );
+  await expect(page.locator(".pt-table")).toContainText("Ověřit počet cen.");
   await page.reload();
-  await expect(page.locator(".partners-table")).toContainText(
-    "Ověřit počet cen.",
-  );
+  await expect(page.locator(".pt-table")).toContainText("Ověřit počet cen.");
 });

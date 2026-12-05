@@ -1,0 +1,478 @@
+/* Partners v9 only: compact top navigation and the fulfillment overview. */
+.partner-v9 {
+  --pv9-red: #e30613;
+  min-height: 100vh;
+  font-family: Exo, var(--svdt-font), sans-serif;
+}
+.partner-v9 .partner-topbar {
+  /* Follows the selected light or dark theme. */
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  min-height: 56px;
+  padding: 0 24px;
+  background: var(--svdt-bg-card);
+  color: var(--svdt-text);
+  border-bottom: 1px solid var(--svdt-border);
+}
+@media (min-width: 1280px) {
+  .partner-v9 .partner-topbar {
+    flex-wrap: nowrap;
+  }
+}
+.partner-v9 .partner-brand {
+  flex: 0 0 auto;
+  font-weight: 900;
+  font-size: 20px;
+  letter-spacing: -0.04em;
+  line-height: 56px;
+  text-decoration: none;
+  color: var(--svdt-text);
+}
+.partner-v9 .partner-edition {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 160px;
+  min-height: 36px;
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+/* Archived edition: dashed amber frame in addition to the text label. */
+.partner-v9 .partner-edition[data-archived] {
+  border-style: dashed;
+  border-color: var(--svdt-due);
+  color: var(--svdt-due);
+}
+.partner-v9 .partner-nav {
+  display: flex;
+  align-self: stretch;
+  min-width: 0;
+  gap: 4px;
+  overflow-x: auto;
+}
+.partner-v9 .partner-nav > :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--svdt-text-mid);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: inset 0 -4px 0 transparent;
+}
+.partner-v9 .partner-nav > :is(a, button):hover {
+  background: var(--svdt-hover);
+  color: var(--svdt-text);
+}
+.partner-v9 .partner-nav > [aria-current="page"] {
+  color: var(--svdt-text);
+  box-shadow: inset 0 -4px 0 var(--pv9-red);
+}
+.partner-v9 .partner-topbar :focus-visible {
+  outline: 2px solid var(--svdt-text);
+  outline-offset: -2px;
+}
+.partner-v9 .partner-nav-count {
+  min-width: 20px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--pv9-red);
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+.partner-v9 .partner-tools {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.partner-v9 .pv9-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--svdt-line-strong);
+  border-radius: 6px;
+  background: var(--svdt-bg-elevated);
+  color: var(--svdt-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+}
+.partner-v9 .pv9-icon-button:hover {
+  background: var(--svdt-hover);
+}
+.partner-v9 .pv9-icon-button svg {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+}
+.partner-v9 .partner-account {
+  position: relative;
+}
+.partner-v9 .partner-account summary {
+  max-width: 220px;
+  list-style: none;
+}
+.partner-v9 .partner-account summary::-webkit-details-marker {
+  display: none;
+}
+.partner-v9 .partner-account[open] > summary {
+  box-shadow: inset 0 -4px 0 var(--pv9-red);
+}
+.partner-v9 .partner-account-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.partner-v9 .partner-account-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 40;
+  display: grid;
+  gap: 4px;
+  min-width: 220px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 140px);
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--svdt-border);
+  border-radius: 8px;
+  background: var(--svdt-bg-card);
+  color: var(--svdt-text);
+  box-shadow: 0 8px 24px #0005;
+}
+.partner-v9 .partner-account-menu p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.partner-v9 .partner-account-menu > :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--svdt-text);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+}
+.partner-v9 .partner-account-menu > :is(a, button):hover {
+  background: var(--svdt-hover);
+}
+.partner-v9 .partner-account-menu > [aria-current="page"] {
+  box-shadow: inset 4px 0 0 var(--pv9-red);
+}
+.partner-v9 .partner-account-menu > .partner-menu-secondary {
+  display: none;
+}
+
+/* Test and demo notices stay visible, but compact. */
+body:has(.partner-v9) .test-environment {
+  padding: 4px 16px;
+  font-size: 12px;
+  line-height: 20px;
+}
+.partner-v9 .banners > * {
+  margin-bottom: 8px;
+}
+.partner-v9 .notice.pv9-demo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 36px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--pv9-red);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--pv9-red) 10%, var(--svdt-bg-card));
+  color: var(--svdt-text);
+  font-size: 13px;
+  line-height: 20px;
+}
+.partner-v9 .pv9-demo strong {
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--pv9-red);
+  color: #ffffff;
+  letter-spacing: 0.06em;
+}
+.partner-v9 .pv9-demo button {
+  min-height: 32px;
+  padding: 0 8px;
+  color: var(--svdt-text);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* Blocked-action hint: visible anywhere on the page, never takes taps. */
+.partner-v9 .banners > .pv9-work-hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 45;
+  width: min(640px, calc(100vw - 24px));
+  margin: 0;
+  padding: 8px 12px;
+  transform: translateX(-50%);
+  border: 1px solid var(--pv9-red);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--svdt-bg-card);
+  color: var(--svdt-text);
+  font-size: 14px;
+  line-height: 20px;
+  box-shadow: 0 8px 24px #0005;
+  pointer-events: none;
+}
+.partner-v9 .deliverable:focus {
+  outline: 2px solid var(--svdt-text);
+  outline-offset: 4px;
+}
+
+/* Fulfillment overview */
+.partner-v9 .partner-fulfillments-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 24px 0 16px;
+}
+.partner-v9 .partner-fulfillments-head h1,
+.partner-v9 .partner-fulfillment-summary {
+  margin: 0;
+}
+.partner-v9 .partner-fulfillment-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  padding: 12px;
+}
+.partner-v9 .partner-fulfillment-tools label {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.partner-v9 .partner-fulfillment-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.partner-v9 .partner-fulfillment-modes button {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+.partner-v9 .partner-fulfillment-modes button[aria-pressed="true"] {
+  border-color: var(--svdt-text);
+  box-shadow: inset 0 -4px 0 var(--pv9-red);
+}
+.partner-v9 .partner-fulfillment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.partner-v9 .partner-fulfillment-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--svdt-border);
+  overflow-wrap: anywhere;
+}
+.partner-v9 .partner-fulfillment-open {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  white-space: normal;
+}
+.partner-v9 .partner-fulfillment-open span {
+  color: var(--svdt-text-soft);
+  font-size: 12px;
+  font-weight: 500;
+}
+.partner-v9 .partner-fulfillment-open:hover {
+  background: none;
+}
+.partner-v9 .partner-fulfillment-open:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.partner-v9 .partner-fulfillment-list dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.partner-v9 .partner-fulfillment-list dl > div {
+  margin: 0;
+  min-width: 0;
+}
+.partner-v9 .partner-overdue-label {
+  color: var(--svdt-due);
+  font-weight: 700;
+}
+
+@media (max-width: 1279px) {
+  .partner-v9 .partner-nav {
+    order: 10;
+    flex-basis: calc(100% + 48px);
+    margin: 0 -24px;
+    padding: 0 20px;
+    border-top: 1px solid var(--svdt-border);
+  }
+  .partner-v9 .partner-nav > :is(a, button) {
+    min-height: 44px;
+  }
+}
+@media (max-width: 759px) {
+  .partner-v9 .partner-fulfillment-list li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .partner-v9 .partner-fulfillment-list dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 639px) {
+  /* One 56 px row down to 320 px: brand, edition, theme and account icons. */
+  .partner-v9 .partner-topbar {
+    flex-wrap: nowrap;
+    gap: 4px;
+    height: 56px;
+    padding: 0 12px;
+  }
+  .partner-v9 .partner-brand {
+    margin-right: 4px;
+    font-size: 18px;
+  }
+  .partner-v9 .partner-edition {
+    min-height: 44px;
+    max-width: 144px;
+    padding: 4px 6px;
+    font-size: 16px;
+  }
+  .partner-v9 .partner-tools {
+    gap: 4px;
+  }
+  .partner-v9 .pv9-icon-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .partner-v9 .partner-account summary {
+    width: 44px;
+    padding: 0;
+  }
+  .partner-v9 .partner-account-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* Less frequent sections move from the bottom bar into the account menu. */
+  .partner-v9 .partner-nav > .partner-nav-secondary {
+    display: none;
+  }
+  .partner-v9 .partner-account-menu > .partner-menu-secondary {
+    display: flex;
+  }
+  .partner-v9 .partner-nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 30;
+    margin: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    overflow: hidden;
+    background: var(--svdt-bg-card);
+    border-top: 1px solid var(--svdt-border);
+    box-shadow: 0 -4px 16px #0003;
+  }
+  .partner-v9 .partner-nav > :is(a, button) {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    gap: 4px;
+    min-height: 56px;
+    padding: 4px 8px;
+    font-size: 14px;
+    box-shadow: inset 0 4px 0 transparent;
+  }
+  .partner-v9 .partner-nav > [aria-current="page"] {
+    box-shadow: inset 0 4px 0 var(--pv9-red);
+  }
+  .partner-v9 main#content {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+  .partner-v9 .banners > .pv9-work-hint {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+  body:has(.partner-v9) .test-environment {
+    padding: 6px 12px;
+    line-height: 16px;
+  }
+  .partner-v9 .notice.pv9-demo {
+    font-size: 14px;
+  }
+  .partner-v9 .pv9-demo button {
+    min-height: 44px;
+  }
+  /* Keyboard space and reliable taps: hide the bottom bar while typing (not in
+     search, so Plnění stays one tap away) and while any editor is open, so the
+     bar never returns under the finger aimed at Uložit. Open editors block
+     navigation until they are saved or cancelled. */
+  .partner-v9:has(
+      :is(
+        input:not(
+          [type="checkbox"],
+          [type="radio"],
+          [type="button"],
+          [type="search"]
+        ),
+        textarea
+      ):focus,
+      .partner-inline-editor,
+      .partner-amount-form,
+      .fulfillment-form,
+      .pt-panel form,
+      .pv9-quick form:focus-within
+    )
+    .partner-nav {
+    display: none;
+  }
+}

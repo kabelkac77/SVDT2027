@@ -1,37 +1,105 @@
 import { test, expect, type Page } from "@playwright/test";
-const table = (page: Page) => page.locator(".partners-table");
+const table = (page: Page) => page.locator(".pt-table");
 const rows = (page: Page) => table(page).locator("tbody tr");
-const filter = (page: Page, name: string) =>
-  page.locator(`summary[aria-label="Filtr: ${name}"]`);
+const filter = (page: Page) => page.locator(".pv9-filter-toggle");
 const group = (page: Page, name: string) =>
-  page.getByRole("group", { name: `Možnosti: ${name}`, exact: true });
+  page.locator(".pv9-facet").filter({
+    has: page
+      .locator("legend")
+      .filter({ hasText: new RegExp("^" + name + "$") }),
+  });
 async function start(page: Page) {
   await page.goto("/demo");
-  await expect(rows(page)).toHaveCount(2);
+  await expect(page.locator(".pt-name")).toHaveCount(2);
 }
-test("PL01 all15 headers have up/down actions and name sorts in both directions", async ({
+
+test("desktop filters fit the window and closing them restores keyboard focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await start(page);
+  await filter(page).click();
+  const panel = page.getByRole("group", { name: "Filtry a řazení" });
+  await expect(panel).toBeVisible();
+  const bounds = await panel.boundingBox();
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(1366);
+  await page.keyboard.press("Escape");
+  await expect(filter(page)).toBeFocused();
+});
+
+for (const action of [
+  "columns",
+  "search",
+  "fulfillments",
+  "detail",
+  "decline",
+] as const) {
+  test(`an open next step survives an attempted switch via ${action} without writing`, async ({
+    page,
+  }) => {
+    await start(page);
+    page.on("dialog", (dialog) => dialog.dismiss());
+    const row = rows(page).first();
+    await row.getByRole("button", { name: /^Upravit další krok/ }).click();
+    const draft = row.getByRole("textbox", { name: /Další krok/ });
+    await draft.fill("Rozepsaný krok bez souhlasu k uložení");
+    const target = {
+      columns: page.getByRole("button", { name: "Všechny sloupce" }),
+      search: page.getByRole("searchbox"),
+      fulfillments: page
+        .locator(".partner-nav")
+        .getByRole("button", { name: /^Plnění/ }),
+      detail: row.locator(".pt-name"),
+      decline: row.getByRole("combobox", { name: /^Stav:/ }),
+    }[action];
+    await expect(target).toBeVisible();
+    if (await target.isEnabled()) {
+      if (action === "search") {
+        if (await target.isEditable())
+          await target.fill("nezobrazit žádnou firmu");
+      } else if (action === "decline") await target.selectOption("zamítnut");
+      else await target.click();
+    }
+    await expect(draft).toHaveValue("Rozepsaný krok bez souhlasu k uložení");
+    expect(
+      await page.evaluate(() => localStorage.getItem("svdt-partners-demo-v1")),
+    ).toBeNull();
+    await row.getByRole("button", { name: "Zrušit", exact: true }).click();
+    await expect(draft).toHaveCount(0);
+    await page
+      .locator(".partner-nav")
+      .getByRole("button", { name: /^Plnění/ })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Plnění", exact: true }),
+    ).toBeVisible();
+  });
+}
+test("PL01 ten working columns, both sort directions and all extended columns", async ({
   page,
 }) => {
   await start(page);
-  await expect(table(page).locator("th")).toHaveCount(15);
-  await expect(table(page).locator("th button")).toHaveCount(30);
-  const before = await rows(page)
-    .locator("td:first-child .partner-link")
-    .allTextContents();
-  await page
-    .getByRole("button", { name: "Partner: sestupně", exact: true })
-    .click();
-  expect(
-    await rows(page).locator("td:first-child .partner-link").allTextContents(),
-  ).toEqual(before.reverse());
-  await expect(table(page).locator("th").first()).toHaveAttribute(
-    "aria-sort",
-    "descending",
+  const heads = table(page).locator("th");
+  await expect(heads).toHaveCount(10);
+  await expect(heads.locator("button")).toHaveCount(10);
+  const sort = heads.first().getByRole("button");
+  await sort.click();
+  await expect(heads.first()).toHaveAttribute("aria-sort", "ascending");
+  const before = await rows(page).locator(".pt-name").allTextContents();
+  await sort.press("Enter");
+  await expect(heads.first()).toHaveAttribute("aria-sort", "descending");
+  expect(await rows(page).locator(".pt-name").allTextContents()).toEqual(
+    before.reverse(),
   );
-  await page
+  await page.getByRole("button", { name: "Všechny sloupce" }).click();
+  const full = page.locator(".partners-table");
+  await expect(full.locator("th")).toHaveCount(15);
+  await expect(full.locator("th button")).toHaveCount(30);
+  await full
     .getByRole("button", { name: "Partner: vzestupně", exact: true })
     .click();
-  await expect(table(page).locator("th").first()).toHaveAttribute(
+  await expect(full.locator("th").first()).toHaveAttribute(
     "aria-sort",
     "ascending",
   );
@@ -40,31 +108,23 @@ test("PL02 status supports multiple choices all none and clear", async ({
   page,
 }) => {
   await start(page);
-  await page.locator(".stats button").filter({ hasText: "Potvrzeno" }).click();
-  await expect(rows(page)).toHaveCount(1);
-  await page
-    .getByRole("button", { name: "Zrušit filtry", exact: true })
-    .click();
-  await filter(page, "Stav").click();
-  await group(page, "Stav")
-    .getByRole("button", { name: "Nic", exact: true })
-    .click();
+  await filter(page).click();
+  await group(page, "Stav").getByText("Nic", { exact: true }).click();
   await expect(rows(page)).toHaveCount(0);
   await group(page, "Stav")
-    .getByRole("checkbox", { name: "Potvrzeno", exact: true })
-    .check();
+    .locator("label")
+    .filter({ hasText: "Potvrzeno" })
+    .click();
   await expect(rows(page)).toHaveCount(1);
   await group(page, "Stav")
-    .getByRole("checkbox", { name: "Oslovený", exact: true })
-    .check();
+    .locator("label")
+    .filter({ hasText: "Oslovený" })
+    .click();
   await expect(rows(page)).toHaveCount(2);
-  await group(page, "Stav")
-    .getByRole("button", { name: "Vše", exact: true })
-    .click();
+  await group(page, "Stav").getByText("Vše", { exact: true }).click();
   await expect(rows(page)).toHaveCount(3);
-  await group(page, "Stav")
-    .getByRole("button", { name: "Nic", exact: true })
-    .click();
+  await group(page, "Stav").getByText("Nic", { exact: true }).click();
+  await page.keyboard.press("Escape");
   await page
     .getByRole("button", { name: "Zrušit filtry", exact: true })
     .click();
@@ -74,47 +134,41 @@ test("PL03 status and owners intersect while options within one filter combine",
   page,
 }) => {
   await start(page);
-  await filter(page, "Owner").click();
-  await group(page, "Owner")
-    .getByRole("button", { name: "Nic", exact: true })
+  await filter(page).click();
+  await group(page, "Odpovídá").getByText("Nic", { exact: true }).click();
+  await group(page, "Odpovídá")
+    .locator("label")
+    .filter({ hasText: "Ukázkový správce" })
     .click();
-  await group(page, "Owner")
-    .getByRole("checkbox", { name: "Ukázkový správce", exact: true })
-    .check();
   const count = await rows(page).count();
   expect(count).toBeGreaterThan(0);
   expect(count).toBeLessThan(3);
-  await filter(page, "Stav").click();
-  await group(page, "Stav")
-    .getByRole("button", { name: "Nic", exact: true })
-    .click();
+  await group(page, "Stav").getByText("Nic", { exact: true }).click();
   await expect(rows(page)).toHaveCount(0);
-  await group(page, "Stav")
-    .getByRole("button", { name: "Vše", exact: true })
-    .click();
+  await group(page, "Stav").getByText("Vše", { exact: true }).click();
   await expect(rows(page)).toHaveCount(count + 1);
   await expect(rows(page).filter({ hasText: "Sportovní dílna" })).toHaveCount(
     1,
   );
 });
-test("PL04 dropdown closes on Escape and outside click and remains within narrow viewport", async ({
+test("PL04 inline panel closes on Escape and its toggle and remains within narrow viewport", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await start(page);
-  await expect(page.locator(".partner-compact-list li")).toHaveCount(2);
-  await filter(page, "Stav").click();
+  await expect(page.locator(".pt-card")).toHaveCount(2);
+  await filter(page).click();
   await expect(group(page, "Stav")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(group(page, "Stav")).not.toBeVisible();
-  await expect(filter(page, "Stav")).toBeFocused();
-  await filter(page, "Další kontakt").click();
-  await expect(group(page, "Další kontakt")).toBeVisible();
-  const box = await group(page, "Další kontakt").boundingBox();
+  await expect(filter(page)).toBeFocused();
+  await filter(page).click();
+  await expect(group(page, "Termín")).toBeVisible();
+  const box = await group(page, "Termín").boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(390);
-  await page.getByRole("heading", { name: "Partneři", exact: true }).click();
-  await expect(group(page, "Další kontakt")).not.toBeVisible();
+  await filter(page).click();
+  await expect(group(page, "Termín")).not.toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -126,42 +180,45 @@ test("the status filter can reveal a declined firm and resets to hide it", async
   page,
 }) => {
   await start(page);
-  await page.getByLabel("Hledat partnera").fill("Sportovní dílna");
+  await page.getByRole("searchbox").fill("Sportovní dílna");
   await expect(rows(page)).toHaveCount(0);
-  await filter(page, "Stav").click();
+  await filter(page).click();
   await group(page, "Stav")
-    .getByRole("checkbox", { name: "Odmítnutý", exact: true })
-    .check();
+    .locator("label")
+    .filter({ hasText: "Odmítnutý" })
+    .click();
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page).getByLabel("Stav:", { exact: false })).toHaveValue(
     "zamítnut",
   );
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Zrušit filtry" }).click();
   await expect(rows(page)).toHaveCount(2);
 });
 
 for (const width of [390, 480, 500, 600]) {
-  test(`all three mobile filter menus fit and can apply a selection at ${width}px`, async ({
+  test(`all three mobile filter groups fit and can apply a selection at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await start(page);
     for (const [label, option] of [
       ["Stav", "Odmítnutý"],
-      ["Owner", "Ukázkový správce"],
-      ["Další kontakt", "Bez aktivního termínu"],
+      ["Odpovídá", "Ukázkový správce"],
+      ["Termín", "Bez aktivního termínu"],
     ]) {
-      await filter(page, label).click();
+      await filter(page).click();
       const menu = group(page, label);
       await expect(menu).toBeVisible();
+      await menu.evaluate((el) => el.scrollIntoView({ block: "center" }));
       await expect(menu).toBeInViewport({ ratio: 1 });
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBe(width);
-      await menu.getByRole("button", { name: "Nic", exact: true }).click();
-      await expect(page.locator(".partner-compact-list li")).toHaveCount(0);
-      await menu.getByRole("checkbox", { name: option, exact: true }).check();
-      await expect(page.locator(".partner-compact-list li")).toHaveCount(1);
+      await menu.getByText("Nic", { exact: true }).click();
+      await expect(page.locator(".pt-card")).toHaveCount(0);
+      await menu.locator("label").filter({ hasText: option }).click();
+      await expect(page.locator(".pt-card")).toHaveCount(1);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBe(width);
@@ -180,7 +237,7 @@ test("mobile demo Finance keeps both totals and Partners still starts above the 
   await page.setViewportSize({ width: 390, height: 844 });
   await start(page);
   await page
-    .locator(".sidebar")
+    .locator(".partner-nav")
     .getByRole("button", { name: /^Finance/ })
     .click();
   for (const name of ["Příjmy", "Výdaje"]) {
@@ -191,11 +248,37 @@ test("mobile demo Finance keeps both totals and Partners still starts above the 
     await expect(summary.locator("strong")).toBeVisible();
   }
   await page
-    .locator(".sidebar")
+    .locator(".partner-nav")
     .getByRole("button", { name: /^Partneři/ })
     .click();
-  await expect(
-    page.locator(".partner-compact-list .partner-link").first(),
-  ).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".pt-card .pt-name").first()).toBeInViewport({
+    ratio: 1,
+  });
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test("desktop sorting by next step or agreement survives switching to the phone filters", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await start(page);
+  for (const [label, key] of [
+    ["Další krok", "step"],
+    ["Dohoda", "agreement"],
+  ]) {
+    const header = table(page).locator("th").filter({ hasText: label });
+    await header.getByRole("button").click();
+    const direction = await header.getAttribute("aria-sort");
+    expect(["ascending", "descending"]).toContain(direction);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await filter(page).click();
+    const selectors = page.locator(".pv9-sort-row select");
+    await expect(selectors.first()).toHaveValue(key);
+    await expect(selectors.last()).toHaveValue(
+      direction === "ascending" ? "asc" : "desc",
+    );
+    await page.getByRole("button", { name: /^Zobrazit 2 firmy/ }).click();
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await expect(header).toHaveAttribute("aria-sort", direction!);
+  }
 });

@@ -51,12 +51,12 @@ test("partner and budget share payments, barter, invoice allocations and permiss
     const budgetTotals = vojta.getByLabel("Souhrn partnerských příjmů");
     await expect(budgetTotals).toContainText(inCzk("0"));
     await vlasta
-      .getByRole("button", { name: `Kč: ${f.name}`, exact: true })
+      .getByRole("button", { name: `Přijato: ${f.name}`, exact: true })
       .click();
     await vlasta
       .getByRole("button", { name: "Zapsat platbu", exact: true })
       .click();
-    await label(vlasta, "Datum").fill("2027-03-01");
+    await expect(label(vlasta, "Datum")).not.toHaveValue("");
     await label(vlasta, "Částka (Kč)").fill("12 000");
     await label(vlasta, "Poznámka").fill("Převod od partnera");
     await dialog(vlasta)
@@ -74,6 +74,10 @@ test("partner and budget share payments, barter, invoice allocations and permiss
     await expect(dialog(vlasta)).toHaveCount(0);
     expect(paymentRequests).toHaveLength(2);
     expect(paymentRequests[1]).toEqual(paymentRequests[0]);
+    expect(
+      (await db.query("select movement_id from svdt_finance.ledger_changes"))
+        .rows,
+    ).toHaveLength(1);
     await expect(budgetTotals).toContainText(inCzk("12 000"), {
       timeout: 10000,
     });
@@ -103,6 +107,30 @@ test("partner and budget share payments, barter, invoice allocations and permiss
       .click();
     await expect(overview(vojta).getByText(/Zůstatek 13/)).toBeVisible();
     await expect(overview(vojta).getByText(/K přiřazení 5/)).toBeVisible();
+    await vojta.getByRole("button", { name: "Přiřadit k faktuře" }).click();
+    await vojta
+      .getByRole("combobox", { name: "Faktura", exact: true })
+      .selectOption(f.invoice);
+    const allocated = label(vojta, "Přiřazená částka (Kč)");
+    await expect(allocated).toHaveValue("7000");
+    await allocated.fill("12 000");
+    await save(vojta);
+    await expect(overview(vojta)).toContainText("Celá platba přiřazena");
+    await expect(overview(vojta).getByText(/Zůstatek 8/)).toBeVisible();
+    await expect(overview(vojta)).toContainText(inCzk("18 000"));
+    const afterAllocation = await details(f.vojta);
+    expect(
+      afterAllocation?.movements.filter((m) => m.kind === "payment"),
+    ).toHaveLength(1);
+    expect(
+      afterAllocation?.invoices.find((i) => i.id === f.invoice)
+        ?.remaining_minor,
+    ).toBe(800000);
+    // One payment, one barter receipt, then two deliberate allocations of the same payment.
+    expect(
+      (await db.query("select movement_id from svdt_finance.ledger_changes"))
+        .rows,
+    ).toHaveLength(4);
     await expect(budgetTotals).toContainText(inCzk("12 000"));
     await vojta
       .getByRole("listitem")
@@ -119,21 +147,23 @@ test("partner and budget share payments, barter, invoice allocations and permiss
 
     await vojta.reload();
     const mobilePartner = vojta.getByRole("button", {
-      name: `Platby a barter: ${f.name}`,
+      name: `Přijato: ${f.name}`,
       exact: true,
     });
-    await expect(mobilePartner).toContainText(inCzk("12 000"));
-    await expect(mobilePartner).toContainText(inCzk("5 000"));
+    await expect(mobilePartner).toContainText(/12\s000(?:,00)?\s+Kč/);
+    await expect(
+      vojta.getByRole("button", { name: `Barter: ${f.name}`, exact: true }),
+    ).toContainText(/5\s000(?:,00)?\s+Kč/);
     await mobilePartner.click();
     await expect(overview(vojta)).toContainText(inCzk("18 000"));
 
     await vlasta.reload();
     await expect(
-      vlasta.getByRole("button", { name: `Kč: ${f.name}`, exact: true }),
-    ).toHaveText(inCzk("12 000"));
+      vlasta.getByRole("button", { name: `Přijato: ${f.name}`, exact: true }),
+    ).toHaveText(/12\s000(?:,00)?\s+Kč/);
     await expect(
-      vlasta.getByRole("button", { name: `Bartr: ${f.name}`, exact: true }),
-    ).toHaveText(inCzk("5 000"));
+      vlasta.getByRole("button", { name: `Barter: ${f.name}`, exact: true }),
+    ).toHaveText(/5\s000(?:,00)?\s+Kč/);
 
     await budget(vojta).click();
     await vojta.getByRole("button", { name: f.name, exact: true }).click();
@@ -148,7 +178,7 @@ test("partner and budget share payments, barter, invoice allocations and permiss
     await expect(budgetTotals).toContainText(inCzk("12 100"));
     await vlasta.reload();
     await vlasta
-      .getByRole("button", { name: `Kč: ${f.name}`, exact: true })
+      .getByRole("button", { name: `Přijato: ${f.name}`, exact: true })
       .click();
     await expect(overview(vlasta)).toContainText(
       "Samostatná platba z rozpočtu",
@@ -193,7 +223,7 @@ test("partner and budget share payments, barter, invoice allocations and permiss
     ).toHaveCount(0);
     await expect(budget(member)).toHaveCount(0);
     await expect(
-      member.getByRole("button", { name: `Kč: ${f.name}`, exact: true }),
+      member.getByRole("button", { name: `Přijato: ${f.name}`, exact: true }),
     ).toHaveCount(0);
     await label(vojta, "Ročník").selectOption(f.archive);
     await budget(vojta).click();
@@ -211,7 +241,7 @@ test("partner and budget share payments, barter, invoice allocations and permiss
     expect(
       (await db.query("select movement_id from svdt_finance.ledger_changes"))
         .rows,
-    ).toHaveLength(6);
+    ).toHaveLength(7);
   } finally {
     await Promise.all([
       vojtaContext.close(),
@@ -225,7 +255,7 @@ test("partner and budget share payments, barter, invoice allocations and permiss
 const budgetTotals = (page: Page) =>
   page.getByLabel("Souhrn partnerských příjmů");
 const cashCell = (page: Page) =>
-  page.getByRole("button", { name: `Kč: ${f.name}`, exact: true });
+  page.getByRole("button", { name: `Přijato: ${f.name}`, exact: true });
 const save = (page: Page) =>
   dialog(page).getByRole("button", { name: "Uložit", exact: true }).click();
 
@@ -238,7 +268,7 @@ async function startPayment(page: Page, amount: string) {
   await page
     .getByRole("button", { name: "Zapsat platbu", exact: true })
     .click();
-  await label(page, "Datum").fill("2027-03-01");
+  await expect(label(page, "Datum")).not.toHaveValue("");
   await label(page, "Částka (Kč)").fill(amount);
 }
 
@@ -525,16 +555,15 @@ test("an open budget discovers a partner and receipt created in another account"
 
     const name = "Nová fiktivní firma";
     await vlasta
-      .getByRole("button", { name: "+ Přidat partnera", exact: true })
+      .getByRole("button", { name: "+ Partner", exact: true })
       .click();
+    await vlasta.getByRole("button", { name: "Více polí" }).click();
     await vlasta.getByLabel("Název organizace").fill(name);
     await vlasta
       .getByRole("combobox", { name: "Owner *", exact: true })
       .selectOption(f.vlasta);
     await vlasta.getByLabel("Stav spolupráce *").selectOption("neosloven");
-    await vlasta
-      .getByRole("button", { name: "Uložit partnera", exact: true })
-      .click();
+    await vlasta.getByRole("button", { name: "Založit", exact: true }).click();
     await vlasta
       .getByRole("button", { name: "Platby a barter", exact: true })
       .click();
@@ -628,3 +657,150 @@ test("partner allocation conflict loads the current amount and version before sa
     await database.db.close();
   }
 });
+
+test("partner receipt validates the date and amount before writing exact haléře", async ({
+  page,
+}) => {
+  const database = await setupLedgerDatabase();
+  try {
+    let requests = 0;
+    await signInLedger(page, f.vlasta, database, {
+      dropReply: () => {
+        requests++;
+        return false;
+      },
+    });
+    await cashCell(page).click();
+    await startPayment(page, "1 600,25");
+    const date = label(page, "Datum");
+    const today = await date.inputValue();
+    await date.fill("2999-12-31");
+    await save(page);
+    await expect(dialog(page)).toBeVisible();
+    await date.fill(today);
+    for (const invalid of ["0", "-10", "1 60,25", "1,001", "1.2,3"]) {
+      await label(page, "Částka (Kč)").fill(invalid);
+      await save(page);
+      await expect(dialog(page).getByRole("alert")).toBeVisible();
+    }
+    expect(requests).toBe(0);
+    await label(page, "Částka (Kč)").fill("1 600,25");
+    await save(page);
+    await expect(dialog(page)).toHaveCount(0);
+    expect(requests).toBe(1);
+    expect(
+      (await database.details(f.vlasta))?.movements.map((m) => m.amount_minor),
+    ).toEqual([160025]);
+    await page.reload();
+    await expect(cashCell(page)).toContainText(/1\s600,25\s+Kč/);
+  } finally {
+    await database.db.close();
+  }
+});
+
+for (const example of [
+  {
+    label: "běžné",
+    payment: 12345678,
+    barter: 7654321,
+    cash: /123\s456,78\s+Kč/,
+    goods: /76\s543,21\s+Kč.*bez ocenění/i,
+  },
+  {
+    label: "dlouhé",
+    payment: 99999999999,
+    barter: 99999999999,
+    cash: /999\s999\s999,99\s+Kč/,
+    goods: /999\s999\s999,99\s+Kč.*bez ocenění/i,
+  },
+]) {
+  test(
+    example.label +
+      " amounts keep their currency on one line, including haléře and partly unpriced barter",
+    async ({ page }) => {
+      const database = await setupLedgerDatabase();
+      try {
+        for (const change of [
+          { kind: "payment", amount_minor: example.payment },
+          { kind: "barter", amount_minor: example.barter },
+          { kind: "barter", amount_minor: null },
+        ] as const)
+          await database.write(
+            f.vlasta,
+            { ...change, posted_on: "2026-11-01", note: "Zkouška zobrazení" },
+            crypto.randomUUID(),
+            f.edition,
+            f.prospect,
+          );
+        await signInLedger(page, f.vlasta, database);
+        for (const width of [1366, 900, 390, 320]) {
+          await page.setViewportSize({ width, height: 844 });
+          await expect(
+            page.locator(width < 900 ? ".pt-card" : ".pt-table").first(),
+          ).toBeVisible();
+          const barter = page.getByRole("button", {
+            name: "Barter: " + f.name,
+            exact: true,
+          });
+          await expect(barter).toContainText(example.goods);
+          await expect(cashCell(page)).toContainText(example.cash);
+          await page.evaluate(() => document.fonts.ready);
+          for (const button of [cashCell(page), barter]) {
+            await expect
+              .poll(
+                () =>
+                  button.evaluate((el) => {
+                    const nodes = document.createTreeWalker(
+                      el,
+                      NodeFilter.SHOW_TEXT,
+                    );
+                    const range = document.createRange();
+                    let started = false;
+                    while (nodes.nextNode()) {
+                      const node = nodes.currentNode;
+                      const text = node.textContent ?? "";
+                      const digit = text.search(/\d/);
+                      if (!started && digit >= 0) {
+                        range.setStart(node, digit);
+                        started = true;
+                      }
+                      const end = text.indexOf("Kč");
+                      if (started && end >= 0) {
+                        range.setEnd(node, end + 2);
+                        const box = el
+                          .closest("td,.pt-card-money > span")!
+                          .getBoundingClientRect();
+                        const parts = Array.from(range.getClientRects()).filter(
+                          (r) => r.width > 0,
+                        );
+                        return (
+                          parts.length > 0 &&
+                          parts.every(
+                            (r) =>
+                              Math.abs(r.top - parts[0].top) < 2 &&
+                              r.left >= box.left - 1 &&
+                              r.right <= box.right + 1,
+                          )
+                        );
+                      }
+                    }
+                    return false;
+                  }),
+                {
+                  message:
+                    "Částka i měna musí být čitelné v jedné buňce na jediném řádku při šířce " +
+                    width,
+                },
+              )
+              .toBe(true);
+          }
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+          ).toBe(width);
+        }
+      } finally {
+        await database.db.close();
+      }
+    },
+  );
+}

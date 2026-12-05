@@ -1,5 +1,9 @@
 # Stav implementace
 
+## Partneři v9 po místní přejímce
+
+[Přehled změn, výsledky přejímky a podmínky vydání](84-PARTNERI-V9.md). [Draft PR #105](https://github.com/kabelkac77/SVDT2027/pull/105) obsahuje změny Partnerů a jejich Plnění. Místní kontrola zahrnuje i statický export s fiktivními účty a údaji. Na testovací web se tato verze zatím nevydávala. Oproti vydání #99 je třeba ověřit databázovou kompatibilitu a připravit oddělené vydání s možností návratu.
+
 ## 4. prosince 2026 · Moje služba
 
 [Popis a přejímka](83-MOJE-SLUZBA-NA-TELEFONU.md) pokrývají mobilní směnu, obnovu všech částí a návrat po výpadku v samostatné vývojové větvi #98. Provozní aktivace Crew zůstává otevřená. [Samostatné vydání vzhledu #99](https://github.com/kabelkac77/SVDT2027/pull/99) má základ z 29. listopadu. Stav zveřejnění je u tohoto PR.
