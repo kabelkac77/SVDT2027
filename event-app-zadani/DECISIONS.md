@@ -1,5 +1,13 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 5. prosince 2026 · Adresář a výběr do ročníku
+
+Platí [pravidla adresáře](86-ADRESAR-A-HISTORIE.md). Novější požadavek na výběr nahrazuje automatické přidání všech loňských firem a označení Kandidát v rozhodnutí 74. Všechny dostupné roky zůstávají dohledatelné. Nové oslovení začíná jako Neoslovený, bez přenosu dohod, úhrad, plnění a letošních poznámek. Kategorie se nabízí k ručnímu převzetí. Ročníkový seznam je pracovní výběr. Odmítnutí nemaže firmu.
+
+Provedení k posouzení nabízí K projití, ročníkové vynechání a vratné trvalé neoslovování. Při chybějícím oprávněném vlastníkovi uživatel vybere odpovědnou osobu. Náhradní účet nelze bezpečně poznat jen podle jména. Založení společného ročníku vyžaduje zvláštní potvrzení správce. Členství zakladatele může mít dopad i na Crew.
+
+Hromadná změna rozpracovaných stavů zůstává otevřená. Změna názvu stavu ani založení adresáře k ní nedává souhlas. Dosavadní omezení finančních přístupů zůstává v platnosti. Zpracování skutečných historických podkladů a vydání posoudit zvlášť.
+
 ## 4. prosince 2026 · Partneři podle schváleného návrhu
 
 Vojta schválil [Partnery v9](84-PARTNERI-V9.md) pro počítač a telefon. Claude Code implementuje přes Git, Codex samostatně kontroluje. Teď řešíme pouze Partnery včetně jejich ročníkového Plnění. Ostatní moduly zůstávají beze změn. O vydání na testovací web rozhodneme po přejímce a ověření kompatibility se sdílenou evidencí.

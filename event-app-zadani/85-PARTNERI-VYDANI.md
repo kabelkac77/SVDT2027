@@ -1,5 +1,7 @@
 # Samostatné vydání Partnerů na testovací web
 
+**Historický postup pro vydání v9.** Následující záznam popisuje přípravu před vydáním. Pro navazující [adresář](86-ADRESAR-A-HISTORIE.md) je nutná samostatná kontrola a nový souhlas. Aktuální čtecí dotaz již očekává i objekty adresáře. Při porovnání se starší verzí použij dotaz ze stejného commitu jako kontrolované vydání.
+
 5. 12. 2026 · **Místní zkouška prošla. Vydání je pozastavené do ověření databáze.**
 
 Navazuje na [Partnery v9](84-PARTNERI-V9.md) a [zadání odděleného vydání](https://github.com/kabelkac77/SVDT2027/issues/106). Platí pro cestu /aplikace-test/ se společnou skutečnou evidencí. Tento postup nedává souhlas k nasazení, změnám databáze, přístupů ani importu.

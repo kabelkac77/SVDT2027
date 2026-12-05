@@ -547,6 +547,7 @@ export function PartnerTable({
                   >
                     {o.name}
                   </button>
+                  {p.directory_blocked && <strong>Trvale neoslovovat</strong>}
                   <small className="pt-sub">
                     {c?.name || "Bez kontaktu"}
                     {phone && (
@@ -664,6 +665,7 @@ export function PartnerCards(l: ListProps) {
               </button>
               <StatusControl p={p} name={o.name} l={l} />
             </div>
+            {p.directory_blocked && <strong>Trvale neoslovovat</strong>}
             {/* Step text stays on top; its edit button joins Detail at the bottom. */}
             <div className="pt-card-step">
               {l.onFinish || p.next_step ? (

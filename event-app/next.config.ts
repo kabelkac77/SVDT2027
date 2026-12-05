@@ -12,6 +12,8 @@ const config: NextConfig = {
   ...(staticExport
     ? { output: "export", trailingSlash: true, distDir: ".next-export" }
     : {}),
+  // The development badge covers the first mobile navigation button.
+  devIndicators: false,
   poweredByHeader: false,
   turbopack: { root: path.resolve(import.meta.dirname, "..") },
 };

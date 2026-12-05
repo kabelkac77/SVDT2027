@@ -1,5 +1,7 @@
 # Předání organizační aplikace SVDT do Claude Code
 
+**Aktuální návaznost 5. prosince 2026.** Na větev samostatných Partnerů z [PR 107](https://github.com/kabelkac77/SVDT2027/pull/107) navazuje [adresář a historie](86-ADRESAR-A-HISTORIE.md), [zadání 108](https://github.com/kabelkac77/SVDT2027/issues/108). Pro další práci ověř skutečný stav větví a obě místní kopie. Starší odkazy níže popisují předchozí etapy. Neaplikuj automaticky žádnou migraci ani změnu stavů.
+
 ## Jak pracujeme od 4. 12. 2026
 
 Claude Code připravuje kód a opravy. Codex vede produkt, spravuje Git a odpovídá za nezávislou kontrolu. Vojta řeší produktová rozhodnutí a provozní souhlasy. Výběr úkolu, jeho verze a výsledky jsou dohledatelné na GitHubu.

@@ -8,7 +8,8 @@ import {
   validateDeliverable,
 } from "./model";
 export const demoUser = "demo-admin";
-const key = "svdt-partners-demo-v1";
+export const demoKey = "svdt-partners-demo-v1";
+const key = demoKey;
 export function freshDemo(): Data {
   return {
     editions: [
@@ -36,6 +37,15 @@ export function freshDemo(): Data {
       },
     ],
     organizations: [
+      {
+        id: "demo-history",
+        name: "Ukázka · Dílna u trati",
+        country_code: "CZ",
+        registration_id: null,
+        website: "",
+        primary_contact_id: null,
+        version: 1,
+      },
       {
         id: "o1",
         name: "Ukázka · Horský servis",
@@ -150,7 +160,18 @@ export function freshDemo(): Data {
         version: 1,
       },
     ],
-    partnerHistory: [],
+    partnerHistory: [
+      {
+        id: "demo-source",
+        organization_id: "demo-history",
+        event_name: "SVDT",
+        year: 2024,
+        cash_amount_czk: 12000,
+        fulfillment: "Ceny pro vítěze, ocenění neznámé.",
+        position: "Hlavní partner",
+        source_ref: "demo",
+      },
+    ],
     audit: [],
   };
 }
@@ -160,6 +181,8 @@ export function readDemo(): Data {
   const d = JSON.parse(saved);
   if (!d?.editions || !d?.prospects)
     throw Error("Ukázková data nelze načíst. Obnov demo.");
+  for (const p of d.prospects)
+    p.directory_blocked = !!d.directory?.[p.organization_id]?.blocked;
   return { ...d, partnerHistory: d.partnerHistory ?? [] };
 }
 export function resetDemo() {
@@ -182,6 +205,13 @@ export function writeDemoPartner(
     ? d.prospects.find((p) => p.id === input.id && p.edition_id === e)
     : undefined;
   let o = d.organizations.find((o) => o.id === input.organization_id);
+  if (
+    !old &&
+    o &&
+    (d as Data & { directory?: Record<string, { blocked: boolean }> })
+      .directory?.[o.id]?.blocked
+  )
+    throw Error("DIRECTORY_BLOCKED");
   if ((input.id && !old) || (input.organization_id && !o))
     throw Error("ACCESS_DENIED");
   if (scope !== "both" && !old) throw Error("ACCESS_DENIED");

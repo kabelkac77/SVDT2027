@@ -1,5 +1,7 @@
 # Produktové rozhodnutí pro SVDT 2027
 
+**Aktualizace 5. prosince 2026.** Pro adresář, historii, pojmenování stavu Neoslovený a výběr jednotlivých firem do ročníku má přednost [dokument 86](86-ADRESAR-A-HISTORIE.md). Původní návrh automatického přenosu všech firem je níže zachován kvůli historii rozhodnutí.
+
 1. 12. 2026. Posouzení kancelářské práce, produkce a průběhu závodu. Na Vojtovu žádost určuje toto rozhodnutí rozsah vývoje. Pro pořadí dalších provozních funkcí má přednost před dřívějším seznamem možností v [plánu pro terén](73-KANCELAR-A-PROVOZ-V-TERENU.md). Provozní aktivace a přidělení práv zůstávají samostatné kroky.
 
 ## První použitelná verze

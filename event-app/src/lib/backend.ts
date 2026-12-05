@@ -38,7 +38,7 @@ async function allRows(table: string) {
   for (let from = 0; ; from += 500) {
     const { data, error } = await supabase()!
       .from(table)
-      .select("*")
+      .select(table === "partner_prospects" ? "*,directory_blocked" : "*")
       .order(table === "edition_members" ? "user_id" : "id")
       .range(from, from + 499);
     if (error) throw error;
@@ -92,6 +92,10 @@ export async function savePartner(
     ![408, 425, 429].includes(status)
   )
     throw new PartnerWriteRejected(error.message, error.code);
+  if (error && status === 0)
+    throw Error(
+      "Uložení se nepodařilo potvrdit. Po obnovení spojení zkus tutéž změnu uložit znovu.",
+    );
   if (error) throw error;
   return data as string;
 }

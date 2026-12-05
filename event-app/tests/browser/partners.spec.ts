@@ -171,7 +171,7 @@ test("390 px: create by name only and reopen the single candidate after a reload
   await expect(firm).toHaveCount(1);
   await firm.click();
   await expect(
-    page.getByText("Kandidát", { exact: true }).first(),
+    page.getByText("Neoslovený", { exact: true }).first(),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Upravit odpovědnou osobu" }),
