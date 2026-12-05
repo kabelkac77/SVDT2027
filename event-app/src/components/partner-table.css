@@ -261,7 +261,7 @@
   display: flex;
   flex-wrap: wrap;
   align-content: start;
-  gap: 8px;
+  gap: 4px 8px;
   min-width: 0;
   padding: 12px;
   border: 1px solid var(--svdt-border);

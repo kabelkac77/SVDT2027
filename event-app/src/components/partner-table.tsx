@@ -533,6 +533,7 @@ export function PartnerTable({
                         label: `Další krok: ${o.name}`,
                         format: "note",
                         maxLength: 300,
+                        enterSaves: true,
                       },
                       p.next_step ?? "",
                     )}
@@ -619,6 +620,7 @@ export function PartnerCards(l: ListProps) {
                     format: "note",
                     noteTarget: "krok",
                     maxLength: 300,
+                    enterSaves: true,
                   },
                   p.next_step ?? "",
                 )

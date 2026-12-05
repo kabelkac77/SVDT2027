@@ -14,6 +14,8 @@ export type PartnerField = {
   options?: { label: string; value: string }[];
   required?: boolean;
   maxLength?: number;
+  // Plain Enter saves the note-format field, Shift+Enter keeps a new line.
+  enterSaves?: boolean;
 };
 
 type Finish = (value: string | null, edit: PartnerFieldEdit) => Promise<void>;
@@ -32,8 +34,16 @@ export function PartnerInlineField({
   // Lets the list refuse a second editor while another one is open.
   canOpen?: () => boolean;
 }) {
-  const { label, type, format, noteTarget, options, required, maxLength } =
-    field;
+  const {
+    label,
+    type,
+    format,
+    noteTarget,
+    options,
+    required,
+    maxLength,
+    enterSaves,
+  } = field;
   const [draft, setDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState<"saving" | "checking" | null>(null);
   const [error, setError] = useState("");
@@ -42,6 +52,7 @@ export function PartnerInlineField({
   const trigger = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const inputId = useId();
+  const hintId = useId();
 
   function close() {
     setDraft(null);
@@ -88,6 +99,19 @@ export function PartnerInlineField({
           if (event.key === "Escape") {
             event.preventDefault();
             void finish(null);
+            return;
+          }
+          // Same as Uložit, never an automatic retry. IME composition keeps Enter.
+          if (
+            enterSaves &&
+            event.key === "Enter" &&
+            !event.shiftKey &&
+            !event.nativeEvent.isComposing &&
+            event.keyCode !== 229 &&
+            event.target instanceof HTMLTextAreaElement
+          ) {
+            event.preventDefault();
+            if (!busy && draft !== null) void finish(draft);
           }
         }}
       >
@@ -110,14 +134,22 @@ export function PartnerInlineField({
             ))}
           </select>
         ) : format === "note" ? (
-          <InlineTextarea
-            id={inputId}
-            autoFocus
-            disabled={!!busy}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            maxLength={maxLength}
-          />
+          <>
+            <InlineTextarea
+              id={inputId}
+              autoFocus
+              disabled={!!busy}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              maxLength={maxLength}
+              aria-describedby={enterSaves ? hintId : undefined}
+            />
+            {enterSaves && (
+              <p id={hintId} className="partner-inline-hint muted">
+                Enter uloží, Shift+Enter přidá nový řádek.
+              </p>
+            )}
+          </>
         ) : (
           <input
             id={inputId}

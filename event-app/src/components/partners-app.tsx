@@ -43,6 +43,7 @@ import {
   todayPrague,
   isHttpUrl,
   historicalAmount,
+  normalized,
 } from "@/lib/model";
 import {
   loadData,
@@ -134,6 +135,14 @@ const unfinishedSelector =
 const listEditorSelector = "#content .pt-panel form";
 const unfinishedHint =
   "Rozepsanou úpravu nejprve ulož, nebo ji zruš (Uložit / Zrušit). Do té doby nelze měnit zobrazení, filtry, ročník ani přejít jinam.";
+// A quick creation that is running or whose result is not verified yet.
+// Closing it would drop the original request and a new attempt could create
+// a second firm, so it stays open until Založit resolves it.
+const creatingSelector = "#content [data-partner-creating]";
+const creationHint =
+  "Založení partnera zatím není ověřené. Stiskni Založit – nejprve se ověří původní požadavek a druhá firma nevznikne. Do té doby nelze rychlé založení zavřít ani přejít jinam.";
+// Cancelled quick-create values, kept only in memory (no browser storage).
+type QuickRestore = { values: PartnerInput; expanded: boolean };
 const themeKey = "svdt-color-theme";
 function subscribeTheme(notify: () => void) {
   const observer = new MutationObserver(notify);
@@ -362,6 +371,11 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   const [financeOrganization, setFinanceOrganization] = useState("");
   const [draft, setDraft] = useState<PartnerInput | null>(null);
   const [quickCreate, setQuickCreate] = useState(false);
+  // Last cancelled quick creation: only in memory for this login and edition.
+  const [quickStash, setQuickStash] = useState<
+    (QuickRestore & { edition: string; start: PartnerInput }) | null
+  >(null);
+  const [quickRestore, setQuickRestore] = useState<QuickRestore | null>(null);
   const [view, setView] = useState<
     "partners" | "fulfillments" | "intake" | "finance"
   >("partners");
@@ -757,6 +771,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
           format: "note",
           noteTarget: "krok",
           maxLength: 300,
+          enterSaves: true,
         }}
         value={record.next_step ?? ""}
         canOpen={() => !keepListWork()}
@@ -849,8 +864,15 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       !!document.querySelector(unfinishedSelector)
     );
   }
+  function creatingWork() {
+    return !!document.querySelector(creatingSelector);
+  }
   function hintedWork() {
-    return openWork() || !!document.querySelector(listEditorSelector);
+    return (
+      openWork() ||
+      creatingWork() ||
+      !!document.querySelector(listEditorSelector)
+    );
   }
   const hintCheck = useRef(hintedWork);
   useLayoutEffect(() => {
@@ -903,6 +925,12 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     return true;
   }
   function canLeave(includeInline = false) {
+    // Logout (includeInline) stays possible and asks below; anything else must
+    // not drop a running or unverified quick creation.
+    if (!includeInline && creatingWork()) {
+      setWorkHint(creationHint);
+      return false;
+    }
     const dirty =
       !!draft || detailEditing.current || (includeInline && openWork());
     return (
@@ -946,6 +974,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       return;
     }
     setNotice("");
+    setQuickRestore(null);
     setQuickCreate(true);
     setDraft({
       ...emptyPartner(),
@@ -955,6 +984,8 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   }
   function changeEdition(id: string) {
     setInlineEdits({});
+    setQuickStash(null);
+    setQuickRestore(null);
     setEditingNote(null);
     setEditionId(id);
     setBudgetPartner(null);
@@ -1354,15 +1385,55 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   onAdd={canEdit ? startQuickCreate : undefined}
                   adding={quick}
                 />
+                {!quick && canEdit && quickStash?.edition === editionId && (
+                  <div className="pv9-chips">
+                    <span role="status">
+                      Rozepsaný nový partner byl zavřen.
+                    </span>
+                    <button
+                      type="button"
+                      id="partner-quick-undo"
+                      onClick={() => {
+                        if (!quickStash) return;
+                        setNotice("");
+                        setQuickRestore(quickStash);
+                        setQuickStash(null);
+                        setQuickCreate(true);
+                        setDraft(quickStash.start);
+                      }}
+                    >
+                      Vrátit
+                    </button>
+                  </div>
+                )}
                 {quick && draft && (
                   <PartnerForm
                     key="quick"
                     quick
                     initial={draft}
+                    restored={quickRestore ?? undefined}
                     data={data}
                     edition={edition}
                     onSave={savedPartner}
-                    onCancel={() => setDraft(null)}
+                    onCancel={(restore) => {
+                      setQuickRestore(null);
+                      if (restore && draft)
+                        setQuickStash({
+                          ...restore,
+                          edition: editionId,
+                          start: draft,
+                        });
+                      setDraft(null);
+                      // The form is gone: focus Vrátit, otherwise + Partner.
+                      requestAnimationFrame(() =>
+                        (
+                          document.getElementById("partner-quick-undo") ??
+                          document.querySelector<HTMLElement>(
+                            "#content .pv9-add",
+                          )
+                        )?.focus(),
+                      );
+                    }}
                     onReload={async () => {
                       setDraft(null);
                       await refresh();
@@ -2085,6 +2156,7 @@ function Login({
 function PartnerForm({
   quick = false,
   initial,
+  restored,
   data,
   edition,
   onSave,
@@ -2100,20 +2172,57 @@ function PartnerForm({
     scope: PartnerWriteScope | null,
     creation?: PartnerCreation,
   ) => Promise<void>;
-  onCancel: () => void;
+  restored?: QuickRestore;
+  onCancel: (restore?: QuickRestore) => void;
   onReload: () => Promise<void>;
 }) {
-  const [base, setBase] = useState(initial);
+  const [base, setBase] = useState(restored?.values ?? initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [formKey, setFormKey] = useState(0);
   const [organizationLocked, setOrganizationLocked] = useState(false);
   const saving = useRef(false);
   const creation = useRef<PartnerCreation>({});
-  const [expanded, setExpanded] = useState(!quick || !initial.owner_id);
+  const [expanded, setExpanded] = useState(
+    !quick || !initial.owner_id || !!restored?.expanded,
+  );
+  const formRef = useRef<HTMLFormElement>(null);
+  const [typedName, setTypedName] = useState(base.name);
   const ownerName = data.members.find(
     (m) => m.edition_id === edition.id && m.user_id === base.owner_id,
   )?.display_name;
+  // Hint only: same name among organizations the user can already see,
+  // compared without diacritics, case and extra spaces. Never blocks or merges.
+  const nameKey = (value: string) =>
+    normalized(value).replace(/\s+/g, " ").trim();
+  const typedKey = quick && !base.organization_id ? nameKey(typedName) : "";
+  const sameName = typedKey
+    ? data.organizations.filter((o) => nameKey(o.name) === typedKey).slice(0, 3)
+    : [];
+  // Zrušit / Esc. A running or unverified creation keeps its original request;
+  // typed quick values can come back via Vrátit.
+  function cancel() {
+    if (!quick) {
+      onCancel();
+      return;
+    }
+    if (saving.current) return;
+    if (creation.current.write) {
+      setError(creationHint);
+      return;
+    }
+    const form = formRef.current;
+    const values = {
+      ...base,
+      ...(form ? Object.fromEntries(new FormData(form).entries()) : {}),
+    } as PartnerInput;
+    const before = initial as Record<string, unknown>;
+    const after = values as Record<string, unknown>;
+    const changed = Object.keys({ ...before, ...after }).some(
+      (key) => (after[key] ?? "") !== (before[key] ?? ""),
+    );
+    onCancel(changed ? { values, expanded } : undefined);
+  }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (saving.current) return;
@@ -2142,6 +2251,7 @@ function PartnerForm({
   function selectOrg(id: string) {
     if (!id) {
       setBase(initial);
+      setTypedName(initial.name);
       setFormKey((k) => k + 1);
       return;
     }
@@ -2159,6 +2269,7 @@ function PartnerForm({
       contact_email: c?.email || "",
       contact_phone: c?.phone || "",
     });
+    setTypedName(o.name);
     setFormKey((k) => k + 1);
   }
   return (
@@ -2166,6 +2277,15 @@ function PartnerForm({
       id={quick ? "partner-quick" : undefined}
       className={quick ? "pv9-quick" : undefined}
       aria-labelledby={quick ? "partner-quick-title" : undefined}
+      data-partner-creating={
+        quick && (busy || organizationLocked) ? "" : undefined
+      }
+      onKeyDown={(event) => {
+        if (quick && event.key === "Escape" && !event.nativeEvent.isComposing) {
+          event.preventDefault();
+          cancel();
+        }
+      }}
     >
       {quick ? (
         <h2 id="partner-quick-title" className="pv9-quick-title">
@@ -2173,7 +2293,7 @@ function PartnerForm({
         </h2>
       ) : (
         <>
-          <button className="back" onClick={onCancel} disabled={busy}>
+          <button className="back" onClick={cancel} disabled={busy}>
             ← Zpět
           </button>
           <div className="section-heading">
@@ -2212,6 +2332,7 @@ function PartnerForm({
       )}
       <form
         key={formKey}
+        ref={formRef}
         onSubmit={submit}
         className={expanded ? undefined : "pv9-quick-form"}
       >
@@ -2248,8 +2369,34 @@ function PartnerForm({
                   required
                   maxLength={200}
                   autoFocus={quick}
+                  aria-describedby={
+                    sameName.length ? "partner-quick-same" : undefined
+                  }
+                  onChange={(event) => setTypedName(event.target.value)}
                 />
               </label>
+              {sameName.length > 0 && (
+                <p id="partner-quick-same" className="muted" role="status">
+                  Podobně pojmenovaná firma už je v evidenci:{" "}
+                  {sameName
+                    .map(
+                      (o) =>
+                        `${o.name} (${
+                          data.prospects.some(
+                            (p) =>
+                              p.edition_id === edition.id &&
+                              p.organization_id === o.id,
+                          )
+                            ? `už je v ročníku ${edition.year}`
+                            : expanded
+                              ? "lze ji vybrat v nabídce Organizace"
+                              : "lze ji vybrat přes Více polí"
+                        })`,
+                    )
+                    .join("; ")}
+                  . Založit lze i samostatnou firmu.
+                </p>
+              )}
               <div hidden={!expanded}>
                 <div className="field-row">
                   <Field
@@ -2387,7 +2534,7 @@ function PartnerForm({
                 Více polí
               </button>
             )}
-            <button type="button" onClick={onCancel}>
+            <button type="button" onClick={cancel}>
               Zrušit
             </button>
             <button className="primary" type="submit">
@@ -2658,6 +2805,7 @@ function PartnerDetail({
                   )?.display_name,
                 )}
                 {detailField("next_step", {
+                  enterSaves: true,
                   label: "Další krok",
                   format: "note",
                   maxLength: 300,

@@ -747,6 +747,19 @@ async function verifyCreationAfterLostResponse(
       expect(requests[2].request_id).not.toBe(requests[0].request_id);
       return;
     }
+    // A missing reply is not permission to abandon the original request.
+    await note.press("Escape");
+    await expect(note).toHaveValue("Původní poznámka");
+    await page
+      .locator("#partner-quick")
+      .getByRole("button", { name: "Zrušit" })
+      .click();
+    await page
+      .locator(".partner-nav")
+      .getByRole("button", { name: /^Plnění/ })
+      .click();
+    await expect(note).toHaveValue("Původní poznámka");
+    expect(requests).toHaveLength(1);
     const [company] = await readOrganization();
     const [original] = await readPartner();
     expect(company.registration_id).toBeNull();

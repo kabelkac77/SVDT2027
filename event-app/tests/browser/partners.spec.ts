@@ -244,3 +244,77 @@ test("390 px: annual promises ignore company filters, keep today open, complete 
     page.getByRole("button", { name: "Upravit plnění" }),
   ).toHaveCount(0);
 });
+
+test("quick creation can be undone after Escape and Cancel, warns about namesakes and still accepts Enter", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/demo");
+  await page.getByRole("button", { name: "+ Partner", exact: true }).click();
+  const input = page.getByLabel("Název organizace");
+  const text = "ukazka ·   HORSKY servis";
+  await input.fill(text);
+  const warning = page
+    .locator("#partner-quick")
+    .getByText(/Podobně pojmenovaná firma/)
+    .first();
+  await expect(warning).toBeVisible();
+  const undo = page.getByRole("button", { name: "Vrátit", exact: true });
+  for (const cancel of ["escape", "button"]) {
+    if (cancel === "escape") await input.press("Escape");
+    else
+      await page
+        .locator("#partner-quick")
+        .getByRole("button", { name: "Zrušit" })
+        .click();
+    await expect(input).toHaveCount(0);
+    await undo.click();
+    await expect(input).toHaveValue(text);
+    await expect(warning).toBeVisible();
+  }
+  await input.fill("Ukázka · Horský servis");
+  await input.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Ukázka · Horský servis", exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByRole("searchbox").fill("horský servis");
+  await expect(page.locator(".pt-card .pt-name")).toHaveCount(2);
+  await expect(undo).toHaveCount(0);
+});
+
+test("next step accepts Shift+Enter, saves with Enter in the list and detail and survives reload", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  const row = page
+    .locator(".pt-table tbody tr")
+    .filter({ hasText: "Ukázka · Horský servis" });
+  await row.getByRole("button", { name: /^Upravit další krok/ }).click();
+  const field = row.getByRole("textbox", { name: /Další krok/ });
+  await field.fill("První řádek");
+  await field.press("Shift+Enter");
+  await field.pressSequentially("ABC");
+  await expect(field).toHaveValue("První řádek\nABC");
+  await field.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  await expect(field).toBeVisible();
+  await field.press("Enter");
+  await expect(field).toHaveCount(0);
+  await row.locator(".pt-name").click();
+  await page
+    .getByRole("button", { name: "Upravit další krok", exact: true })
+    .click();
+  const detail = page.getByLabel("Další krok", { exact: true });
+  await expect(detail).toHaveValue("První řádek\nABC");
+  await detail.fill("Předat grafiku");
+  await detail.press("Enter");
+  await expect(detail).toHaveCount(0);
+  await page.reload();
+  await expect(row).toContainText("Předat grafiku");
+  await row.getByRole("button", { name: /^Upravit poznámk/ }).click();
+  const note = row.getByRole("textbox", { name: /Poznámka/ });
+  await note.fill("Jeden");
+  await note.press("Enter");
+  await note.pressSequentially("XYZ");
+  await expect(note).toHaveValue("Jeden\nXYZ");
+});
