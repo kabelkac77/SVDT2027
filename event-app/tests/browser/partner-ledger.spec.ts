@@ -56,7 +56,7 @@ test("partner and budget share payments, barter, invoice allocations and permiss
     await vlasta
       .getByRole("button", { name: "Zapsat platbu", exact: true })
       .click();
-    await label(vlasta, "Datum").fill("2027-03-01");
+    await expect(label(vlasta, "Datum")).not.toHaveValue("");
     await label(vlasta, "Částka (Kč)").fill("12 000");
     await label(vlasta, "Poznámka").fill("Převod od partnera");
     await dialog(vlasta)
@@ -74,6 +74,10 @@ test("partner and budget share payments, barter, invoice allocations and permiss
     await expect(dialog(vlasta)).toHaveCount(0);
     expect(paymentRequests).toHaveLength(2);
     expect(paymentRequests[1]).toEqual(paymentRequests[0]);
+    expect(
+      (await db.query("select movement_id from svdt_finance.ledger_changes"))
+        .rows,
+    ).toHaveLength(1);
     await expect(budgetTotals).toContainText(inCzk("12 000"), {
       timeout: 10000,
     });
@@ -103,6 +107,30 @@ test("partner and budget share payments, barter, invoice allocations and permiss
       .click();
     await expect(overview(vojta).getByText(/Zůstatek 13/)).toBeVisible();
     await expect(overview(vojta).getByText(/K přiřazení 5/)).toBeVisible();
+    await vojta.getByRole("button", { name: "Přiřadit k faktuře" }).click();
+    await vojta
+      .getByRole("combobox", { name: "Faktura", exact: true })
+      .selectOption(f.invoice);
+    const allocated = label(vojta, "Přiřazená částka (Kč)");
+    await expect(allocated).toHaveValue("7000");
+    await allocated.fill("12 000");
+    await save(vojta);
+    await expect(overview(vojta)).toContainText("Celá platba přiřazena");
+    await expect(overview(vojta).getByText(/Zůstatek 8/)).toBeVisible();
+    await expect(overview(vojta)).toContainText(inCzk("18 000"));
+    const afterAllocation = await details(f.vojta);
+    expect(
+      afterAllocation?.movements.filter((m) => m.kind === "payment"),
+    ).toHaveLength(1);
+    expect(
+      afterAllocation?.invoices.find((i) => i.id === f.invoice)
+        ?.remaining_minor,
+    ).toBe(800000);
+    // One payment, one barter receipt, then two deliberate allocations of the same payment.
+    expect(
+      (await db.query("select movement_id from svdt_finance.ledger_changes"))
+        .rows,
+    ).toHaveLength(4);
     await expect(budgetTotals).toContainText(inCzk("12 000"));
     await vojta
       .getByRole("listitem")
@@ -213,7 +241,7 @@ test("partner and budget share payments, barter, invoice allocations and permiss
     expect(
       (await db.query("select movement_id from svdt_finance.ledger_changes"))
         .rows,
-    ).toHaveLength(6);
+    ).toHaveLength(7);
   } finally {
     await Promise.all([
       vojtaContext.close(),
@@ -240,7 +268,7 @@ async function startPayment(page: Page, amount: string) {
   await page
     .getByRole("button", { name: "Zapsat platbu", exact: true })
     .click();
-  await label(page, "Datum").fill("2027-03-01");
+  await expect(label(page, "Datum")).not.toHaveValue("");
   await label(page, "Částka (Kč)").fill(amount);
 }
 
@@ -626,6 +654,46 @@ test("partner allocation conflict loads the current amount and version before sa
     ).toHaveLength(4);
   } finally {
     await otherAccount.close();
+    await database.db.close();
+  }
+});
+
+test("partner receipt validates the date and amount before writing exact haléře", async ({
+  page,
+}) => {
+  const database = await setupLedgerDatabase();
+  try {
+    let requests = 0;
+    await signInLedger(page, f.vlasta, database, {
+      dropReply: () => {
+        requests++;
+        return false;
+      },
+    });
+    await cashCell(page).click();
+    await startPayment(page, "1 600,25");
+    const date = label(page, "Datum");
+    const today = await date.inputValue();
+    await date.fill("2999-12-31");
+    await save(page);
+    await expect(dialog(page)).toBeVisible();
+    await date.fill(today);
+    for (const invalid of ["0", "-10", "1 60,25", "1,001", "1.2,3"]) {
+      await label(page, "Částka (Kč)").fill(invalid);
+      await save(page);
+      await expect(dialog(page).getByRole("alert")).toBeVisible();
+    }
+    expect(requests).toBe(0);
+    await label(page, "Částka (Kč)").fill("1 600,25");
+    await save(page);
+    await expect(dialog(page)).toHaveCount(0);
+    expect(requests).toBe(1);
+    expect(
+      (await database.details(f.vlasta))?.movements.map((m) => m.amount_minor),
+    ).toEqual([160025]);
+    await page.reload();
+    await expect(cashCell(page)).toContainText(/1\s600,25\s+Kč/);
+  } finally {
     await database.db.close();
   }
 });
