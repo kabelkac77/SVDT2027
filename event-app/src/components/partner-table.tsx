@@ -19,7 +19,7 @@ import {
 } from "@/lib/model";
 import { czk } from "@/lib/finance";
 import type { AmountIndex, PartnerAmounts } from "@/lib/partner-amounts";
-import { barterLabel, type LedgerIndex } from "@/lib/partner-ledger";
+import type { LedgerIndex, LedgerSummary } from "@/lib/partner-ledger";
 import type {
   PartnerFieldEdit,
   PartnerFieldKey,
@@ -40,6 +40,13 @@ function money(minor: Parameters<typeof czk>[0]) {
     minimumFractionDigits: value % 100 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(value / 100);
+}
+
+// Barter in whole crowns like the other amounts; the unpriced part stays named.
+function barterText(row: LedgerSummary) {
+  const known = row.barter_minor === null ? "" : money(row.barter_minor);
+  if (!row.unpriced_barters) return known || "—";
+  return known ? known + " + bez ocenění" : "Bez ocenění";
 }
 
 const wideQuery = "(min-width: 900px)";
@@ -187,11 +194,16 @@ function StatusControl({
   l: ListProps;
 }) {
   if (!l.canEdit)
-    return <span className="badge pt-badge">{statusLabel(p.status)}</span>;
+    return (
+      <span className="badge pt-badge" data-partner-status={p.status}>
+        {statusLabel(p.status)}
+      </span>
+    );
   return (
     <select
-      className="pt-select"
+      className="pt-select pt-status"
       aria-label={`Stav: ${name}`}
+      data-partner-status={l.edits[p.id]?.status ?? p.status}
       value={l.edits[p.id]?.status ?? p.status}
       disabled={l.busy}
       onChange={(event) =>
@@ -286,7 +298,7 @@ function Money({
     );
   const label = kind === "received" ? "Přijato" : "Barter";
   const text =
-    kind === "received" ? money(row.received_minor) : barterLabel(row);
+    kind === "received" ? money(row.received_minor) : barterText(row);
   return (
     <button
       type="button"
@@ -618,8 +630,7 @@ export function PartnerCards(l: ListProps) {
               <Term p={p} name={o.name} l={l} />
               <span className="pt-card-owner">
                 <span aria-hidden="true">· </span>
-                <span className="sr-only">Odpovídá </span>
-                {owner || "Bez odpovědné osoby"}
+                {owner ? `odpovídá ${owner}` : "bez odpovědné osoby"}
               </span>
             </div>
             {(amount || payments) && (
@@ -651,14 +662,19 @@ export function PartnerCards(l: ListProps) {
               </div>
             )}
             {(fulfillment || p.internal_note || l.onFinish) && (
-              <div className="pt-card-note">
+              <div
+                className="pt-card-note"
+                data-empty={!fulfillment && !p.internal_note ? "" : undefined}
+              >
                 {fulfillment && (
                   <span className="pt-card-fulfillment">
                     Plnění {fulfillment}
                   </span>
                 )}
                 {(p.internal_note || l.onFinish) && (
-                  <div className="pt-field">
+                  <div
+                    className={p.internal_note ? "pt-field" : "pt-card-addnote"}
+                  >
                     {field(
                       l,
                       p,

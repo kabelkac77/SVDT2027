@@ -8,6 +8,9 @@ import {
   matchesSelection,
   contactTerm,
   defaultPartnerStatuses,
+  filterPartners,
+  facetCounts,
+  partnerDueOptions,
   partnerColumns,
 } from "../src/lib/partner-list";
 test("multi filters distinguish all, none, and any selected value", () => {
@@ -197,4 +200,36 @@ test("visible Czech status labels drive sorting and rejected partners are hidden
     partnerAuditSnapshot({ prospect: { status: "neosloven" } }),
     /"status": "Kandidát"/,
   );
+});
+
+test("deadline filters include the seventh Prague day across the clock change and count the same rows", () => {
+  const data = freshDemo();
+  const today = "2027-03-24";
+  const records = [
+    "2027-03-24",
+    "2027-03-25",
+    "2027-03-31",
+    "2027-04-01",
+    null,
+  ].map((next_contact_on) => ({
+    ...data.prospects[0],
+    status: "osloven" as const,
+    next_contact_on,
+  }));
+  const filters = { search: "", status: null, owner: null, due: null };
+  const counts = facetCounts(records, data, filters, "due", today);
+  for (const [label, expected] of [
+    ["Dnes", [0]],
+    ["Do 7 dní", [1, 2]],
+    ["Později", [3]],
+    ["Bez aktivního termínu", [4]],
+  ] as const) {
+    const value = partnerDueOptions.find((o) => o.label === label)?.value;
+    assert.ok(value);
+    assert.equal(counts[value], expected.length);
+    assert.deepEqual(
+      filterPartners(records, data, { ...filters, due: [value] }, today),
+      expected.map((i) => records[i]),
+    );
+  }
 });

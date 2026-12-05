@@ -57,9 +57,27 @@ export const defaultPartnerStatuses = statuses.filter(
 export const partnerDueOptions = [
   { value: "overdue", label: "Po termínu" },
   { value: "today", label: "Dnes" },
-  { value: "upcoming", label: "Později" },
+  { value: "week", label: "Do 7 dní" },
+  { value: "later", label: "Později" },
   { value: "none", label: "Bez aktivního termínu" },
 ];
+// Sorting choices for the Filters panel: main table columns with the same
+// names, then the remaining real keys of the full table, without duplicates.
+export const partnerSortColumns: (readonly [PartnerSort["column"], string])[] =
+  [
+    ...partnerMainColumns.map(
+      ([column, label]): readonly [PartnerSort["column"], string] => [
+        column,
+        column === "next_contact" ? "Termín dalšího kontaktu" : label,
+      ],
+    ),
+    ...partnerColumns.filter(
+      ([column]) =>
+        column !== "materials" &&
+        column !== "kind" &&
+        !partnerMainColumns.some(([main]) => main === column),
+    ),
+  ];
 export function matchesSelection(
   selected: MultiSelection,
   value: string,
@@ -97,12 +115,26 @@ export function contactTerm(p: Prospect, today: string): string {
       ? "today"
       : "upcoming";
 }
+// Calendar shift on plain YYYY-MM-DD values, so a DST change never moves a day.
+function addDays(day: string, days: number): string {
+  const date = new Date(day + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+// Finer period for filters and counts only; contactTerm stays the general
+// classifier. Upcoming terms split into the next 7 calendar days (inclusive)
+// counted from Prague today, and later ones.
+export function dueBucket(p: Prospect, today: string): string {
+  const term = contactTerm(p, today);
+  if (term !== "upcoming" || !p.next_contact_on) return term;
+  return p.next_contact_on <= addDays(today, 7) ? "week" : "later";
+}
 function facetValue(p: Prospect, facet: PartnerFacet, today: string) {
   return facet === "status"
     ? p.status
     : facet === "owner"
       ? p.owner_id
-      : contactTerm(p, today);
+      : dueBucket(p, today);
 }
 export function partnerSearchText(p: Prospect, data: Data): string {
   const organization = data.organizations.find(

@@ -256,3 +256,29 @@ test("mobile demo Finance keeps both totals and Partners still starts above the 
   });
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
+
+test("desktop sorting by next step or agreement survives switching to the phone filters", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await start(page);
+  for (const [label, key] of [
+    ["Další krok", "step"],
+    ["Dohoda", "agreement"],
+  ]) {
+    const header = table(page).locator("th").filter({ hasText: label });
+    await header.getByRole("button").click();
+    const direction = await header.getAttribute("aria-sort");
+    expect(["ascending", "descending"]).toContain(direction);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await filter(page).click();
+    const selectors = page.locator(".pv9-sort-row select");
+    await expect(selectors.first()).toHaveValue(key);
+    await expect(selectors.last()).toHaveValue(
+      direction === "ascending" ? "asc" : "desc",
+    );
+    await page.getByRole("button", { name: /^Zobrazit 2 firmy/ }).click();
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await expect(header).toHaveAttribute("aria-sort", direction!);
+  }
+});

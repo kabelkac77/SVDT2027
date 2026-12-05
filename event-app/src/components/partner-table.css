@@ -336,7 +336,7 @@
   padding: 10px 0;
   font-size: 16px;
   line-height: 24px;
-  font-weight: 700;
+  font-weight: 500;
 }
 .partner-v9 .pt-card-head .pt-select {
   flex: 0 1 auto;
@@ -403,6 +403,92 @@
   align-items: center;
   justify-content: center;
   padding: 0;
+}
+/* Status: text plus a gentle tint also in the control (both themes). */
+.partner-v9 :is(.pt-status, .pt-badge)[data-partner-status] {
+  border-color: var(--svdt-line-strong);
+  background: color-mix(
+    in srgb,
+    var(--partner-tint, var(--svdt-bg-soft)) 55%,
+    var(--svdt-bg-card)
+  );
+  color: var(--svdt-text);
+  font-weight: 500;
+}
+/* Card amounts in one row, labels above the values; long values wrap. */
+.partner-v9 .pt-card-money {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
+  align-items: start;
+  gap: 0 8px;
+}
+.partner-v9 .pt-card-money > span {
+  display: grid;
+  justify-items: start;
+  gap: 0;
+  min-width: 0;
+  max-width: none;
+}
+.partner-v9 .pt-card-money > span:has(> .pt-amounts) {
+  grid-column: 1 / -1;
+}
+.partner-v9 .pt-card-money > span > small {
+  position: relative;
+  z-index: 1;
+  line-height: 16px;
+  pointer-events: none;
+}
+/* The 44 px target reaches under its label, so the block stays 48 px high. */
+.partner-v9 .pt-card-money > span > .pt-value {
+  max-width: 100%;
+  margin: -12px 0 0;
+  padding: 12px 4px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+/* Actions row: Upravit krok, Detail and a compact add-note button. */
+.partner-v9 .pt-card > .pt-detail,
+.partner-v9 .pt-card-step > .partner-inline-trigger {
+  flex: 1 1 auto;
+  padding: 8px;
+  white-space: normal;
+}
+.partner-v9 .pt-card-note[data-empty],
+.partner-v9 .pt-card-addnote {
+  display: contents;
+}
+.partner-v9 .pt-card-addnote > .partner-inline-trigger {
+  order: 2;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--svdt-line-strong);
+  border-radius: 6px;
+  background: var(--svdt-bg-elevated);
+  color: var(--svdt-text);
+  font-size: 0;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.partner-v9 .pt-card-addnote > .partner-inline-trigger > span {
+  display: none;
+}
+.partner-v9 .pt-card-addnote > .partner-inline-trigger::before {
+  content: "+ Poznámka";
+  font-size: 14px;
+  font-weight: 500;
+}
+.partner-v9 .pt-card-addnote > .partner-inline-trigger:hover {
+  background: var(--svdt-hover);
+}
+.partner-v9 .pt-card-addnote > .partner-inline-editor {
+  flex: 1 1 100%;
+  min-width: 0;
 }
 /* The expanded table keeps its own scroller and compact cells on narrow screens. */
 @media (max-width: 899px) {

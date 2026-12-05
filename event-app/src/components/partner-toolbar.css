@@ -283,6 +283,12 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+/* Below 900 px the panel sorts; wider screens sort from the table headers. */
+@media (min-width: 900px) {
+  .partner-v9 .pv9-sort {
+    display: none;
+  }
+}
 .partner-v9 .pv9-sort-row {
   display: flex;
   flex-wrap: wrap;

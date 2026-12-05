@@ -15,6 +15,7 @@ import {
   matchesSelection,
   partnerColumns,
   partnerDueOptions,
+  partnerSortColumns,
   toggleSelection,
   type MultiSelection,
   type PartnerFacet,
@@ -25,9 +26,6 @@ import {
 type Option = { value: string; label: string };
 type Facet = { key: PartnerFacet; label: string; options: Option[] };
 
-const sortColumns = partnerColumns.filter(
-  ([column]) => column !== "materials" && column !== "kind",
-);
 const phoneQuery = "(max-width: 639px)";
 
 // Closes a disclosure on an outside pointer or on Escape from inside it.
@@ -96,6 +94,13 @@ function fromWord(total: number) {
   return "z";
 }
 
+// "Zobrazit 1 firmu", "2 firmy", "5 firem".
+function firmsWord(count: number) {
+  if (count === 1) return "firmu";
+  if (count >= 2 && count <= 4) return "firmy";
+  return "firem";
+}
+
 function hiddenDeclined(count: number) {
   if (count === 1) return "1 odmítnutá skrytá";
   if (count < 5) return `${count} odmítnuté skryté`;
@@ -151,6 +156,15 @@ export function PartnerToolbar({
     if (filtersOpen) panelRef.current?.focus({ preventScroll: true });
   }, [filtersOpen]);
   const today = todayPrague();
+  // The panel always shows the real current sort, also one chosen in the table.
+  const sortOptions: (readonly [PartnerSort["column"], string])[] = [
+    ...partnerSortColumns,
+    ...partnerColumns.filter(
+      ([column]) =>
+        column === sort.column &&
+        !partnerSortColumns.some(([known]) => known === column),
+    ),
+  ];
   const facets: Facet[] = [
     {
       key: "status",
@@ -359,11 +373,9 @@ export function PartnerToolbar({
                       })
                     }
                   >
-                    {sortColumns.map(([column, label]) => (
+                    {sortOptions.map(([column, label]) => (
                       <option key={column} value={column}>
-                        {column === "next_contact"
-                          ? "Termín dalšího kontaktu"
-                          : label}
+                        {label}
                       </option>
                     ))}
                   </select>
@@ -444,7 +456,7 @@ export function PartnerToolbar({
               Výchozí filtry
             </button>
             <button type="button" onClick={closeFilters}>
-              Hotovo
+              Zobrazit {shown} {firmsWord(shown)}
             </button>
           </div>
         </div>
