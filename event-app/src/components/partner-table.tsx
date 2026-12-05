@@ -140,6 +140,8 @@ type ListProps = {
     edit: PartnerFieldEdit,
   ) => Promise<void>;
   amountEditor: (p: Prospect, o: Organization) => ReactNode;
+  // False while another list editor is open (one editor at a time).
+  canStart?: () => boolean;
 };
 
 function field(
@@ -154,6 +156,7 @@ function field(
   return (
     <PartnerInlineField
       field={spec}
+      canOpen={l.canStart}
       value={value}
       formatted={formatted}
       onFinish={

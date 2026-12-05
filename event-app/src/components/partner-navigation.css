@@ -235,6 +235,26 @@ body:has(.partner-v9) .test-environment {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+/* Blocked-action hint: visible anywhere on the page, never takes taps. */
+.partner-v9 .banners > .pv9-work-hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 45;
+  width: min(640px, calc(100vw - 24px));
+  margin: 0;
+  padding: 8px 12px;
+  transform: translateX(-50%);
+  border: 1px solid var(--pv9-red);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--svdt-bg-card);
+  color: var(--svdt-text);
+  font-size: 14px;
+  line-height: 20px;
+  box-shadow: 0 8px 24px #0005;
+  pointer-events: none;
+}
 .partner-v9 .deliverable:focus {
   outline: 2px solid var(--svdt-text);
   outline-offset: 4px;
@@ -418,6 +438,9 @@ body:has(.partner-v9) .test-environment {
   }
   .partner-v9 main#content {
     padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+  .partner-v9 .banners > .pv9-work-hint {
+    bottom: calc(64px + env(safe-area-inset-bottom));
   }
   body:has(.partner-v9) .test-environment {
     padding: 6px 12px;

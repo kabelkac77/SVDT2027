@@ -127,8 +127,11 @@ function Badge({ value }: { value: string }) {
   );
 }
 // Actions that would unmount these editors wait until the user saves or cancels.
+// An unchanged inline editor (data-clean) is closed instead of blocking.
 const unfinishedSelector =
-  "#content .partner-inline-editor, #content .partner-amount-form, #content .pt-panel form";
+  "#content .partner-inline-editor:not([data-clean]), #content .partner-amount-form, #content .pt-panel form:not([data-clean])";
+// Any open list editor, also an unchanged one: the list allows only one.
+const listEditorSelector = "#content .pt-panel form";
 const unfinishedHint =
   "Rozepsanou úpravu nejprve ulož, nebo ji zruš (Uložit / Zrušit). Do té doby nelze měnit zobrazení, filtry, ročník ani přejít jinam.";
 const themeKey = "svdt-color-theme";
@@ -756,6 +759,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
           maxLength: 300,
         }}
         value={record.next_step ?? ""}
+        canOpen={() => !keepListWork()}
         onFinish={
           canEdit
             ? (value, edit) =>
@@ -786,6 +790,12 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   }
   async function saveInline(prospect: Prospect, patch: Partial<PartnerInput>) {
     if (!data || inlineLock.current) return false;
+    // Refused before anything is written or kept: the control shows the
+    // stored value again and the other editor stays mounted.
+    if (competingWork(prospect.id, patch)) {
+      setWorkHint(unfinishedHint);
+      return false;
+    }
     const next = editInline(prospect, patch)!;
     inlineLock.current = true;
     setInlineSaving(prospect.id);
@@ -818,6 +828,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       setDraft(null);
     }
     if (view === "partners" && !selected) listReturn.current = listPosition(id);
+    setEditingNote(null);
     setPartnerFinance(finance);
     setFromFulfillments(false);
     setFocusDeliverable(null);
@@ -829,21 +840,50 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     data && edition ? fulfillmentRows(data, editionId, todayPrague()) : [];
   const openFulfillments = fulfillmentList.filter((row) => row.open).length;
   const [workHint, setWorkHint] = useState("");
-  useEffect(() => {
-    if (!workHint) return;
-    function check() {
-      if (!document.querySelector(unfinishedSelector)) setWorkHint("");
-    }
-    document.addEventListener("focusin", check);
-    return () => document.removeEventListener("focusin", check);
-  }, [workHint]);
-  // Open local editors, unsaved row changes or a running inline save.
+  // Open local editors with changes, unsaved row changes or a running save.
+  // A clean note or an unchanged inline editor is not unfinished work.
   function openWork() {
     return (
       Object.keys(inlineEdits).length > 0 ||
-      editingNote !== null ||
       !!inlineSaving ||
       !!document.querySelector(unfinishedSelector)
+    );
+  }
+  function hintedWork() {
+    return openWork() || !!document.querySelector(listEditorSelector);
+  }
+  const hintCheck = useRef(hintedWork);
+  useLayoutEffect(() => {
+    hintCheck.current = hintedWork;
+  });
+  useEffect(() => {
+    if (!workHint) return;
+    // The hint disappears as soon as the editor is saved or cancelled.
+    function check() {
+      if (!hintCheck.current()) setWorkHint("");
+    }
+    check();
+    const root = document.getElementById("content");
+    const observer = new MutationObserver(check);
+    if (root) observer.observe(root, { childList: true, subtree: true });
+    document.addEventListener("focusin", check);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("focusin", check);
+    };
+  }, [workHint]);
+  // A row change while another list editor is open could filter out or
+  // re-render that editor. A field's own pending change may still be saved.
+  function competingWork(prospectId: string, patch: Partial<PartnerInput>) {
+    if (document.querySelector(listEditorSelector)) return true;
+    const own = Object.keys(patch);
+    return Object.entries(inlineEdits).some(([id, edit]) =>
+      Object.keys(edit).some(
+        (key) =>
+          key !== "version" &&
+          key !== "organization_version" &&
+          (id !== prospectId || (own.length > 0 && !own.includes(key))),
+      ),
     );
   }
   // Refuses an action that would discard an open editor and says why.
@@ -853,6 +893,12 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       setWorkHint("");
       return false;
     }
+    setWorkHint(unfinishedHint);
+    return true;
+  }
+  // The list allows one open editor at a time; the detail may keep several.
+  function keepListWork() {
+    if (!document.querySelector(listEditorSelector)) return keepWork();
     setWorkHint(unfinishedHint);
     return true;
   }
@@ -868,6 +914,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     next: "partners" | "fulfillments" | "intake" | "finance",
   ) {
     if (keepWork() || !canLeave()) return false;
+    setEditingNote(null);
     detailEditing.current = false;
     setView(next);
     setDraft(null);
@@ -908,6 +955,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   }
   function changeEdition(id: string) {
     setInlineEdits({});
+    setEditingNote(null);
     setEditionId(id);
     setBudgetPartner(null);
     setSelected(null);
@@ -1096,6 +1144,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   onClick={() => {
                     if (keepWork()) return;
                     setInlineEdits({});
+                    setEditingNote(null);
                     resetDemo();
                     localStorage.removeItem(financeKey);
                     setView("partners");
@@ -1126,7 +1175,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
               </div>
             )}
             {workHint && (
-              <p className="notice" role="alert">
+              <p className="notice pv9-work-hint" role="alert">
                 {workHint}
               </p>
             )}
@@ -1298,7 +1347,9 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   disabled={!!inlineSaving || loading}
                   fullTable={showFullTable}
                   onFullTable={() => {
-                    if (!keepWork()) setShowFullTable((shown) => !shown);
+                    if (keepWork()) return;
+                    setEditingNote(null);
+                    setShowFullTable((shown) => !shown);
                   }}
                   onAdd={canEdit ? startQuickCreate : undefined}
                   adding={quick}
@@ -1338,6 +1389,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                         onOpen: openPartner,
                         onSaveInline: saveInline,
                         onFinish: canEdit ? finishPartnerField : undefined,
+                        canStart: () => !keepListWork(),
                         amountEditor: (
                           p: Prospect,
                           o: Data["organizations"][number],
@@ -1363,6 +1415,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                         : undefined
                                   }
                                   disabled={!!inlineSaving || loading}
+                                  canStart={() => !keepListWork()}
                                   onReload={reloadAmounts}
                                   onAccessChange={reloadFinancialAccess}
                                   onDemoEdit={
@@ -1590,6 +1643,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                           : undefined
                                     }
                                     disabled={!!inlineSaving || loading}
+                                    canStart={() => !keepListWork()}
                                     onReload={reloadAmounts}
                                     onAccessChange={reloadFinancialAccess}
                                     onDemoEdit={
@@ -1689,7 +1743,10 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                                             type="button"
                                             className="quiet"
                                             aria-label={`Upravit poznámku: ${o.name}`}
-                                            onClick={() => setEditingNote(p.id)}
+                                            onClick={() => {
+                                              if (!keepListWork())
+                                                setEditingNote(p.id);
+                                            }}
                                             disabled={!!inlineSaving || loading}
                                           >
                                             {p.internal_note

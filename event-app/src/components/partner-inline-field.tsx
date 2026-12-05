@@ -23,11 +23,14 @@ export function PartnerInlineField({
   value,
   formatted,
   onFinish,
+  canOpen,
 }: {
   field: PartnerField;
   value: string;
   formatted?: ReactNode;
   onFinish?: Finish;
+  // Lets the list refuse a second editor while another one is open.
+  canOpen?: () => boolean;
 }) {
   const { label, type, format, noteTarget, options, required, maxLength } =
     field;
@@ -78,6 +81,8 @@ export function PartnerInlineField({
     return (
       <form
         className="partner-inline-editor"
+        // Unchanged, idle and without an unresolved error: safe to close.
+        data-clean={draft === value && !busy && !error ? "" : undefined}
         onSubmit={submit}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
@@ -162,6 +167,7 @@ export function PartnerInlineField({
           : undefined
       }
       onClick={() => {
+        if (canOpen && !canOpen()) return;
         edit.current = { expected: value };
         setDraft(value);
       }}
