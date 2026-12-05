@@ -3,7 +3,8 @@
 ## Aktuální priorita · pouze Partneři
 
 - [x] Implementovat a místně ověřit [Partnery v9 včetně ročníkového Plnění](84-PARTNERI-V9.md).
-- [ ] Ověřit kompatibilitu cíle, připravit samostatné vydání a návrat, projít výsledek před nasazením. Další moduly zatím počkají.
+- [x] Místně vyzkoušet [samostatné sestavení Partnerů a návrat webových souborů](85-PARTNERI-VYDANI.md).
+- [ ] Ověřit cílovou databázi a přístupy, obnovu zálohy, kompatibilní návrat po nových zápisech a fyzický telefon. Předložit konkrétní rozsah ke schválení. Další moduly zatím počkají.
 
 ## Po kontrole ze 4. prosince 2026
 

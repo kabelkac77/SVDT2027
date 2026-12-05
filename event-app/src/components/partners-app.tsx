@@ -143,6 +143,9 @@ const creationHint =
   "Založení partnera zatím není ověřené. Stiskni Založit – nejprve se ověří původní požadavek a druhá firma nevznikne. Do té doby nelze rychlé založení zavřít ani přejít jinam.";
 // Cancelled quick-create values, kept only in memory (no browser storage).
 type QuickRestore = { values: PartnerInput; expanded: boolean };
+// Separate Partners release: the manual Budget screen and budget_items stay
+// out of this build. Permissions are still enforced by the database.
+const partnersOnly = process.env.NEXT_PUBLIC_PARTNERS_ONLY === "true";
 const themeKey = "svdt-color-theme";
 function subscribeTheme(notify: () => void) {
   const observer = new MutationObserver(notify);
@@ -484,7 +487,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   const [budgetRevision, setBudgetRevision] = useState(0);
   const reloadBudget = () => setBudgetRevision((revision) => revision + 1);
   useEffect(() => {
-    if (demo || !editionId) return;
+    if (demo || partnersOnly || !editionId) return;
     let active = true;
     let pending = false;
     async function read() {
@@ -941,6 +944,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   function showSection(
     next: "partners" | "fulfillments" | "intake" | "finance",
   ) {
+    if (next === "finance" && partnersOnly && !demo) return false;
     if (keepWork() || !canLeave()) return false;
     setEditingNote(null);
     detailEditing.current = false;
@@ -1115,6 +1119,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
             </button>
           )}
           {!demo &&
+            !partnersOnly &&
             (Object.keys(ledger ?? {}).length > 0 ||
               manualBudget ||
               view === "finance") && (
@@ -1241,7 +1246,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   setView("partners");
                 }}
               />
-            ) : view === "finance" ? (
+            ) : view === "finance" && !partnersOnly ? (
               <PartnerBudget
                 data={data}
                 edition={edition}
