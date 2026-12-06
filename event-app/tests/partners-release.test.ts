@@ -33,13 +33,16 @@ test("Partners release needs neither Crew nor manual budget. Verify catalog chec
       });
     const empty = await check();
     assert.equal(empty.obe_role, false);
-    assert.equal(empty.chybi_funkce.length, 9);
+    assert.equal(empty.chybi_funkce.length, 13);
     await db.exec(`create schema auth; create table auth.users(id uuid primary key);
  create role authenticated; create role anon;
  grant usage on schema public,auth to authenticated;
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;`);
-    const files = ledgerMigrations.filter((name) => name.includes("_partner"));
-    assert.equal(files.length, 7);
+    const files = [
+      ...ledgerMigrations.filter((name) => name.includes("_partner")),
+      "202612051500_partner_directory.sql",
+    ];
+    assert.equal(files.length, 8);
     async function migrate(name: string) {
       await db.exec(
         await readFile(
@@ -50,7 +53,7 @@ test("Partners release needs neither Crew nor manual budget. Verify catalog chec
     }
     for (const file of files.slice(0, 2)) await migrate(file);
     const oldSchema = await check();
-    assert.equal(oldSchema.chybi_funkce.length, 7);
+    assert.equal(oldSchema.chybi_funkce.length, 11);
     assert.equal(oldSchema.sloupec_dalsi_krok, false);
     const user = randomUUID(),
       event = randomUUID(),

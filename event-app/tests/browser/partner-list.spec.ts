@@ -118,7 +118,7 @@ test("PL02 status supports multiple choices all none and clear", async ({
   await expect(rows(page)).toHaveCount(1);
   await group(page, "Stav")
     .locator("label")
-    .filter({ hasText: "Oslovený" })
+    .filter({ hasText: /^\s*Oslovený\s*\d*\s*$/ })
     .click();
   await expect(rows(page)).toHaveCount(2);
   await group(page, "Stav").getByText("Vše", { exact: true }).click();

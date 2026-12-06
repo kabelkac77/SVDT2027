@@ -8,12 +8,15 @@ WITH tabulky(jmeno) AS (VALUES
   ('public.organizations'), ('public.people'), ('public.partner_prospects'),
   ('public.edition_partnerships'), ('public.partner_deliverables'),
   ('public.partner_historical_records'), ('public.audit_log'),
-  ('svdt_partners.save_receipts'), ('svdt_finance.partner_grants'),
+  ('svdt_partners.save_receipts'),
+  ('svdt_partners.directory_state'), ('svdt_partners.directory_receipts'), ('svdt_finance.partner_grants'),
   ('svdt_finance.items'), ('svdt_finance.partner_amount_changes'),
   ('svdt_finance.invoices'), ('svdt_finance.invoice_changes'),
   ('svdt_finance.movements'), ('svdt_finance.allocations'), ('svdt_finance.ledger_changes')
 ), rozhrani(podpis) AS (VALUES
-  ('public.save_partner(uuid,jsonb)'), ('public.save_deliverable(uuid,jsonb)'),
+  ('public.save_partner(uuid,jsonb)'),
+  ('public.directory_blocked(public.partner_prospects)'), ('public.partner_directory(uuid,uuid)'), ('public.change_partner_directory(uuid,uuid,text,jsonb)'),
+  ('public.open_partner_year(uuid,uuid)'), ('public.save_deliverable(uuid,jsonb)'),
   ('public.partner_amounts(uuid)'),
   ('public.save_partner_amount(uuid,uuid,text,bigint,integer,uuid)'),
   ('public.partner_invoices(uuid)'),

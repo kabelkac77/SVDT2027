@@ -13,7 +13,7 @@ export const fulfillmentStatuses = [
 ] as const;
 export type Status = (typeof statuses)[number];
 export const statusLabels: Record<Status, string> = {
-  neosloven: "Kandidát",
+  neosloven: "Neoslovený",
   osloven: "Oslovený",
   "řeší se": "Řeší se",
   potvrzen: "Potvrzeno",
@@ -38,6 +38,7 @@ export function partnerAuditSnapshot(data: unknown) {
 }
 export type FulfillmentStatus = (typeof fulfillmentStatuses)[number];
 export type Edition = {
+  event_id?: string;
   id: string;
   name: string;
   year: number;
@@ -60,6 +61,8 @@ export type Organization = {
   version: number;
 };
 export type Prospect = {
+  directory_blocked?: boolean;
+  category?: string;
   id: string;
   edition_id: string;
   organization_id: string;
@@ -197,7 +200,7 @@ export const emptyPartner = (): PartnerInput => ({
   contact_email: "",
   contact_phone: "",
   owner_id: "",
-  status: "",
+  status: "neosloven",
   internal_note: "",
   next_contact_on: "",
   next_step: "",
@@ -268,6 +271,8 @@ export function validateDeliverable(d: DeliverableInput) {
 export function message(error: unknown) {
   const e = error as { message?: string; code?: string };
   const text = e?.message || String(error);
+  if (text.includes("DIRECTORY_BLOCKED"))
+    return "Firma je označená jako trvale neoslovovaná. Správce ji může vrátit v adresáři.";
   if (text.includes("VERSION_CONFLICT"))
     return "Záznam mezitím upravil někdo jiný. Načti aktuální data a zkontroluj změny.";
   if (e?.code === "23505" || text.includes("DUPLICATE"))

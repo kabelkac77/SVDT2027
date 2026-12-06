@@ -10,6 +10,7 @@ export default defineConfig({
     env: { ...webServer.env, NEXT_PUBLIC_APP_STAGE: "test" },
   },
   testMatch: [
+    "directory.spec.ts",
     "partner-list.spec.ts",
     "workspace-polish.spec.ts",
     "browser-extension.spec.ts",

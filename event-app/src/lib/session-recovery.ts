@@ -30,6 +30,7 @@ const readRpcs = new Set([
   "crew_transfer_history_index",
   "crew_transfer_history_row",
   "operations_registration_access",
+  "partner_directory",
   "partner_amounts",
   "partner_invoices",
   "partner_ledger",
