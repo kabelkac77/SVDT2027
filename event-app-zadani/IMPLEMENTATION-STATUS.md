@@ -1,5 +1,9 @@
 # Stav implementace
 
+## 6. prosince 2026 · Adresář Partnerů v provozu na testovacím webu
+
+Sdílená databáze má migraci adresáře. Na [testovacím webu](https://svdtpribram.cz/aplikace-test/) běží samostatní Partneři z commitu `ebb2950`. Úpravy evidence jsou opět povolené. Prošly obě obnovy databáze, kontrola stažených záloh, kontrola souborů webu a šest scénářů prohlížeče. Rozsah ověření a zbývající přejímku popisuje [záznam vydání](86-ADRESAR-A-HISTORIE.md#vydání-6-prosince-2026).
+
 ## 5. prosince 2026 · Adresář Partnerů ve vývoji
 
 Na samostatné vydání Partnerů [107](https://github.com/kabelkac77/SVDT2027/pull/107) navazuje [adresář a historie spolupráce](86-ADRESAR-A-HISTORIE.md). Stav starší přípravy vydání níže je historický. Pracovní seznam 2027 není ověřeným výsledkem roku 2026. Přihlášení do dosavadní aplikace uživatel potvrdil.

@@ -1,6 +1,17 @@
 # 86 · Adresář, ročníky a historie spolupráce
 
-5. prosince 2026 · Navazuje na [samostatné vydání Partnerů](85-PARTNERI-VYDANI.md). Změna pro vývoj a kontrolu. Živou databázi, členství ani stavy existujících firem tato karta nemění bez samostatného vydání.
+Navazuje na [samostatné vydání Partnerů](85-PARTNERI-VYDANI.md).
+
+## Vydání 6. prosince 2026
+
+Na [testovacím webu](https://svdtpribram.cz/aplikace-test/) běží adresář ze [schváleného sestavení](https://github.com/kabelkac77/SVDT2027/commit/ebb2950e8820b89ac00d3a39d9ad02087d8f8827) z PR 109. Web používá sdílenou evidenci. V Partnerech otevři **Adresář**. Pro výběr starších firem použij **K projití**. Nově zařazená firma začíná jako **Neoslovený**.
+
+- Ve sdílené databázi proběhla migrace `202612051500_partner_directory.sql`. Při dalším vydání ji přeskočit. Před potvrzením i po něm prošlo porovnání původních dat včetně stavů, členství a finančních přístupů. V databázi proběhla kontrola čtení v roli správce. Data API odmítlo oba anonymní dotazy.
+- Oba šifrované databázové snímky prošly obnovou v oddělené databázi. Před změnou se shodovalo 60 porovnávaných tabulek, po změně 62 včetně obou tabulek adresáře. Obě vzdálené kopie se po stažení shodovaly s místními. Jde o zálohy tohoto vydání. Soukromý protokol obsahuje otisky a postup návratu.
+- Na hostingu se ověřilo 71 souborů včetně místního `.htaccess`, z toho 70 přes HTTPS. Přenos zahrnoval čtyři nové soubory a deset vstupních souborů Partnerů a dema. Při návratu webu zachovat ochranu historie a před povolením práce prověřit trvalé neoslovování, které starší rozhraní nezobrazuje.
+- Na nasazeném sestavení prošlo šest scénářů v Chrome. Přihlašovací obrazovka a průchod demem byly ověřeny při šířkách 390 a 1440 px. Kontrola při 320 px zahrnula odvolání neoslovování a neznámou částku. Ztracenou odpověď a jediné přidání ověřil prohlížeč s fiktivním účtem a izolovanou databází.
+
+Zbývá průchod po přihlášení skutečným účtem na telefonu. Doplnění historických podkladů a případná oprava převzatých stavů mají samostatný postup níže.
 
 ## Pracovní postup
 
@@ -64,5 +75,7 @@ Tato část je zadání pro další kartu. Jeden člověk může mít více prac
 Nejdřív soukromě oddělit nezměněné převzaté stavy od pozdějších ručních zápisů. Zvlášť ukázat firmy s potvrzením, plněním, platbou, fakturou, novou poznámkou či termínem. Bez doloženého původu označit k rozhodnutí. Předložit náhled po ročnících a výjimkách. Pro schválenou množinu zachovat verze, historii a vazby. Při mezitím změněném záznamu jej znovu předložit. Tato karta neobsahuje hromadný přepis.
 
 ## Vydání a návrat
+
+Následující postup vznikl před vydáním. Pro nasazenou verzi platí [výsledek z 6. prosince](#vydání-6-prosince-2026). Na tomto cíli už migrace adresáře proběhla.
 
 Před DDL ověřit projekt, stav katalogu, migrace, souběžné registrace, úplnost zálohy včetně soukromých schémat a obnovu mimo provoz. Nová migrace `202612051500_partner_directory.sql` navazuje na partnerské platby a stavy. Dříve aplikované migrace nepouštět znovu. Přehled migračních souborů není povolení k aktivaci. Po migraci ověřit katalog a oddělené účty, omezení přímého čtení historie, nový rok, kategorii, opakování při ztrátě odpovědi a mobil. Teprve potom schválené samostatné sestavení Partnerů. Při potížích zastavit zápisy, ověřit výsledky a vrátit pouze kompatibilní web. Zachovat historii, potvrzení požadavků a zpřísněná oprávnění. Databázi automaticky nevracet přes novější práci.

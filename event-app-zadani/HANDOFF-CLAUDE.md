@@ -1,5 +1,7 @@
 # Předání organizační aplikace SVDT do Claude Code
 
+**Provoz od 6. prosince 2026.** Na testovacím webu běží adresář Partnerů z commitu `ebb2950`. Sdílená databáze už obsahuje migraci `202612051500_partner_directory.sql`. Další práci začni [záznamem vydání](86-ADRESAR-A-HISTORIE.md#vydání-6-prosince-2026) a kontrolou aktuálního stavu obou pracovních kopií.
+
 **Aktuální návaznost 5. prosince 2026.** Na větev samostatných Partnerů z [PR 107](https://github.com/kabelkac77/SVDT2027/pull/107) navazuje [adresář a historie](86-ADRESAR-A-HISTORIE.md), [zadání 108](https://github.com/kabelkac77/SVDT2027/issues/108). Pro další práci ověř skutečný stav větví a obě místní kopie. Starší odkazy níže popisují předchozí etapy. Neaplikuj automaticky žádnou migraci ani změnu stavů.
 
 ## Jak pracujeme od 4. 12. 2026
