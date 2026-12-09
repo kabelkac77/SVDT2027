@@ -178,6 +178,14 @@
         "202612011830_partner_ledger.sql"
       ],
       "autoApply": false
+    },
+    {
+      "name": "202612091410_partner_owner_policy.sql",
+      "sha256": "e336bf954d08effaf3d94d7e876c367f67b933c79157b8ba724a383edc93dfba",
+      "dependsOn": [
+        "202612051500_partner_directory.sql"
+      ],
+      "autoApply": false
     }
   ],
   "requiredBeforeDdl": [

@@ -20,6 +20,7 @@ test("Partners release needs neither Crew nor manual budget. Verify catalog chec
       primy_zapis: string[];
       anonym_funkce: string[];
       bez_spusteni_pro_prihlasene: string[];
+      ochrana_prirazeni_partneru: boolean;
       ochrana_stare_verze: boolean;
       sloupec_dalsi_krok: boolean;
       obe_role: boolean;
@@ -33,6 +34,7 @@ test("Partners release needs neither Crew nor manual budget. Verify catalog chec
       });
     const empty = await check();
     assert.equal(empty.obe_role, false);
+    assert.equal(empty.ochrana_prirazeni_partneru, false);
     assert.equal(empty.chybi_funkce.length, 13);
     await db.exec(`create schema auth; create table auth.users(id uuid primary key);
  create role authenticated; create role anon;
@@ -41,8 +43,9 @@ test("Partners release needs neither Crew nor manual budget. Verify catalog chec
     const files = [
       ...ledgerMigrations.filter((name) => name.includes("_partner")),
       "202612051500_partner_directory.sql",
+      "202612091410_partner_owner_policy.sql",
     ];
-    assert.equal(files.length, 8);
+    assert.equal(files.length, 9);
     async function migrate(name: string) {
       await db.exec(
         await readFile(
@@ -89,8 +92,11 @@ test("Partners release needs neither Crew nor manual budget. Verify catalog chec
       next_contact_on: "",
     };
     const id = await save(original);
-    for (const file of files.slice(2)) await migrate(file);
+    for (const file of files.slice(2, -1)) await migrate(file);
+    assert.equal((await check()).ochrana_prirazeni_partneru, false);
+    await migrate(files[files.length - 1]);
     const ready = await check();
+    assert.equal(ready.ochrana_prirazeni_partneru, true);
     assert.ok(
       ready.obe_role && ready.sloupec_dalsi_krok && ready.ochrana_stare_verze,
     );

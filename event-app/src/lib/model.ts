@@ -268,9 +268,14 @@ export function validateDeliverable(d: DeliverableInput) {
   if (d.evidence_url && !isHttpUrl(d.evidence_url))
     throw Error("Důkaz musí být úplná https:// nebo http:// adresa.");
 }
+export const partnerOwnerAdminRequired = "PARTNER_OWNER_ADMIN_REQUIRED";
+
 export function message(error: unknown) {
   const e = error as { message?: string; code?: string };
   const text = e?.message || String(error);
+  // Must precede the generic 42501 handling below.
+  if (text === partnerOwnerAdminRequired)
+    return "Změnu odpovědné osoby u tohoto partnera může potvrdit správce ročníku.";
   if (text.includes("DIRECTORY_BLOCKED"))
     return "Firma je označená jako trvale neoslovovaná. Správce ji může vrátit v adresáři.";
   if (text.includes("VERSION_CONFLICT"))

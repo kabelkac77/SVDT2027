@@ -1,5 +1,10 @@
 import { PartnerWriteRejected } from "./backend";
-import { partnerWriteScope, validatePartner, type PartnerInput } from "./model";
+import {
+  partnerOwnerAdminRequired,
+  partnerWriteScope,
+  validatePartner,
+  type PartnerInput,
+} from "./model";
 
 export type PartnerFieldKey = Exclude<
   keyof PartnerInput,
@@ -66,8 +71,9 @@ export async function savePartnerFieldEdit({
       // Session and permission failures can occur before consulting receipts.
       if (error instanceof PartnerWriteRejected) {
         if (
-          error.code !== "42501" &&
-          !(replay && error.code.startsWith("SVDT_SESSION_"))
+          error.message === partnerOwnerAdminRequired ||
+          (error.code !== "42501" &&
+            !(replay && error.code.startsWith("SVDT_SESSION_")))
         )
           edit.pending = undefined;
         throw error;

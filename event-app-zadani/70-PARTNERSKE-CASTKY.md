@@ -14,6 +14,10 @@ Přístupová tabulka `svdt_finance.partner_grants` rozlišuje čtení a zápis.
 
 Čtecí RPC vrací pouze povolené řádky vybraného ročníku. Při chybě finanční služby se v seznamu zobrazí vysvětlení s možností opakovat načtení. Zápisové RPC kontroluje účet, ročník, rozsah a verzi položky. Každé uložení zachová původní i novou hodnotu, autora a identifikátor požadavku v `svdt_finance.partner_amount_changes`. Tento finanční audit zároveň slouží k rozpoznání opakovaného požadavku. Do obecné partnerské historie se finanční hodnoty nekopírují.
 
+U již existujícího partnera potvrzuje změnu odpovědnosti správce ročníku, pokud dosavadní nebo nová odpovědná osoba má v daném ročníku finanční rozsah vázaný na své partnery. Pravidlo vynucuje databáze. Běžné úpravy včetně poznámek zůstávají dostupné podle stávajících rolí. Založení nového oslovení dál respektuje pravidla výběru odpovědné osoby.
+
+Pro další vydání je připravena samostatná migrace `202612091410_partner_owner_policy.sql`. Její aktivaci lze ověřit čtecí kontrolou katalogu `event-app/supabase/partners-preflight-readonly.sql` a následnou provozní přejímkou schválených rolí.
+
 ## Přejímka
 
 | Průchod v odděleném místním prostředí | Výsledek |
