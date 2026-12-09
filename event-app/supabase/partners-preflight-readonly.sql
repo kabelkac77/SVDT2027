@@ -50,6 +50,13 @@ SELECT pg_catalog.json_build_object(
   'chybi_funkce', ARRAY(SELECT podpis FROM f WHERE oid IS NULL ORDER BY 1),
   'anonym_funkce', ARRAY(SELECT podpis FROM f WHERE anonym ORDER BY 1),
   'bez_spusteni_pro_prihlasene', ARRAY(SELECT podpis FROM f WHERE NOT f.prihlaseny ORDER BY 1),
+  'ochrana_prirazeni_partneru', EXISTS (
+    SELECT 1 FROM pg_catalog.pg_trigger tr
+    WHERE tr.tgrelid=pg_catalog.to_regclass('public.partner_prospects')
+      AND tr.tgname='partner_owner_change_permission'
+      AND tr.tgfoid=pg_catalog.to_regprocedure('svdt_partners.require_partner_owner_change()')
+      AND tr.tgenabled IN ('O','A') AND NOT tr.tgisinternal
+  ),
   'ochrana_stare_verze', EXISTS(SELECT 1 FROM f WHERE ochrana_stare_verze),
   'otisky_pro_porovnani', (SELECT pg_catalog.json_object_agg(split_part(podpis,'(',1),otisk ORDER BY podpis) FROM f WHERE oid IS NOT NULL)
 ) AS kontrola_partneru

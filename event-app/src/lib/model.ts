@@ -271,6 +271,9 @@ export function validateDeliverable(d: DeliverableInput) {
 export function message(error: unknown) {
   const e = error as { message?: string; code?: string };
   const text = e?.message || String(error);
+  // Must precede the generic 42501 handling below.
+  if (text.includes("PARTNER_OWNER_ADMIN_REQUIRED"))
+    return "Změnu odpovědné osoby u tohoto partnera může potvrdit správce ročníku.";
   if (text.includes("DIRECTORY_BLOCKED"))
     return "Firma je označená jako trvale neoslovovaná. Správce ji může vrátit v adresáři.";
   if (text.includes("VERSION_CONFLICT"))

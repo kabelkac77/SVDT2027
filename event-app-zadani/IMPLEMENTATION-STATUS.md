@@ -1,5 +1,11 @@
 # Stav implementace
 
+## 9. prosince 2026 · Ochrana finančního rozsahu Partnerů
+
+Na [kontrolu #110](https://github.com/kabelkac77/SVDT2027/issues/110) navazuje samostatná ochrana změn odpovědnosti. Předání, které se dotýká finančního rozsahu vázaného na svěřené partnery, potvrzuje správce stejného ročníku. Databáze vyžaduje oprávnění při uložení a klient předá srozumitelné vysvětlení. [Pravidla v Partnerech](70-PARTNERSKE-CASTKY.md).
+
+Úprava je připravená ve vývojové větvi a ověřovaná na fiktivních účtech. Provozní aktivace a případná změna práv účtů se schvalují samostatně.
+
 ## 6. prosince 2026 · Adresář Partnerů v provozu na testovacím webu
 
 Sdílená databáze má migraci adresáře. Na [testovacím webu](https://svdtpribram.cz/aplikace-test/) běží samostatní Partneři z commitu `ebb2950`. Úpravy evidence jsou opět povolené. Prošly obě obnovy databáze, kontrola stažených záloh, kontrola souborů webu a šest scénářů prohlížeče. Rozsah ověření a zbývající přejímku popisuje [záznam vydání](86-ADRESAR-A-HISTORIE.md#vydání-6-prosince-2026).

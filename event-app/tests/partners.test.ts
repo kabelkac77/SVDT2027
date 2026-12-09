@@ -1,7 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { freshDemo, readDemo } from "../src/lib/demo";
-import { historicalAmount, PartnerHistoricalRecord } from "../src/lib/model";
+import {
+  historicalAmount,
+  message,
+  PartnerHistoricalRecord,
+} from "../src/lib/model";
 
 test("historical totals distinguish unknown, zero and overlapping source rows", () => {
   const row: PartnerHistoricalRecord = {
@@ -21,6 +25,24 @@ test("historical totals distinguish unknown, zero and overlapping source rows", 
   assert.equal(
     historicalAmount([row, { ...row, id: "h2", cash_amount_czk: 1234 }]),
     null,
+  );
+});
+
+test("owner change rejection points to the edition admin before generic 42501", () => {
+  const text = message({
+    message: "PARTNER_OWNER_ADMIN_REQUIRED",
+    code: "42501",
+  });
+  assert.match(text, /správce ročníku/);
+  assert.doesNotMatch(text, /finanč|oprávnění/i);
+  assert.notEqual(text, message({ message: "jiné", code: "42501" }));
+  assert.equal(
+    message({ message: "jiné", code: "42501" }),
+    "K této změně nemáš oprávnění. Obnov data nebo kontaktuj správce.",
+  );
+  assert.equal(
+    message({ message: "ACCESS_DENIED" }),
+    "K této změně nemáš oprávnění. Obnov data nebo kontaktuj správce.",
   );
 });
 
