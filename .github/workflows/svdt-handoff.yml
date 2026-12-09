@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "event-app/tools/claude_handoff.py"
+      - "event-app/tools/partner_history_compare.py"
+      - "event-app/tests/partner_history_compare_test.py"
       - "event-app/tools/review_receipt.py"
       - "event-app/tests/claude_handoff_test.py"
       - "event-app/tests/review_receipt_test.py"
@@ -39,6 +41,8 @@ on:
     branches: [main]
     paths:
       - "event-app/tools/claude_handoff.py"
+      - "event-app/tools/partner_history_compare.py"
+      - "event-app/tests/partner_history_compare_test.py"
       - "event-app/tools/review_receipt.py"
       - "event-app/tests/claude_handoff_test.py"
       - "event-app/tests/review_receipt_test.py"
@@ -85,6 +89,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Nainstalovat knihovnu pro místní porovnání XLSX
+        run: python3 -m pip install openpyxl==3.1.5
       - name: Ověřit hostitelské kontroly na fiktivních datech
         run: python3 -B -m unittest discover -s event-app/tests -p '*_test.py' -v
       - uses: actions/setup-node@v4

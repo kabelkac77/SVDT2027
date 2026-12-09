@@ -1,5 +1,11 @@
 # Stav implementace
 
+## 9. prosince 2026 · Srovnání verzí historie Partnerů
+
+Nástroj k [#111](https://github.com/kabelkac77/SVDT2027/issues/111) vytváří místní přehled změn v XLSX. Claude Code připravil implementaci a syntetické testy. Codex ověřil práci s přesunutými řádky, nejednoznačnými zdroji, změnami částek a HTML výstupem. Při kontrole opravil hlášení nezměněných duplicit a párování při vzorcích či chybách Excelu a ověřil zachování odstavců v poznámkách. [Spuštění a hranice přehledu](86-ADRESAR-A-HISTORIE.md#porovnání-dvou-verzí-excelu).
+
+Porovnání probíhá mimo aplikaci a výstup slouží ke schválení. Změny v provozní databázi, role a nasazení nejsou součástí tohoto vydání.
+
 ## 6. prosince 2026 · Adresář Partnerů v provozu na testovacím webu
 
 Sdílená databáze má migraci adresáře. Na [testovacím webu](https://svdtpribram.cz/aplikace-test/) běží samostatní Partneři z commitu `ebb2950`. Úpravy evidence jsou opět povolené. Prošly obě obnovy databáze, kontrola stažených záloh, kontrola souborů webu a šest scénářů prohlížeče. Rozsah ověření a zbývající přejímku popisuje [záznam vydání](86-ADRESAR-A-HISTORIE.md#vydání-6-prosince-2026).

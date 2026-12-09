@@ -5,6 +5,7 @@
 - [x] Připravit ve vývoji [adresář, výběr do ročníku, kategorie a historii](86-ADRESAR-A-HISTORIE.md). Zachovat souběžnou práci na registracích a původní místní dokumenty.
 - [x] Po schválení aktualizovat sdílenou databázi a nasadit adresář na testovací web. Ověřit obnovu včetně nových tabulek, vzdálené kopie a postup návratu webu. [Záznam vydání](86-ADRESAR-A-HISTORIE.md#vydání-6-prosince-2026).
 - [ ] Projít adresář na telefonu po skutečném přihlášení. Před založením dalšího společného ročníku ověřit návaznost registrací a děděné role.
+- [x] Připravit a ověřit [místní porovnání původní a doplněné kopie Excelu](86-ADRESAR-A-HISTORIE.md#porovnání-dvou-verzí-excelu). Zadání [#111](https://github.com/kabelkac77/SVDT2027/issues/111).
 - [ ] Po dodání podkladů soukromě porovnat rok 2026 a následně starší roky. Předložit neshody, duplicity a neověřené částky. Připravit oddělený náhled případné opravy stavů roku 2027. Do té doby je zachovat.
 - [ ] Po dokončení Partnerů navázat adresářem Crew podle dokumentu 86. Bez automatického importu lidí a přístupů.
 

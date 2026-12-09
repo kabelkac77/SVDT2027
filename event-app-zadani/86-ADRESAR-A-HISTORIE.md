@@ -44,6 +44,23 @@ Místní nástroj `event-app/tools/partner_history_review.py` přijímá cestu k
 
 Každá položka má dohledatelný zdroj, u více položek na řádku i označení pole. Druhy jsou received, refund, estimate, agreed, invoice, barter a unknown. U vratky se uvede kladná velikost. Prázdné ocenění barteru je přípustné. Ověření yes patří pouze k doloženým údajům. Kontrola označí chybějící identity, opakované zdroje, možné překryvy a nejasné hodnoty. Formálně správný identifikátor ještě nemusí být správná firma. Report je soukromý, nic nezapisuje do databáze a negeneruje souhlas s importem.
 
+### Porovnání dvou verzí Excelu
+
+Nástroj `event-app/tools/partner_history_compare.py` vytvoří český HTML přehled pro schválení změn mezi původní a doplněnou kopií XLSX. Spusť ho ze složky aplikace v prostředí s knihovnou `openpyxl` (ověřeno s verzí 3.1.5).
+
+```sh
+python3 tools/partner_history_compare.py puvodni.xlsx doplnena.xlsx prehled.html
+python3 -B tests/partner_history_compare_test.py
+```
+
+Porovnávají se ročníkové listy 2018–2027, Další firmy, Bez roku a Podklady. Nástroj hledá hlavičky v prvních 15 řádcích. Přesun celého řádku, sloupce nebo listu nezakládá změnu. Odvozený list Přehled se vynechává. Chybějící povinný list nebo hlavička porovnání zastaví. Nepokryté listy či vyplněné sloupce jsou v přehledu výjimek.
+
+V rámci listu má přednost jednoznačný shodný zdroj. Jinak se páruje podle jednoznačného názvu bez ohledu na velikost písmen a rozdíly v mezerách. Na listu Podklady tvoří klíč kombinace sešitu, listu a kódu řádku. U nezměněných duplicit se ověřuje shoda celých řádků. Rozporné zdroje, nejednoznačné změny, možné přejmenování, vzorce a chyby Excelu vyžadují ruční posouzení.
+
+V přehledu jsou staré a nové hodnoty s číslem řádku a zdrojem, přidané či chybějící řádky a položky k ruční kontrole. Nula se liší od prázdné částky. Peníze, účel částky a barter se sledují samostatně. Úhradu ověř podle jejího doložení. Shoda názvu nebo zdroje znamená párování mezi kopiemi sešitu a sama nepotvrzuje identitu v aplikaci.
+
+Nástroj čte XLSX bez přepočtu vzorců a bez připojení k databázi. HTML ukládá jako nový soubor s oprávněním pouze pro vlastníka mimo Git. Z přehledu lze schválit změny k dalšímu zpracování. Případný import má vlastní postup a schválení.
+
 Před rekonstrukcí spojit report s existujícími historickými řádky i skutečnými pohyby. U překryvů ponechat důkazy a vybrat jediný započtený údaj. Zvlášť předložit nejisté identity, částky bez dokladů a sdílené příspěvky. Teprve po náhledu, souhlasu, záloze a zkoušce na kopii doplnit ověřenou skutečnost a následně rok uzamknout. Nedoložené historie nevytvářet. Opravy a případné pozdní úhrady vyžadují auditovaný postup.
 
 ## Navazující Crew a Brigády
