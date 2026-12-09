@@ -438,3 +438,68 @@ test("cancellation does not turn a still unresolved request into a write", async
     await db.close();
   }
 });
+
+const ownerPolicyMessage =
+  "Změnu odpovědné osoby u tohoto partnera může potvrdit správce ročníku.";
+
+async function rejectNextOwnerChange(page: Page) {
+  await page.route(
+    "**/rest/v1/rpc/save_partner",
+    (route) =>
+      route.fulfill({
+        status: 403,
+        json: { code: "42501", message: "PARTNER_OWNER_ADMIN_REQUIRED" },
+      }),
+    { times: 1 },
+  );
+}
+
+test("a rejected owner change restores the table and leaves other fields editable", async ({
+  page,
+}) => {
+  const database = await seed();
+  try {
+    await signInLedger(page, f.member, database);
+    await page.getByRole("button", { name: "Všechny sloupce", exact: true }).click();
+    await rejectNextOwnerChange(page);
+    const owner = page.getByLabel(`Owner: ${f.name}`, { exact: true });
+    await owner.selectOption(f.vojta);
+    await expect(page.locator(".banners").getByRole("alert")).toContainText(
+      ownerPolicyMessage,
+    );
+    await expect(owner).toHaveValue(f.vlasta);
+    await expect(
+      page.getByRole("button", { name: `Uložit změny: ${f.name}`, exact: true }),
+    ).toHaveCount(0);
+
+    const status = page.getByLabel(`Stav: ${f.name}`, { exact: true });
+    await status.selectOption("potvrzen");
+    await expect(page.getByText("Řádek byl uložen.")).toBeVisible();
+    await expect(status).toHaveValue("potvrzen");
+    await expect(owner).toHaveValue(f.vlasta);
+  } finally {
+    await database.db.close();
+  }
+});
+
+test("on mobile a rejected owner edit can be cancelled", async ({ page }) => {
+  const database = await seed();
+  const field = "Odpovědná osoba";
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signInLedger(page, f.member, database);
+    await open(page);
+    const editButton = page.getByRole("button", { name: "Upravit odpovědnou osobu", exact: true });
+    await editButton.click();
+    await rejectNextOwnerChange(page);
+    await input(page, field).selectOption(f.vojta);
+    await save(page, field);
+    await expect(editing(page, field).getByRole("alert")).toContainText(ownerPolicyMessage);
+    await editing(page, field).getByRole("button", { name: "Zrušit", exact: true }).click();
+    await expect(input(page, field)).toHaveCount(0);
+    await editButton.click();
+    await expect(input(page, field)).toHaveValue(f.vlasta);
+  } finally {
+    await database.db.close();
+  }
+});

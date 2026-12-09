@@ -38,6 +38,7 @@ import {
   dateLabel,
   emptyPartner,
   message,
+  partnerOwnerAdminRequired,
   partnerInput,
   statuses,
   statusLabel,
@@ -834,6 +835,23 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       await refresh();
       return true;
     } catch (e) {
+      if (
+        e instanceof PartnerWriteRejected &&
+        e.message === partnerOwnerAdminRequired
+      ) {
+        setInlineEdits((edits) => {
+          const { [prospect.id]: rejected, ...rest } = edits;
+          if (!rejected) return edits;
+          const { owner_id: _, version, organization_version, ...fields } =
+            rejected;
+          return Object.keys(fields).length
+            ? {
+                ...rest,
+                [prospect.id]: { ...fields, version, organization_version },
+              }
+            : rest;
+        });
+      }
       setError(message(e));
       return false;
     } finally {
