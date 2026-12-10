@@ -179,3 +179,50 @@ test("Na telefonu lze neoslovování odvolat a neznámá částka zůstane bez h
   await expect(p.getByText("Ceny pro vítěze, ocenění neznámé.")).toBeVisible();
   await fits(p);
 });
+
+test("Na telefonu se adresář po krátkém výpadku čtení znovu načte", async ({
+  page: p,
+}) => {
+  const db = await setupLedgerDatabase();
+  try {
+    await db.db.exec(
+      await readFile(
+        new URL(
+          "../../supabase/migrations/202612051500_partner_directory.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    await p.setViewportSize({ width: 320, height: 740 });
+    await signInLedger(p, f.vojta, db);
+    let directoryUnavailable = true;
+    await p.route("**/rest/v1/rpc/partner_directory", async (r) => {
+      if (directoryUnavailable) return r.abort("connectionreset");
+      const b = r.request().postDataJSON();
+      const [row] = await db.as<{ result: unknown }>(
+        f.vojta,
+        "select partner_directory($1,$2) result",
+        [b.p_edition, b.p_org],
+      );
+      return r.fulfill({ json: row.result });
+    });
+    await button(p, "Adresář").click();
+    const alert = p
+      .getByRole("alert")
+      .filter({ hasText: "Adresář se nepodařilo načíst" });
+    await expect(alert).toBeVisible();
+    await expect(button(p, "Načíst znovu")).toBeVisible();
+    await fits(p);
+    directoryUnavailable = false;
+    await button(p, "Načíst znovu").click();
+    await expect(alert).toHaveCount(0);
+    await p.getByLabel("Hledat firmu nebo IČO").fill("jina");
+    await expect(
+      p.getByRole("checkbox", { name: "Jiná fiktivní firma" }),
+    ).toBeVisible();
+    await fits(p);
+  } finally {
+    await db.db.close();
+  }
+});
