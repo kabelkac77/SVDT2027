@@ -3,7 +3,7 @@ import {
   ledgerFixture as f,
   setupLedgerDatabase,
 } from "../fixtures/partner-ledger-db";
-import { signInLedger } from "./fixtures/partner-ledger";
+import { signInLedger, type LedgerRequest } from "./fixtures/partner-ledger";
 
 const overview = (page: Page) =>
   page.getByRole("region", { name: "Platby a barter" });
@@ -804,3 +804,366 @@ for (const example of [
     },
   );
 }
+
+test("Po úplném obnovení je uložený pokus potvrzený a další shodná platba má nové ID", async ({
+  page,
+}) => {
+  const database = await setupLedgerDatabase();
+  const ids: string[] = [];
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signInLedger(page, f.vlasta, database, {
+      dropReply: (request) => {
+        ids.push(request.p_request);
+        return ids.length === 1;
+      },
+    });
+    await cashCell(page).click();
+    await page
+      .getByRole("button", { name: "Zapsat platbu", exact: true })
+      .click();
+    const date = await label(page, "Datum").inputValue();
+    await label(page, "Částka (Kč)").fill("12 000");
+    await label(page, "Poznámka").fill("Fiktivní příjem");
+    await dialog(page)
+      .getByRole("button", { name: "Uložit", exact: true })
+      .click();
+    await expect(dialog(page).getByRole("alert")).toContainText(
+      "nepodařilo ověřit",
+    );
+    expect(ids).toHaveLength(1);
+    expect(
+      await page.evaluate(() =>
+        Object.entries(localStorage).filter(([key]) =>
+          key.startsWith("svdt:partner-payment:"),
+        ),
+      ),
+    ).toEqual([
+      [
+        ["svdt:partner-payment", f.vlasta, f.edition, f.prospect].join(":"),
+        ids[0],
+      ],
+    ]);
+
+    await page.reload();
+    await cashCell(page).click();
+    await expect(
+      overview(page).getByText(/Původní platba je uložená/),
+    ).toContainText(inCzk("12 000"));
+    await expect(
+      overview(page).getByRole("button", {
+        name: "Zapsat platbu",
+        exact: true,
+      }),
+    ).toHaveCount(0);
+    expect(ids).toHaveLength(1);
+    expect((await database.details(f.vlasta))?.movements).toHaveLength(1);
+
+    await overview(page)
+      .getByRole("button", { name: "Zapsat další platbu" })
+      .click();
+    await label(page, "Datum").fill(date);
+    await label(page, "Částka (Kč)").fill("12 000");
+    await label(page, "Poznámka").fill("Fiktivní příjem");
+    await dialog(page)
+      .getByRole("button", { name: "Uložit", exact: true })
+      .click();
+    await expect(dialog(page)).toHaveCount(0);
+    expect(ids).toHaveLength(2);
+    expect(ids[1]).not.toBe(ids[0]);
+    expect(
+      (await database.details(f.vlasta))?.movements.map(
+        (movement) => movement.amount_minor,
+      ),
+    ).toEqual([1_200_000, 1_200_000]);
+    expect(
+      (
+        await database.db.query(
+          "select request_id from svdt_finance.ledger_changes",
+        )
+      ).rows,
+    ).toEqual(
+      expect.arrayContaining(ids.map((request_id) => ({ request_id }))),
+    );
+    expect(
+      (
+        await database.db.query(
+          "select count(*)::int as count from svdt_finance.ledger_changes",
+        )
+      ).rows,
+    ).toEqual([{ count: 2 }]);
+  } finally {
+    await database.db.close();
+  }
+});
+
+for (const delayed of [false, true]) {
+  test(
+    "Rozpočet po obnově naváže stejným ID" +
+      (delayed ? " i při opožděném původním zápisu" : ""),
+    async ({ page }) => {
+      const database = await setupLedgerDatabase();
+      const attempts: LedgerRequest[] = [];
+      let receiptUnavailable = true;
+      try {
+        await signInLedger(page, f.vojta, database, {
+          dropBeforeWrite: (request) => {
+            attempts.push(request);
+            return attempts.length === 1;
+          },
+          receiptUnavailable: () => receiptUnavailable,
+        });
+        const open = async () => {
+          await budget(page).click();
+          await page.getByRole("button", { name: f.name, exact: true }).click();
+        };
+        await open();
+        await page
+          .getByRole("button", { name: "Zapsat platbu", exact: true })
+          .click();
+        const date = await label(page, "Datum").inputValue();
+        await label(page, "Částka (Kč)").fill("120");
+        await label(page, "Poznámka").fill("Fiktivní platba");
+        await dialog(page)
+          .getByRole("button", { name: "Uložit", exact: true })
+          .click();
+        await expect(dialog(page).getByRole("alert")).toContainText(
+          "nepodařilo ověřit",
+        );
+        expect((await database.details(f.vojta))?.movements).toHaveLength(0);
+
+        await page.reload();
+        await open();
+        await expect(overview(page).getByText(/nelze ověřit/)).toBeVisible();
+        await expect(
+          overview(page).getByRole("button", {
+            name: "Zapsat platbu",
+            exact: true,
+          }),
+        ).toHaveCount(0);
+        expect(attempts).toHaveLength(1);
+        receiptUnavailable = false;
+        await overview(page)
+          .getByRole("button", { name: "Ověřit stav platby" })
+          .click();
+        await expect(
+          overview(page).getByText(/zatím nepotvrdila/),
+        ).toBeVisible();
+        expect(attempts).toHaveLength(1);
+        const resume = overview(page).getByRole("button", {
+          name: "Dokončit původní platbu",
+        });
+        await expect(resume.locator("..")).toHaveCSS("gap", "8px");
+        await resume.click();
+        await expect(label(page, "Částka (Kč)")).toHaveValue("");
+        const [original] = attempts;
+        if (delayed) {
+          await database.write(f.vojta, original.p_change, original.p_request);
+        }
+        await label(page, "Datum").fill(date);
+        await label(page, "Částka (Kč)").fill(delayed ? "121" : "120");
+        await label(page, "Poznámka").fill("Fiktivní platba");
+        await dialog(page)
+          .getByRole("button", { name: "Uložit", exact: true })
+          .click();
+        await expect(dialog(page)).toHaveCount(0);
+        expect(attempts).toHaveLength(2);
+        expect(attempts[1].p_request).toBe(original.p_request);
+        await expect(
+          overview(page).getByText(/Původní platba je uložená/),
+        ).toBeVisible();
+        expect(
+          (await database.details(f.vojta))?.movements.map(
+            (movement) => movement.amount_minor,
+          ),
+        ).toEqual([12000]);
+        expect(
+          (
+            await database.db.query(
+              "select request_id from svdt_finance.ledger_changes",
+            )
+          ).rows,
+        ).toEqual([{ request_id: original.p_request }]);
+      } finally {
+        await database.db.close();
+      }
+    },
+  );
+}
+
+test("Otevřený formulář ve druhé kartě nepřepíše pokus první karty", async ({
+  page,
+  context,
+}) => {
+  const database = await setupLedgerDatabase();
+  const second = await context.newPage();
+  let requests = 0;
+  try {
+    for (const tab of [page, second]) {
+      await signInLedger(tab, f.vlasta, database, {
+        dropReply: () => {
+          requests += 1;
+          return false;
+        },
+      });
+      await cashCell(tab).click();
+      await tab
+        .getByRole("button", { name: "Zapsat platbu", exact: true })
+        .click();
+      await label(tab, "Částka (Kč)").fill("120");
+    }
+    await dialog(page)
+      .getByRole("button", { name: "Uložit", exact: true })
+      .click();
+    await expect(dialog(page)).toHaveCount(0);
+    await dialog(second)
+      .getByRole("button", { name: "Uložit", exact: true })
+      .click();
+    await expect(dialog(second)).toHaveCount(0);
+    await expect(
+      overview(second).getByText(/Původní platba je uložená/),
+    ).toBeVisible();
+    expect(requests).toBe(1);
+    expect(
+      (
+        await database.db.query(
+          "select movement_id from svdt_finance.ledger_changes",
+        )
+      ).rows,
+    ).toHaveLength(1);
+  } finally {
+    await second.close();
+    await database.db.close();
+  }
+});
+
+test("Selhání uložení technického ID zastaví platbu a ponechá ostatní akce", async ({
+  page,
+}) => {
+  const database = await setupLedgerDatabase();
+  let requests = 0;
+  try {
+    await page.addInitScript(() => {
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key.startsWith("svdt:partner-payment:"))
+          throw Error("Fiktivní chyba úložiště");
+        return setItem.call(this, key, value);
+      };
+    });
+    await signInLedger(page, f.vlasta, database, {
+      dropReply: () => {
+        requests += 1;
+        return false;
+      },
+    });
+    await cashCell(page).click();
+    await page
+      .getByRole("button", { name: "Zapsat platbu", exact: true })
+      .click();
+    await label(page, "Částka (Kč)").fill("120");
+    await dialog(page)
+      .getByRole("button", { name: "Uložit", exact: true })
+      .click();
+    await expect(dialog(page).getByRole("alert")).toContainText(
+      "nemůže bezpečně uchovat",
+    );
+    expect(requests).toBe(0);
+    await dialog(page).getByRole("button", { name: "Zrušit" }).click();
+    await page
+      .getByRole("button", { name: "Zapsat barter", exact: true })
+      .click();
+    await label(page, "Popis").fill("Fiktivní ceny");
+    await dialog(page)
+      .getByRole("button", { name: "Uložit", exact: true })
+      .click();
+    await expect(dialog(page)).toHaveCount(0);
+    expect(
+      (await database.details(f.vlasta))?.movements.map(
+        (movement) => movement.kind,
+      ),
+    ).toEqual(["barter"]);
+  } finally {
+    await database.db.close();
+  }
+});
+
+test("Potvrzená platba čeká po obnově na aktuální detail i čistý součet", async ({
+  page,
+}) => {
+  const database = await setupLedgerDatabase();
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const oldDetails = (await database.details(f.vlasta))!;
+    const oldSummary = await database.read(f.vlasta);
+    let staleDetails = false;
+    let staleSummary = false;
+    let requests = 0;
+    await signInLedger(page, f.vlasta, database, {
+      dropReply: () => ++requests === 1,
+      summarySnapshot: () => (staleSummary ? oldSummary : undefined),
+      detailSnapshot: () => (staleDetails ? oldDetails : undefined),
+    });
+    await cashCell(page).click();
+    await startPayment(page, "120");
+    await save(page);
+    await expect(dialog(page).getByRole("alert")).toContainText(
+      "nepodařilo ověřit",
+    );
+
+    staleDetails = staleSummary = true;
+    await page.reload();
+    await cashCell(page).click();
+    const ledger = overview(page);
+    const waiting = ledger.getByText(
+      "Server potvrdil uložení platby. Čekám na aktuální přehled.",
+    );
+    const newPayment = ledger.getByRole("button", {
+      name: /Zapsat (?:další )?platbu/,
+    });
+    const refresh = ledger.getByRole("button", {
+      name: "Obnovit přehled platby",
+    });
+    await expect(waiting).toBeVisible();
+    await expect(newPayment).toHaveCount(0);
+    await expect(ledger.getByText("Žádné evidované pohyby.")).toHaveCount(0);
+    await expect(
+      ledger.locator(".ledger-totals").getByText(inCzk("0")),
+    ).toHaveCount(0);
+    expect(requests).toBe(1);
+
+    staleDetails = false;
+    await refresh.click();
+    await expect(
+      ledger.getByRole("listitem").filter({ hasText: /Platba/ }),
+    ).toHaveCount(1);
+    await expect(waiting).toBeVisible();
+    await expect(newPayment).toHaveCount(0);
+
+    const otherPayment = await database.write(f.vlasta, {
+      kind: "payment",
+      posted_on: "2026-12-01",
+      amount_minor: 30000,
+      note: "",
+    });
+    await database.write(f.vlasta, {
+      kind: "refund",
+      posted_on: "2026-12-01",
+      amount_minor: 5000,
+      note: "",
+      payment_id: otherPayment,
+    });
+    staleSummary = false;
+    await refresh.click();
+    await expect(
+      ledger.locator(".ledger-totals").getByText(inCzk("370")),
+    ).toBeVisible();
+    await expect(waiting).toHaveCount(0);
+    await expect(
+      ledger.getByRole("button", { name: "Zapsat další platbu" }),
+    ).toBeVisible();
+    expect(requests).toBe(1);
+  } finally {
+    await database.db.close();
+  }
+});

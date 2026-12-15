@@ -7,6 +7,7 @@ import type { Data, Edition } from "@/lib/model";
 import { PartnerLedger } from "./partner-ledger";
 
 export function PartnerBudget({
+  actor,
   data,
   edition,
   ledger,
@@ -17,6 +18,7 @@ export function PartnerBudget({
   onPartner,
   manualItems,
 }: {
+  actor: string;
   data: Data;
   edition: Edition;
   ledger: LedgerIndex | undefined;
@@ -127,6 +129,7 @@ export function PartnerBudget({
           )}
           <PartnerLedger
             key={partner.row.prospect_id}
+            actor={actor}
             edition={edition.id}
             row={partner.row}
             summaryUnavailable={unavailable}

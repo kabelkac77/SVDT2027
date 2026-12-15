@@ -18,6 +18,8 @@ export const ledgerMigrations = [
   "202612021000_manual_budget.sql",
 ];
 
+export const paymentRecoveryMigration = "202612151200_partner_payment_recovery.sql";
+
 export const ledgerFixture = {
   vlasta: "10000000-0000-4000-8000-000000000001",
   vojta: "10000000-0000-4000-8000-000000000002",
@@ -48,7 +50,7 @@ export async function setupLedgerDatabase() {
         select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
       $$;
     `);
-    for (const migration of ledgerMigrations) {
+    for (const migration of [...ledgerMigrations, paymentRecoveryMigration]) {
       await db.exec(
         await readFile(
           new URL(`../../supabase/migrations/${migration}`, import.meta.url),

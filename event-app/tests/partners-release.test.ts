@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
-import { ledgerMigrations } from "./fixtures/partner-ledger-db";
+import { ledgerMigrations, paymentRecoveryMigration } from "./fixtures/partner-ledger-db";
 
 test("Partners release needs neither Crew nor manual budget. Verify catalog check and old-client limits", async () => {
   const db = new PGlite();
@@ -35,7 +35,7 @@ test("Partners release needs neither Crew nor manual budget. Verify catalog chec
     const empty = await check();
     assert.equal(empty.obe_role, false);
     assert.equal(empty.ochrana_prirazeni_partneru, false);
-    assert.equal(empty.chybi_funkce.length, 13);
+    assert.equal(empty.chybi_funkce.length, 15);
     await db.exec(`create schema auth; create table auth.users(id uuid primary key);
  create role authenticated; create role anon;
  grant usage on schema public,auth to authenticated;
@@ -44,8 +44,9 @@ test("Partners release needs neither Crew nor manual budget. Verify catalog chec
       ...ledgerMigrations.filter((name) => name.includes("_partner")),
       "202612051500_partner_directory.sql",
       "202612091410_partner_owner_policy.sql",
+      paymentRecoveryMigration,
     ];
-    assert.equal(files.length, 9);
+    assert.equal(files.length, 10);
     async function migrate(name: string) {
       await db.exec(
         await readFile(
@@ -56,7 +57,7 @@ test("Partners release needs neither Crew nor manual budget. Verify catalog chec
     }
     for (const file of files.slice(0, 2)) await migrate(file);
     const oldSchema = await check();
-    assert.equal(oldSchema.chybi_funkce.length, 11);
+    assert.equal(oldSchema.chybi_funkce.length, 13);
     assert.equal(oldSchema.sloupec_dalsi_krok, false);
     const user = randomUUID(),
       event = randomUUID(),
@@ -92,8 +93,13 @@ test("Partners release needs neither Crew nor manual budget. Verify catalog chec
       next_contact_on: "",
     };
     const id = await save(original);
-    for (const file of files.slice(2, -1)) await migrate(file);
+    for (const file of files.slice(2, -2)) await migrate(file);
     assert.equal((await check()).ochrana_prirazeni_partneru, false);
+    await migrate(files[files.length - 2]);
+    assert.deepEqual((await check()).chybi_funkce, [
+      "public.partner_payment_receipt(uuid,uuid,uuid,uuid)",
+      "public.save_partner_payment_attempt(uuid,uuid,uuid,uuid,jsonb)",
+    ]);
     await migrate(files[files.length - 1]);
     const ready = await check();
     assert.equal(ready.ochrana_prirazeni_partneru, true);

@@ -22,7 +22,9 @@ WITH tabulky(jmeno) AS (VALUES
   ('public.partner_invoices(uuid)'),
   ('public.save_partner_invoice(uuid,uuid,uuid,text,date,date,bigint,text,integer,uuid)'),
   ('public.partner_ledger(uuid)'), ('public.partner_ledger_details(uuid,uuid)'),
-  ('public.save_partner_ledger(uuid,uuid,uuid,jsonb)')
+  ('public.save_partner_ledger(uuid,uuid,uuid,jsonb)'),
+ ('public.partner_payment_receipt(uuid,uuid,uuid,uuid)'),
+ ('public.save_partner_payment_attempt(uuid,uuid,uuid,uuid,jsonb)')
 ), prava AS (
   SELECT pg_catalog.to_regrole('anon') AS anon, pg_catalog.to_regrole('authenticated') AS prihlaseny
 ), t AS (

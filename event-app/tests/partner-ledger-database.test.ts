@@ -251,3 +251,72 @@ test("database scopes movements and summaries by finance grant, owner and editio
     await db.close();
   }
 });
+
+test("potvrzení platby je omezené účtem, ročníkem, partnerem a aktuálním grantem", async () => {
+  const database = await setupLedgerDatabase();
+  const { db, as } = database;
+  const request = crypto.randomUUID();
+  const p = {
+    kind: "payment",
+    amount_minor: 12000,
+    posted_on: "2026-12-01",
+    note: "",
+  };
+  const lookup = (
+    actor: string,
+    claimed = actor,
+    edition = f.edition,
+    prospect = f.prospect,
+  ) =>
+    as<{ id: string | null }>(
+      actor,
+      "select partner_payment_receipt($1,$2,$3,$4) id",
+      [edition, prospect, claimed, request],
+    );
+  const save = (actor: string, claimed: string, change = p) =>
+    as<{ id: string }>(
+      actor,
+      "select save_partner_payment_attempt($1,$2,$3,$4,$5::jsonb) id",
+      [f.edition, f.prospect, claimed, request, JSON.stringify(change)],
+    );
+  try {
+    assert.deepEqual(await lookup(f.vlasta), [{ id: null }]);
+    await assert.rejects(save(f.vojta, f.vlasta), /ACCESS_DENIED/);
+    await assert.rejects(
+      save(f.vlasta, f.vlasta, { ...p, kind: "barter" }),
+      /INVALID_MOVEMENT/,
+    );
+    const saved = await save(f.vlasta, f.vlasta);
+    assert.deepEqual(await lookup(f.vlasta), saved);
+    assert.deepEqual(await save(f.vlasta, f.vlasta), saved);
+    await assert.rejects(
+      save(f.vlasta, f.vlasta, { ...p, amount_minor: 13000 }),
+      /REQUEST_REUSED/,
+    );
+    assert.deepEqual(await lookup(f.vojta), [{ id: null }]);
+    await assert.rejects(lookup(f.vojta, f.vlasta), /ACCESS_DENIED/);
+    await assert.rejects(
+      lookup(f.vlasta, f.vlasta, f.edition, f.other),
+      /ACCESS_DENIED/,
+    );
+    assert.deepEqual(await lookup(f.vojta, f.vojta, f.archive, f.older), [
+      { id: null },
+    ]);
+    await db.query(
+      "delete from svdt_finance.partner_grants where edition_id=$1 and user_id=$2",
+      [f.edition, f.vlasta],
+    );
+    await assert.rejects(lookup(f.vlasta), /ACCESS_DENIED/);
+    await assert.rejects(save(f.vlasta, f.vlasta), /ACCESS_DENIED/);
+    assert.deepEqual(
+      (
+        await db.query(
+          "select request_id, actor_id from svdt_finance.ledger_changes",
+        )
+      ).rows,
+      [{ request_id: request, actor_id: f.vlasta }],
+    );
+  } finally {
+    await db.close();
+  }
+});

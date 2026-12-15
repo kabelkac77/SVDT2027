@@ -40,6 +40,14 @@ Všechny tři regrese nejprve reprodukovaly nálezy na commitu `927fbd4`. Po opr
 
 Regrese současného výpadku přehledu a detailu selhala na `a6e26f3`. Po doplnění opravy prošel TypeScript, 320 aplikačních a databázových testů a všech 32 partnerských scénářů Playwright.
 
+### Obnovení stránky po výpadku platby
+
+Před ručním odesláním platby se v prohlížeči uloží pouze UUID pokusu pod klíčem účtu, ročníku a partnera. Částka, datum, poznámka ani přihlašovací údaje se do tohoto úložiště neukládají. Po otevření stejného partnera si editor ověří výsledek u serveru. Po potvrzeném zápisu se další platba nabídne, až je vidět příslušný pohyb a čistý součet přehledu odpovídá detailu. Poslední UUID zůstává v úložišti. Vymění se při odeslání další samostatné platby. Bez potvrzení lze ručně doplnit původní údaje a dokončit původní pokus pod stejným UUID. Původní otisk obsahu server kontroluje, pokud už byl zápis proveden. U pokusu, který na server vůbec nedorazil, původní údaje zná jen uživatel.
+
+Dvě karty si výměnu UUID koordinují přes zámek prohlížeče. Pokud se v jiné kartě změnil pokus, otevřený formulář ověří nový stav a počká na další akci uživatele. Při výpadku čtení nebo nedostupném úložišti je nová platba pozastavena. Obnova platí na stejném webu a v témže prohlížečovém profilu se zachovaným úložištěm. Otevřený formulář může stále zopakovat původní požadavek s nezměněnými údaji.
+
+Migrace `202612151200_partner_payment_recovery.sql` doplňuje čtecí potvrzení z existujícího auditu a zápisové rozhraní vázané na účet pokusu. Oprávnění, zápis i audit používají dosavadní transakci. Nasadit nejdřív schválenou migraci, ověřit čtecí preflight a dostupnost RPC, potom odpovídající web. Při návratu ke staršímu webu ponechat migraci i záznamy. Nové rozhraní nevyžaduje novou tabulku.
+
 ## Provozní vydání
 
 Na schváleném cíli ověřit katalog a stávající rozsahy finančních grantů, přidat nové finanční tabulky do povinného inventáře zálohy, prověřit obnovu a provést přejímku se skutečnými účty. Při návratu ke staršímu webu ponechat nové tabulky a zaznamenané pohyby v databázi. Starší web nemá jejich zobrazení ani zápis. Pro schválení migrace platí [plán s otiskem SQL](shared-deployment-plan.json).

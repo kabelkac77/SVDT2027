@@ -93,6 +93,8 @@ WITH expected(signature) AS (VALUES
  ('public.partner_ledger(uuid)'),
  ('public.partner_ledger_details(uuid,uuid)'),
  ('public.save_partner_ledger(uuid,uuid,uuid,jsonb)'),
+ ('public.partner_payment_receipt(uuid,uuid,uuid,uuid)'),
+ ('public.save_partner_payment_attempt(uuid,uuid,uuid,uuid,jsonb)'),
  ('public.budget_items(uuid)'),
  ('public.save_budget_item(uuid,uuid,integer,uuid,jsonb)'),
  ('public.operations_registration_access(uuid)'),

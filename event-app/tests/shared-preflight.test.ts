@@ -163,7 +163,8 @@ test("catalog preflight checks RLS and RPC permissions without reading or changi
       "crew_shift_names", "write_crew_staffing", "crew_brigades_board",
       "write_crew_brigade", "partner_amounts", "save_partner_amount",
       "partner_invoices", "save_partner_invoice", "partner_ledger",
-      "partner_ledger_details", "save_partner_ledger", "budget_items", "save_budget_item",
+      "partner_ledger_details", "save_partner_ledger", "partner_payment_receipt",
+      "save_partner_payment_attempt", "budget_items", "save_budget_item",
     ]) {
       const row = rpc.find((r: { signature: string }) =>
         r.signature.startsWith(`public.${name}(`),

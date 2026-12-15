@@ -186,6 +186,15 @@
         "202612051500_partner_directory.sql"
       ],
       "autoApply": false
+    },
+    {
+      "name": "202612151200_partner_payment_recovery.sql",
+      "sha256": "81ca19f7a6eb557eafd3c8832353dd7684b40c871026d1b686ae9b67dbc65ade",
+      "dependsOn": [
+        "202612011830_partner_ledger.sql",
+        "202612091410_partner_owner_policy.sql"
+      ],
+      "autoApply": false
     }
   ],
   "requiredBeforeDdl": [
