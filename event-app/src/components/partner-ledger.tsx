@@ -25,9 +25,27 @@ import {
   type Movement,
 } from "@/lib/partner-ledger";
 
+import {
+  keepPaymentAttempt,
+  paymentAttemptKey,
+  PaymentAttemptUnavailable,
+  readPaymentAttempt,
+  readPaymentReceipt,
+  savePaymentAttempt,
+} from "@/lib/partner-payment-attempt";
+
 type Action =
-  | { kind: "payment" | "barter" }
+  | { kind: "payment"; attempt: string | null; resume?: false }
+  | { kind: "payment"; attempt: string; resume: true }
+  | { kind: "barter" }
   | { kind: "refund" | "allocation"; payment: Movement };
+
+type PaymentConfirmation = { request: string; movement: string };
+type LedgerNotice = { message: string; error?: boolean };
+type PaymentRecovery =
+  | { kind: "checking" | "unavailable" | "empty" }
+  | { kind: "unfinished"; request: string }
+  | ({ kind: "saved"; acknowledged: boolean } & PaymentConfirmation);
 
 function actionLabel(kind: Action["kind"]) {
   switch (kind) {
@@ -58,25 +76,35 @@ const errors: Record<string, string> = {
 function LedgerForm({
   action,
   details,
+  actor,
   edition,
   prospect,
   onClose,
   onReload,
   onSaved,
   onAccessChange,
+  onPaymentChanged,
 }: {
   action: Action;
   details: LedgerDetails | undefined;
+  actor: string;
   edition: string;
   prospect: string;
   onClose: () => void;
   onReload: () => Promise<LedgerDetails | null | undefined>;
-  onSaved: () => void;
+  onSaved: (payment?: PaymentConfirmation) => void;
   onAccessChange: () => void;
+  onPaymentChanged: (message: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const lock = useRef(false);
   const pending = useRef<{ id: string; change: LedgerChange } | null>(null);
+  const formerAttempt = useRef(
+    action.kind === "payment" ? action.attempt : null,
+  );
+  const paymentId = useRef(
+    action.kind === "payment" && action.resume ? action.attempt : null,
+  );
   const [saving, setSaving] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState("");
@@ -201,7 +229,10 @@ function LedgerForm({
                   };
           }
         }
-        pending.current = { id: crypto.randomUUID(), change };
+        pending.current = {
+          id: paymentId.current ?? crypto.randomUUID(),
+          change,
+        };
       } catch (cause) {
         setError((cause as Error).message);
         return;
@@ -212,18 +243,51 @@ function LedgerForm({
     setSaving(true);
     setError("");
     try {
-      await writeLedger(
-        supabase()!,
-        edition,
-        prospect,
-        request.id,
-        request.change,
-      );
-      onSaved();
+      if (request.change.kind === "payment") {
+        const scope = { actor, edition, prospect };
+        await keepPaymentAttempt(
+          paymentAttemptKey(scope),
+          formerAttempt.current,
+          request.id,
+        );
+        formerAttempt.current = request.id;
+        paymentId.current = request.id;
+        const movement = await savePaymentAttempt(
+          supabase()!,
+          scope,
+          request.id,
+          request.change,
+        );
+        onSaved({ request: request.id, movement });
+      } else {
+        await writeLedger(
+          supabase()!,
+          edition,
+          prospect,
+          request.id,
+          request.change,
+        );
+        onSaved();
+      }
     } catch (cause) {
+      if (cause instanceof PaymentAttemptUnavailable) {
+        if (cause.changed) onPaymentChanged(cause.message);
+        else {
+          if (!uncertain) pending.current = null;
+          setError(cause.message);
+        }
+        return;
+      }
       const failure = cause as { code?: string; message?: string };
       if (failure.code === "42501") {
         onAccessChange();
+      } else if (
+        action.kind === "payment" &&
+        failure.message === "REQUEST_REUSED"
+      ) {
+        onPaymentChanged(
+          "Server už eviduje původní pokus s jinými údaji. Zkontroluj uloženou platbu.",
+        );
       } else if (
         failure.message === "VERSION_CONFLICT" &&
         action.kind === "allocation"
@@ -258,7 +322,17 @@ function LedgerForm({
         if (!lock.current && !uncertain) onClose();
       }}
     >
-      <h2 id="ledger-form-title">{actionLabel(action.kind)}</h2>
+      <h2 id="ledger-form-title">
+        {action.kind === "payment" && action.resume
+          ? "Dokončit původní platbu"
+          : actionLabel(action.kind)}
+      </h2>
+      {action.kind === "payment" && action.resume && (
+        <p>
+          Platbu se zatím nepodařilo potvrdit. Zadej stejné datum, částku a
+          poznámku jako při prvním pokusu.
+        </p>
+      )}
       <form onSubmit={submit}>
         {details ? (
           <fieldset disabled={saving || uncertain || allocationConflict}>
@@ -380,12 +454,14 @@ function LedgerForm({
 }
 
 export function PartnerLedger({
+  actor,
   edition,
   row,
   summaryUnavailable = false,
   onChange,
   onPartner,
 }: {
+  actor: string;
   edition: string;
   row: LedgerSummary;
   summaryUnavailable?: boolean;
@@ -395,8 +471,82 @@ export function PartnerLedger({
   const [details, setDetails] = useState<LedgerDetails | null>();
   const [failed, setFailed] = useState(false);
   const [action, setAction] = useState<Action | null>(null);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<LedgerNotice | null>(null);
   const detailRequest = useRef(0);
+  const paymentCheck = useRef(0);
+  const knownPaymentAttempt = useRef<string | null>(null);
+  const acknowledgedPayment = useRef<PaymentConfirmation | null>(null);
+  const [paymentRecovery, setPaymentRecovery] = useState<PaymentRecovery>({
+    kind: "checking",
+  });
+  const prospect = row.prospect_id;
+  const paymentKey = paymentAttemptKey({ actor, edition, prospect });
+  const refreshPayment = useCallback(async () => {
+    const check = ++paymentCheck.current;
+    try {
+      const request = readPaymentAttempt(paymentKey);
+      if (!request) {
+        setPaymentRecovery({
+          kind: knownPaymentAttempt.current ? "unavailable" : "empty",
+        });
+        return;
+      }
+      knownPaymentAttempt.current = request;
+      const acknowledged = acknowledgedPayment.current;
+      if (acknowledged?.request === request) {
+        setPaymentRecovery({
+          kind: "saved",
+          ...acknowledged,
+          acknowledged: true,
+        });
+        return;
+      }
+      setPaymentRecovery((previous) =>
+        previous.kind === "saved" && previous.request === request
+          ? previous
+          : { kind: "checking" },
+      );
+      const movement = await readPaymentReceipt(
+        supabase()!,
+        { actor, edition, prospect },
+        request,
+      );
+      if (
+        check !== paymentCheck.current ||
+        readPaymentAttempt(paymentKey) !== request
+      )
+        return;
+      setPaymentRecovery(
+        movement
+          ? { kind: "saved", request, movement, acknowledged: false }
+          : { kind: "unfinished", request },
+      );
+    } catch {
+      if (check === paymentCheck.current)
+        setPaymentRecovery({ kind: "unavailable" });
+    }
+  }, [actor, edition, prospect, paymentKey]);
+
+  useEffect(() => {
+    if (!row.can_write) return;
+    function refresh() {
+      void refreshPayment();
+    }
+    function sync(event: StorageEvent) {
+      if (event.key === null || event.key === paymentKey) refresh();
+    }
+    refresh();
+    window.addEventListener("storage", sync);
+    window.addEventListener("focus", refresh);
+    window.addEventListener(retrySessionReadsEvent, refresh);
+    return () => {
+      paymentCheck.current += 1;
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener(retrySessionReadsEvent, refresh);
+    };
+  }, [paymentKey, refreshPayment, row.can_write]);
+
   const budgetView = !!onPartner;
   const refreshDetails = useCallback(async () => {
     const request = ++detailRequest.current;
@@ -455,9 +605,17 @@ export function PartnerLedger({
     return refreshDetails();
   }
 
-  function finish(saved: boolean) {
+  function finish(saved: boolean, payment?: PaymentConfirmation) {
+    if (payment) {
+      const acknowledged = action?.kind === "payment" && !action.resume;
+      if (acknowledged) acknowledgedPayment.current = payment;
+      knownPaymentAttempt.current = payment.request;
+      paymentCheck.current += 1;
+      setPaymentRecovery({ ...payment, kind: "saved", acknowledged });
+      void refreshPayment();
+    } else if (!saved) void refreshPayment();
     setAction(null);
-    setNotice(saved ? "Zápis byl uložen." : "");
+    setNotice(saved ? { message: "Zápis byl uložen." } : null);
     if (!saved) setDetails(undefined);
     void refreshDetails();
     onChange();
@@ -472,12 +630,20 @@ export function PartnerLedger({
           <LedgerForm
             action={action}
             details={summaryUnavailable ? undefined : details}
+            actor={actor}
             edition={edition}
             prospect={row.prospect_id}
             onClose={() => setAction(null)}
             onReload={reload}
-            onSaved={() => finish(true)}
+            onSaved={(payment) => finish(true, payment)}
             onAccessChange={() => finish(false)}
+            onPaymentChanged={(message) => {
+              setAction(null);
+              setNotice({ message, error: true });
+              void refreshPayment();
+              void refreshDetails();
+              onChange();
+            }}
           />
         )}
       {summaryUnavailable && budgetView ? null : summaryUnavailable ||
@@ -495,6 +661,12 @@ export function PartnerLedger({
           details={details}
           row={row}
           notice={notice}
+          paymentRecovery={paymentRecovery}
+          onCheckPayment={() => {
+            onChange();
+            void refreshDetails();
+            void refreshPayment();
+          }}
           onAction={setAction}
           onPartner={onPartner}
         />
@@ -503,22 +675,133 @@ export function PartnerLedger({
   );
 }
 
+function PaymentActions({
+  recovery,
+  movement,
+  waiting,
+  onCheck,
+  onAction,
+}: {
+  recovery: PaymentRecovery;
+  movement?: Movement;
+  waiting: boolean;
+  onCheck: () => void;
+  onAction: (action: Action) => void;
+}) {
+  if (recovery.kind === "checking")
+    return <p role="status">Ověřuji pokus o platbu…</p>;
+  if (recovery.kind === "unavailable")
+    return (
+      <div>
+        <p role="status">
+          Výsledek pokusu o platbu teď nelze ověřit. Zápis je pozastaven.
+        </p>
+        <button type="button" onClick={onCheck}>
+          Ověřit stav platby
+        </button>
+      </div>
+    );
+  if (recovery.kind === "unfinished")
+    return (
+      <div>
+        <p role="status">Databáze původní pokus o platbu zatím nepotvrdila.</p>
+        <div className="ledger-actions">
+          <button
+            type="button"
+            className="primary"
+            onClick={() =>
+              onAction({
+                kind: "payment",
+                attempt: recovery.request,
+                resume: true,
+              })
+            }
+          >
+            Dokončit původní platbu
+          </button>
+          <button type="button" onClick={onCheck}>
+            Ověřit stav platby
+          </button>
+        </div>
+      </div>
+    );
+  if (waiting)
+    return (
+      <div>
+        <p role="status">
+          Server potvrdil uložení platby. Čekám na aktuální přehled.
+        </p>
+        <button type="button" onClick={onCheck}>
+          Obnovit přehled platby
+        </button>
+      </div>
+    );
+  const previous = recovery.kind === "saved" ? recovery : null;
+  const recovered = previous && !previous.acknowledged;
+  return (
+    <div>
+      {recovered && (
+        <p role="status" className="success">
+          Původní platba je uložená.
+          {movement
+            ? " " +
+              dateLabel(movement.posted_on) +
+              " · " +
+              czk(movement.amount_minor!) +
+              "."
+            : ""}
+        </p>
+      )}
+      <button
+        type="button"
+        className="primary"
+        onClick={() =>
+          onAction({ kind: "payment", attempt: previous?.request ?? null })
+        }
+      >
+        {recovered ? "Zapsat další platbu" : "Zapsat platbu"}
+      </button>
+    </div>
+  );
+}
+
 function LedgerContent({
   details,
   row,
   notice,
+  paymentRecovery,
+  onCheckPayment,
   onAction,
   onPartner,
 }: {
   details: LedgerDetails;
   row: LedgerSummary;
-  notice: string;
+  notice: LedgerNotice | null;
+  paymentRecovery: PaymentRecovery;
+  onCheckPayment: () => void;
   onAction: (action: Action) => void;
   onPartner?: () => void;
 }) {
   const canWrite = row.can_write && details.can_write;
+  const cashDetail = details.movements.reduce((sum, movement) => {
+    const amount = movement.amount_minor ?? 0;
+    if (movement.kind === "payment") return sum + amount;
+    if (movement.kind === "refund") return sum - amount;
+    return sum;
+  }, 0);
+  const payment =
+    paymentRecovery.kind === "saved"
+      ? details.movements.find(
+          (movement) =>
+            movement.kind === "payment" &&
+            movement.id === paymentRecovery.movement,
+        )
+      : undefined;
+  const waitingForPayment =
+    paymentRecovery.kind === "saved" &&
+    (!payment || cashDetail !== row.received_minor);
   const balance =
-    row.confirmed_minor === null
+    waitingForPayment || row.confirmed_minor === null
       ? null
       : row.confirmed_minor - row.received_minor;
   return (
@@ -526,7 +809,9 @@ function LedgerContent({
       <dl className="ledger-totals">
         <div>
           <dt>Přijato v Kč</dt>
-          <dd>{czk(row.received_minor)}</dd>
+          <dd>
+            {waitingForPayment ? "Načítám přehled…" : czk(row.received_minor)}
+          </dd>
         </div>
         <div>
           <dt>Bartr</dt>
@@ -541,25 +826,28 @@ function LedgerContent({
       </dl>
       {canWrite && (
         <div className="ledger-actions">
-          <button
-            type="button"
-            className="primary"
-            onClick={() => onAction({ kind: "payment" })}
-          >
-            Zapsat platbu
-          </button>
+          <PaymentActions
+            recovery={paymentRecovery}
+            movement={payment}
+            waiting={waitingForPayment}
+            onCheck={onCheckPayment}
+            onAction={onAction}
+          />
           <button type="button" onClick={() => onAction({ kind: "barter" })}>
             Zapsat barter
           </button>
         </div>
       )}
       {notice && (
-        <p role="status" className="success">
-          {notice}
+        <p
+          role={notice.error ? "alert" : "status"}
+          className={notice.error ? "error" : "success"}
+        >
+          {notice.message}
         </p>
       )}
       <h2>Pohyby</h2>
-      {details.movements.length === 0 && (
+      {details.movements.length === 0 && !waitingForPayment && (
         <p className="muted">Žádné evidované pohyby.</p>
       )}
       <ul className="ledger-rows">

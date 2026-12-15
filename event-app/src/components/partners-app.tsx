@@ -1317,6 +1317,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
               />
             ) : view === "finance" && !partnersOnly ? (
               <PartnerBudget
+                actor={user}
                 data={data}
                 edition={edition}
                 ledger={currentLedger?.rows}
@@ -1438,6 +1439,8 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                   finance={
                     selectedLedger && (
                       <PartnerLedger
+                        key={selectedLedger.prospect_id}
+                        actor={user}
                         edition={editionId}
                         row={selectedLedger}
                         summaryUnavailable={currentLedger?.unavailable}

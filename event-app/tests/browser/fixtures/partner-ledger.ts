@@ -1,8 +1,12 @@
 import { expect, type Page } from "@playwright/test";
-import type { LedgerChange } from "../../../src/lib/partner-ledger";
+import type {
+  LedgerChange,
+  LedgerDetails,
+  LedgerSummary,
+} from "../../../src/lib/partner-ledger";
 import type { setupLedgerDatabase } from "../../fixtures/partner-ledger-db";
 
-type LedgerRequest = {
+export type LedgerRequest = {
   p_edition: string;
   p_prospect: string;
   p_request: string;
@@ -10,10 +14,14 @@ type LedgerRequest = {
 };
 type LedgerFaults = {
   dropReply?: (request: LedgerRequest) => boolean;
+  dropBeforeWrite?: (request: LedgerRequest) => boolean;
+  receiptUnavailable?: () => boolean;
   dropBudgetReply?: () => boolean;
   budgetUnavailable?: () => boolean;
   summaryUnavailable?: () => boolean;
   detailUnavailable?: (prospect: string) => boolean;
+  summarySnapshot?: () => LedgerSummary[] | undefined;
+  detailSnapshot?: (prospect: string) => LedgerDetails | undefined;
 };
 
 export async function signInLedger(
@@ -44,20 +52,34 @@ export async function signInLedger(
     const url = new URL(route.request().url());
     const source = url.pathname.split("/").at(-1)!;
     const filters = url.searchParams;
-    if (source === "save_partner_ledger") {
-      const { p_edition, p_prospect, p_request, p_change } = route
+    if (
+      source === "save_partner_ledger" ||
+      source === "save_partner_payment_attempt"
+    ) {
+      const { p_edition, p_prospect, p_actor, p_request, p_change } = route
         .request()
         .postDataJSON();
+      const request = { p_edition, p_prospect, p_request, p_change };
       try {
-        const id = await write(
-          actor,
-          p_change,
-          p_request,
-          p_edition,
-          p_prospect,
-        );
-        if (faults.dropReply?.({ p_edition, p_prospect, p_request, p_change }))
+        if (faults.dropBeforeWrite?.(request))
           return route.abort("connectionreset");
+        const id =
+          source === "save_partner_payment_attempt"
+            ? (
+                await as<{ id: string }>(
+                  actor,
+                  "select save_partner_payment_attempt($1,$2,$3,$4,$5::jsonb) id",
+                  [
+                    p_edition,
+                    p_prospect,
+                    p_actor,
+                    p_request,
+                    JSON.stringify(p_change),
+                  ],
+                )
+              )[0].id
+            : await write(actor, p_change, p_request, p_edition, p_prospect);
+        if (faults.dropReply?.(request)) return route.abort("connectionreset");
         return route.fulfill({ json: id });
       } catch (error) {
         const { code, message } = error as {
@@ -100,6 +122,27 @@ export async function signInLedger(
         });
       }
     }
+    if (source === "partner_payment_receipt") {
+      if (faults.receiptUnavailable?.())
+        return route.fulfill({
+          status: 503,
+          json: { message: "Fiktivní výpadek ověření platby" },
+        });
+      try {
+        const [result] = await as<{ id: string | null }>(
+          actor,
+          "select partner_payment_receipt($1,$2,$3,$4) id",
+          [args.p_edition, args.p_prospect, args.p_actor, args.p_request],
+        );
+        return route.fulfill({ json: result.id });
+      } catch (error) {
+        const { code, message } = error as { code?: string; message?: string };
+        return route.fulfill({
+          status: code === "42501" ? 403 : 400,
+          json: { code, message },
+        });
+      }
+    }
     if (source === "partner_ledger") {
       if (faults.summaryUnavailable?.()) {
         return route.fulfill({
@@ -107,7 +150,9 @@ export async function signInLedger(
           json: { message: "Fiktivní výpadek přehledu" },
         });
       }
-      return route.fulfill({ json: await read(actor, edition) });
+      return route.fulfill({
+        json: faults.summarySnapshot?.() ?? (await read(actor, edition)),
+      });
     }
     if (source === "partner_ledger_details") {
       const prospect = args.p_prospect ?? filters.get("p_prospect");
@@ -117,7 +162,11 @@ export async function signInLedger(
           json: { message: "Fiktivní výpadek detailu" },
         });
       }
-      return route.fulfill({ json: await details(actor, edition, prospect) });
+      return route.fulfill({
+        json:
+          faults.detailSnapshot?.(prospect) ??
+          (await details(actor, edition, prospect)),
+      });
     }
     if (source === "save_partner") {
       const { e, payload } = args;

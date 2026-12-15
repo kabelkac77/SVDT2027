@@ -35,6 +35,7 @@ const readRpcs = new Set([
   "partner_invoices",
   "partner_ledger",
   "partner_ledger_details",
+  "partner_payment_receipt",
 ]);
 
 const terminalRefreshErrors = new Set([
