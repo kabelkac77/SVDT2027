@@ -53,7 +53,7 @@ test("create, confirm, fulfill, audit and archived edition", async ({
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Testovací partner E2E" }),
+    page.getByRole("button", { name: /^Testovací partner E2E/ }),
   ).toBeVisible();
   await page.getByLabel("Ročník", { exact: true }).selectOption("2026");
   await expect(
@@ -62,7 +62,7 @@ test("create, confirm, fulfill, audit and archived edition", async ({
   await expect(
     page.getByRole("button", { name: "+ Přidat partnera", exact: true }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Ukázka · Horský servis" }).click();
+  await page.getByRole("button", { name: /^Ukázka · Horský servis/ }).click();
   await expect(
     page.getByRole("button", { name: "Upravit partnera", exact: true }),
   ).toHaveCount(0);
@@ -85,7 +85,7 @@ test("mobile layout, empty filtering and navigation", async ({ page }) => {
     page.getByRole("heading", { name: "Nic neodpovídá filtrům." }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Zrušit filtry" }).click();
-  await page.getByRole("button", { name: "Ukázka · Horský servis" }).click();
+  await page.getByRole("button", { name: /^Ukázka · Horský servis/ }).click();
   await expect(
     page.getByRole("heading", { name: "Domluvená plnění" }),
   ).toBeVisible();
@@ -105,37 +105,35 @@ test("intake stays local and does not infer outreach or confirmed status", async
     if (r.method() === "POST") writes++;
   });
   await page.goto("/podklady");
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "sample.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(
-        JSON.stringify({
-          format: "svdt-partner-intake-v1",
-          target_year: 2027,
-          source_file: "test.xlsx",
-          source_url: "https://example.com",
-          unnamed: [],
-          candidates: [
-            {
-              name: "Zdrojový partner",
-              classification: "svdt_candidate",
-              reasons: ["Historie DT 2026"],
-              emails: ["test@example.com"],
-              records: [
-                {
-                  sheet: "2027 - aktuální",
-                  row: 9,
-                  task: "DT a Piknik",
-                  history_2026: 30000,
-                },
-              ],
-            },
-          ],
-        }),
-      ),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "sample.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: "svdt-partner-intake-v1",
+        target_year: 2027,
+        source_file: "test.xlsx",
+        source_url: "https://example.com",
+        unnamed: [],
+        candidates: [
+          {
+            name: "Zdrojový partner",
+            classification: "svdt_candidate",
+            reasons: ["Historie DT 2026"],
+            emails: ["test@example.com"],
+            records: [
+              {
+                sheet: "2027 - aktuální",
+                row: 9,
+                task: "DT a Piknik",
+                history_2026: 30000,
+              },
+            ],
+          },
+        ],
+      }),
+    ),
+  });
   await page.getByRole("button", { name: /Zdrojový partner/ }).click();
   await expect(
     page.getByRole("heading", { name: "Zdrojový partner" }),

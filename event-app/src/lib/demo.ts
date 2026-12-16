@@ -1,6 +1,7 @@
 import {
   Data,
   PartnerInput,
+  type PartnerWriteScope,
   DeliverableInput,
   Status,
   validatePartner,
@@ -169,8 +170,12 @@ function assertEdit(d: Data, e: string) {
   if (d.editions.find((x) => x.id === e)?.archived)
     throw Error("EDITION_ARCHIVED");
 }
-export function writeDemoPartner(e: string, input: PartnerInput) {
-  validatePartner(input);
+export function writeDemoPartner(
+  e: string,
+  input: PartnerInput,
+  scope: PartnerWriteScope = "both",
+) {
+  validatePartner(input, scope);
   const d = readDemo();
   assertEdit(d, e);
   const old = input.id
@@ -179,13 +184,15 @@ export function writeDemoPartner(e: string, input: PartnerInput) {
   let o = d.organizations.find((o) => o.id === input.organization_id);
   if ((input.id && !old) || (input.organization_id && !o))
     throw Error("ACCESS_DENIED");
+  if (scope !== "both" && !old) throw Error("ACCESS_DENIED");
   if (old && old.organization_id !== o?.id) throw Error("ACCESS_DENIED");
   if (
-    (old && old.version !== input.version) ||
-    (o && o.version !== input.organization_version)
+    (scope !== "profile" && old && old.version !== input.version) ||
+    (scope !== "edition" && o && o.version !== input.organization_version)
   )
     throw Error("VERSION_CONFLICT");
   if (
+    scope !== "profile" &&
     !d.members.some(
       (m) =>
         m.edition_id === e &&
@@ -195,6 +202,7 @@ export function writeDemoPartner(e: string, input: PartnerInput) {
   )
     throw Error("INVALID_OWNER");
   if (
+    scope !== "edition" &&
     d.organizations.some(
       (x) =>
         x.id !== o?.id &&
@@ -210,69 +218,82 @@ export function writeDemoPartner(e: string, input: PartnerInput) {
     d.prospects.some((p) => p.edition_id === e && p.organization_id === o!.id)
   )
     throw Error("DUPLICATE");
-  const before = old
-    ? structuredClone({
-        prospect: old,
-        organization: o,
-        contact: d.people.find((c) => c.id === o?.primary_contact_id),
-      })
-    : null;
-  let cid = o?.primary_contact_id || null;
-  if (input.contact_name.trim()) {
-    cid ||= crypto.randomUUID();
-    const c = {
-      id: cid,
-      name: input.contact_name.trim(),
-      email: input.contact_email,
-      phone: input.contact_phone,
+  function snapshot(prospect: typeof old, organization: typeof o) {
+    return {
+      ...(scope !== "profile" && { prospect }),
+      ...(scope !== "edition" && {
+        organization,
+        contact:
+          d.people.find((c) => c.id === organization?.primary_contact_id) ??
+          null,
+      }),
     };
-    d.people = d.people.filter((x) => x.id !== cid).concat(c);
-  } else cid = null;
-  const org = {
-    id: o?.id || crypto.randomUUID(),
-    name: input.name.trim(),
-    country_code: input.country_code.toUpperCase(),
-    registration_id: input.registration_id.trim() || null,
-    website: input.website,
-    primary_contact_id: cid,
-    version: (o?.version || 0) + 1,
-  };
-  d.organizations = d.organizations.filter((x) => x.id !== org.id).concat(org);
-  o = org;
-  const p = {
-    id: old?.id || crypto.randomUUID(),
-    edition_id: e,
-    organization_id: o.id,
-    owner_id: input.owner_id,
-    status: input.status as Status,
-    internal_note: input.internal_note,
-    next_contact_on: input.next_contact_on || null,
-    version: (old?.version || 0) + 1,
-  };
-  d.prospects = d.prospects.filter((x) => x.id !== p.id).concat(p);
-  if (
-    p.status === "potvrzen" &&
-    !d.partnerships.some((s) => s.prospect_id === p.id)
-  )
-    d.partnerships.push({
-      id: crypto.randomUUID(),
+  }
+  const before = old ? structuredClone(snapshot(old, o)) : null;
+  if (scope !== "edition") {
+    let cid = o?.primary_contact_id || null;
+    if (input.contact_name.trim()) {
+      cid ||= crypto.randomUUID();
+      const c = {
+        id: cid,
+        name: input.contact_name.trim(),
+        email: input.contact_email,
+        phone: input.contact_phone,
+      };
+      d.people = d.people.filter((x) => x.id !== cid).concat(c);
+    } else cid = null;
+    const org = {
+      id: o?.id || crypto.randomUUID(),
+      name: input.name.trim(),
+      country_code: input.country_code.toUpperCase(),
+      registration_id: input.registration_id.trim() || null,
+      website: input.website,
+      primary_contact_id: cid,
+      version: (o?.version || 0) + 1,
+    };
+    d.organizations = d.organizations
+      .filter((x) => x.id !== org.id)
+      .concat(org);
+    o = org;
+  }
+  const prospectId = old?.id || crypto.randomUUID();
+  let p = old;
+  if (scope !== "profile") {
+    p = {
+      id: prospectId,
       edition_id: e,
-      prospect_id: p.id,
-      confirmed_at: new Date().toISOString(),
-    });
+      organization_id: o!.id,
+      owner_id: input.owner_id,
+      status: input.status as Status,
+      internal_note: input.internal_note,
+      next_contact_on: input.next_contact_on || null,
+      version: (old?.version || 0) + 1,
+    };
+    d.prospects = d.prospects.filter((x) => x.id !== prospectId).concat(p);
+    if (
+      p.status === "potvrzen" &&
+      !d.partnerships.some((s) => s.prospect_id === prospectId)
+    )
+      d.partnerships.push({
+        id: crypto.randomUUID(),
+        edition_id: e,
+        prospect_id: p.id,
+        confirmed_at: new Date().toISOString(),
+      });
+  }
   d.audit.push({
     id: crypto.randomUUID(),
     edition_id: e,
     actor_id: demoUser,
     entity: "partner",
-    entity_id: p.id,
+    entity_id: prospectId,
     action: old ? "updated" : "created",
     old_data: before,
-    new_data: { prospect: p, organization: o },
+    new_data: snapshot(p, o),
     created_at: new Date().toISOString(),
   });
   localStorage.setItem(key, JSON.stringify(d));
-  return p.id;
+  return prospectId;
 }
 export function writeDemoDeliverable(e: string, input: DeliverableInput) {
   validateDeliverable(input);

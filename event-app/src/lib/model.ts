@@ -108,6 +108,48 @@ export type PartnerInput = {
   internal_note: string;
   next_contact_on: string;
 };
+const profileFields = [
+  "name",
+  "country_code",
+  "registration_id",
+  "website",
+  "contact_name",
+  "contact_email",
+  "contact_phone",
+] as const;
+const editionFields = [
+  "owner_id",
+  "status",
+  "internal_note",
+  "next_contact_on",
+] as const;
+export type PartnerWriteScope = "edition" | "profile" | "both";
+
+export function partnerWriteScope(
+  base: PartnerInput,
+  next: PartnerInput,
+): PartnerWriteScope | null {
+  if (!base.id) return "both";
+  const profile = profileFields.some((key) => base[key] !== next[key]);
+  const edition = editionFields.some((key) => base[key] !== next[key]);
+  if (profile && edition) return "both";
+  if (profile) return "profile";
+  return edition ? "edition" : null;
+}
+
+export function partnerPayload(input: PartnerInput, scope: PartnerWriteScope) {
+  if (scope === "both") return input;
+  const fields = scope === "edition" ? editionFields : profileFields;
+  return {
+    id: input.id,
+    organization_id: input.organization_id,
+    scope,
+    ...(scope === "edition"
+      ? { version: input.version }
+      : { organization_version: input.organization_version }),
+    ...Object.fromEntries(fields.map((key) => [key, input[key]])),
+  };
+}
 export type DeliverableInput = {
   id?: string;
   version?: number;
@@ -161,11 +203,17 @@ export function isHttpUrl(value: string) {
     return false;
   }
 }
-export function validatePartner(p: PartnerInput) {
+export function validatePartner(
+  p: PartnerInput,
+  scope: PartnerWriteScope = "both",
+) {
+  if (scope !== "profile") {
+    if (!p.owner_id) throw Error("Vyber ownera pro tento ročník.");
+    if (!statuses.includes(p.status as Status))
+      throw Error("Vyber stav spolupráce pro tento ročník.");
+  }
+  if (scope === "edition") return;
   if (!p.name.trim()) throw Error("Zadej název organizace.");
-  if (!p.owner_id) throw Error("Vyber ownera pro tento ročník.");
-  if (!statuses.includes(p.status as Status))
-    throw Error("Vyber stav spolupráce pro tento ročník.");
   if (!/^[A-Za-z]{2}$/.test(p.country_code))
     throw Error("Zadej dvoupísmenný kód země, například CZ.");
   if (p.website && !isHttpUrl(p.website))

@@ -88,6 +88,31 @@
         "202611120001_crew_history.sql"
       ],
       "autoApply": false
+    },
+    {
+      "name": "202611291318_partner_write_scope.sql",
+      "sha256": "f57892437f9a7528fe5c248bcf6df4f6981d006fe6f83605b38b9c7d3971b92d",
+      "dependsOn": [
+        "202609280001_partners.sql",
+        "202609290001_partner_history.sql"
+      ],
+      "autoApply": false
+    },
+    {
+      "name": "202611291950_partner_amounts.sql",
+      "sha256": "959610a57b0ce2ee10b1929e38f0eaddc1f279f6673f1b76fbf06f401ccdfcae",
+      "dependsOn": [
+        "202609280001_partners.sql"
+      ],
+      "autoApply": false
+    },
+    {
+      "name": "202611300930_partner_invoices.sql",
+      "sha256": "610e03115df91560bfd3e754f22814b55462b963fff8451aa7a5a9fa77f023fa",
+      "dependsOn": [
+        "202611291950_partner_amounts.sql"
+      ],
+      "autoApply": false
     }
   ],
   "requiredBeforeDdl": [

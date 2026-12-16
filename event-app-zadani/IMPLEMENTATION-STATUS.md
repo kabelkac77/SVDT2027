@@ -1,5 +1,27 @@
 # Stav implementace
 
+## 2026-12-01 · výchozí stav pro vývoj v Sol 6.2
+
+Větev `codex/partneri-rocnik` obsahuje místní dodávky ročníkových změn, částek a faktur. Doklady o ověření patří k příslušným verzím níže. U předchozího [Draft PR82](https://github.com/kabelkac77/SVDT2027/pull/82) byla 1. 12. na `798a88d` ověřena dokončená kontrola `app` s výsledkem SUCCESS. Dřívější běhy na tomto základu zaznamenaly nativní pád V8. Příčina zůstává otevřená. Novou kontrolu eviduj vždy u odpovídajícího SHA.
+
+Nová dodávka má připravenou [kartu stavů a mobilního seznamu Partnerů](75-PREDANI-SOL-6-2.md). Toto předání mění dokumentaci. Sdílená aktivace částek, faktur a Crew, ruční Brigády, úplný Rozpočet a ověření vzdálené obnovy zůstávají otevřené.
+
+## 2026-11-30 — fakturace Partnerů
+
+Místní verze eviduje faktury přímo v tabulce Partnerů. Dva přihlášené testovací účty ověřily vytvoření, storno, konflikt, bezpečné opakování po ztrátě odpovědi a čtení podle ročníku. Proběhla místní obnova včetně obou dokladů a jejich auditu. Aktivace na sdíleném cíli čeká. [Evidence a přejímka](71-PARTNERSKE-FAKTURY.md).
+
+## 2026-11-29 — finanční částky Partnerů
+
+Lokálně lze zadat, změnit a vyprázdnit odhad i potvrzenou částku. Přihlášený průchod statickým exportem ověřil uložení, konflikt a bezpečné opakování po ztrátě odpovědi. Izolovaná obnova zachovala finanční hodnoty, granty a audit. Nasazení na sdílený cíl čeká. [Přejímka a hranice dodávky](70-PARTNERSKE-CASTKY.md).
+
+## 2026-11-29 — přihlášené účty a souběh v Partnerech
+
+Dva fiktivní účty prošly místním statickým webem přes Supabase Auth a PostgREST. Databáze potvrdila souběžné úpravy, odmítnutí zápisu čtenáře a autorství všech pěti uložených změn. Opravené ukončení partnerského pracovního pohledu při změně účtu zahodí rozepsané údaje. Prošlo 33 prohlížečových scénářů pro Partnery, přihlášení a obnovu hesla. Provozní nasazení čeká na samostatný krok. [Výsledky přejímky](69-ARCHITEKTURA-A-AKCEPTACE.md).
+
+## 2026-11-29 — Partneři a ročníkové zápisy
+
+Lokálně implementováno oddělené ukládání ročníku a společného profilu v tabulce, detailním formuláři, demu a databázové funkci. Prošlo 312 aplikačních a databázových testů, 15 partnerských scénářů v prohlížeči, kontrola TypeScriptu a statický export včetně průchodu na šířce 390 px. Ve dvou souběžných transakcích v izolovaném PostgreSQL prošly zápisy stejné firmy v různých ročnících. Migrační stav skutečného cíle zůstává neověřený. [Architektura a akceptace](69-ARCHITEKTURA-A-AKCEPTACE.md).
+
 ## 2026-11-29 — testovací web68
 
 Na výslovný pokyn uživatele nasazeno rozhraní na **https://svdtpribram.cz/aplikace-test/**, odděleně od veřejného WordPressu. Statický export, označení testu, HTTPS a zákaz indexace ověřené; lokální i vzdálený anonymní browser průchod prošel. **Backend a účty jsou společné s místní aplikací, zápisy mění stejná data**, upozornění je viditelné na všech stránkách. Žádný skutečný import, DDL/grant, změna DNS/tarifu, automatická záloha ani merge. [68](68-TESTOVACI-WEB.md). Později: vlastní přihlášení/role, návrat z obnovovacího e-mailu na novou cestu, crew aktivace31/45 a případná izolovaná testovací DB; Finance jsou stále demo. Střídavé pozadí tabulek a crew osob doplněné bez změny dat.

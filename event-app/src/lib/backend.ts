@@ -2,6 +2,8 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import {
   Data,
   PartnerInput,
+  type PartnerWriteScope,
+  partnerPayload,
   DeliverableInput,
   validatePartner,
   validateDeliverable,
@@ -54,11 +56,15 @@ export async function loadData(): Promise<Data> {
     ].map((k, i) => [k, values[i]]),
   ) as Data;
 }
-export async function savePartner(edition: string, payload: PartnerInput) {
-  validatePartner(payload);
+export async function savePartner(
+  edition: string,
+  input: PartnerInput,
+  scope: PartnerWriteScope = "both",
+) {
+  validatePartner(input, scope);
   const { data, error } = await supabase()!.rpc("save_partner", {
     e: edition,
-    payload,
+    payload: partnerPayload(input, scope),
   });
   if (error) throw error;
   return data as string;

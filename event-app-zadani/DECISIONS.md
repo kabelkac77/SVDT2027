@@ -1,5 +1,90 @@
 # DECISIONS — potvrzená rozhodnutí
 
+## 2026-12-01 · vývoj v Sol 6.2 a nezávislá kontrola
+
+Sol 6.2 implementuje jednotlivé karty, provádí testy, průběžně aktualizuje Markdown a opravuje nálezy. Řídicí chat posuzuje produktový směr a kontroluje konkrétní verzi změny podle SHA a důkazů. Karta je připravená k review po otevření Draft PR. Místní přejímka a ověření na skutečném cíli se evidují zvlášť. [Větev, první karta a předávací postup](75-PREDANI-SOL-6-2.md).
+
+## 2026-12-01 — dva rovnocenní hlavní správci celé aplikace SVDT
+
+Vojta a Vlasta vidí všechny interní evidence a mají všechna aplikační oprávnění. Přístup vedení platí napříč ročníky. Ostatní dostávají jen práci a údaje ve svém výslovně přiděleném rozsahu. Při založení dalšího ročníku vedení vybírá přístupy ostatních lidí. [Matice rolí](69-ARCHITEKTURA-A-AKCEPTACE.md) · [Přechod ročníku](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
+## 2026-12-01 — Rozpočet je součást první verze
+
+Tři pracovní tabulky určují podobu Partnerů, Personálu a Brigád. Vedení potřebuje vedle nich samostatný ruční Rozpočet už v první verzi. Společný finanční základ se připraví s Partnery a obslouží také příjmy a výdaje bez vazby na partnera. Vojta i Vlasta mohou samostatně spravovat celý rozpočet 2027. Později přijdou integrace banky a účetnictví. [Přehled ekonomiky a přejímka](74-PRODUKTOVE-ROZHODNUTI.md).
+
+## 2026-12-01 — první verze podle tří pracovních evidencí
+
+Vojta potvrdil jako výchozí podklady tabulky Partnerů, Personálu a Brigád. Preferuje ruční zadávání a jednoduché nastavování. Historické checklisty, roční práce a časový plán mají ukázat rozsah činností. Konkrétní práci pro nový ročník tým vybírá vědomě. Návrh vývoje využije stávající aplikaci a přidá termíny brigád se samostatnou odpovědí a skutečnými hodinami. [Rozsah a příklady přejímky](74-PRODUKTOVE-ROZHODNUTI.md).
+
+## 2026-12-01 — produktové vedení po posouzení celého pracovního postupu
+
+Vojta svěřil volbu rozsahu a zjednodušení Codexu. Produktové rozhodnutí zahrnuje mobilní seznam už v první dodávce Partnerů, dokončení sjednaného plnění i po ručním uzavření spolupráce v aktivním ročníku a přímý vstup brigádníka do služby. Přehled programu má cílit změny na dotčené lidi. Provozní výtah pro výpadek a samostatný pilot poloh předcházejí spolehnutí na tyto funkce v terénu. [Rozsah, důvody a přejímka](74-PRODUKTOVE-ROZHODNUTI.md).
+
+## 2026-12-01 — kancelář, mobilní služba a závěrečné volby pro vývoj
+
+Od prvních dodávek má aplikace sloužit pro kancelářskou práci na počítači. Před závodem a v jeho den převažuje obsluha z telefonu, u brigádníků již od prvního přístupu. Doporučené provozní doplňky a přejímku obou zařízení shrnuje [plán pro kancelář a terén](73-KANCELAR-A-PROVOZ-V-TERENU.md). Rozsah diváků živé polohy a podoba mobilní části pro zamčený telefon v něm mají stav návrhu.
+
+- Schválené mapování Partnerů převádí Neosloven na Kandidát, Osloven na Oslovený, Potvrzen na Potvrzeno a Zamítnut na Odmítnutý. Řeší se a Uzavřeno nastavuje člověk.
+- Jeden výdaj lze rozdělit mezi závod a afterparty. Přeplatek u partnera zůstane k dalšímu přiřazení nebo evidenci vratky.
+- Kapacitu konkrétní směny, tedy potřebný počet lidí, mění jen Vojta a Vlasta. Vedoucí ve své oblasti může lidi přidělovat a potvrzovat.
+- Nejvyšší přípustná ztráta zápisů a nejdelší doba obnovy práce jsou postupně 24 h a 24 h při běžném provozu, 1 h a 3 h v sedmém až druhém dni před závodem, 10 min a 1 h den před závodem a 10 min a 30 min v den závodu. Splnění vyžaduje zkoušku úplné obnovy.
+
+## 2026-12-01 — odpovědná osoba převzaté firmy
+
+Firmu převzatou do nového ročníku dál řeší stejný člověk jako loni, pokud má v novém ročníku právo upravovat Partnery. Jinak ji převezme Vlasta. [Pravidlo a příklad přejímky](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
+## 2026-12-01 — automatický seznam kandidátů z předchozího ročníku
+
+Vojta vybral automatické zařazení všech firem z loňského partnerského seznamu. Při založení roku 2028 vznikne pro každou takovou firmu kandidatura s vazbou na stávající organizaci. Stav loňské spolupráce, její dohody, peníze a plnění zůstávají u roku 2027. [Pravidlo a příklad přejímky](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
+## 2026-12-01 — doplatek partnera po archivaci ročníku
+
+Vojta nebo Vlasta může u partnerské faktury z archivního ročníku zvolit „Zapsat pozdní úhradu“. Příjem se vykáže ke skutečnému datu, sníží dluh u původní faktury a ročník zůstane zamčený. [Příklad s lednovým doplatkem](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
+## 2026-11-30 — výběr loňského týmu pro přístupy v novém ročníku
+
+Při založení dalšího ročníku aplikace nabídne loňský tým s původními rolemi. Správce vybere lidi, podle potřeby upraví jejich práva a potvrdí výběr najednou. Nový ročník zpřístupní jen vybraným účtům podle potvrzených oprávnění. [Pravidlo přechodu a přejímka](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
+## 2026-11-30 — Vojta i Vlasta spravují pozvánky a práva pro rok 2027
+
+Oba mohou do interní aplikace přizvat člověka a nastavovat jeho přístup podle modulu a rozsahu v ročníku 2027. Ochrana posledního a zděděného správce platí pro oba. Zapsání člověka na směnu je samostatná akce. [Matice oprávnění](69-ARCHITEKTURA-A-AKCEPTACE.md) · [Přejímka správy uživatelů](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
+## 2026-11-30 — kolegové na stejné směně
+
+Na úvodním mobilním přehledu člena Crew bude vlastní práce, čas, místo, pokyny a kontakt na vedoucího. Jména kolegů na stejné směně budou snadno dohledatelná v navazujícím pohledu. Navržený odkaz vede přímo z vlastní směny. [Mobilní přejímka](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
+## 2026-11-30 — kdo uvidí odměny Crew
+
+Ve výchozím nastavení vidí všechny odměny Crew pouze Vojta a Vlasta. Vedoucímu oblasti lze výslovně přidělit čtení odměn lidí v jeho oblasti. Samotné obsazování směn toto právo neuděluje. Toto rozhodnutí upravuje viditelnost částek. [Rozsahy a přejímka](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
+## 2026-11-30 — obsazení směn ve svěřené oblasti
+
+Vedoucí oblasti může přidat konkrétního člověka na směnu ve své oblasti a po domluvě potvrdit jeho účast. Potvrzení se vztahuje k dané práci a termínu. Pro zavedení této role potřebuje Crew kontrolu rozsahu oblasti na serveru. [Matice oprávnění](69-ARCHITEKTURA-A-AKCEPTACE.md).
+
+## 2026-11-30 — dva sloupce, uzavření partnera a přiřazení úhrad
+
+Vojta upřesnil, že původní sloupec „Kč real“ nahradí dva samostatné sloupce **Kč** a **Bartr**. První ukazuje skutečně přijaté peníze po vratkách, druhý hodnotu přijatého věcného plnění. Vlasta může spolupráci ručně uzavřít i znovu otevřít. Doplatek a nedodané plnění zůstanou v přehledu odpovědných lidí. Jednu přijatou platbu lze zaevidovat hned a rozdělit mezi faktury při zápisu nebo později. [Přejímací příklady](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
+## 2026-11-30 — původní návrh jedné buňky, nahrazený rozhodnutím o dvou sloupcích
+
+Vojta potvrdil, že v jednom sloupci mají být současně vidět dvě označené hodnoty, peníze a barter. Při platbě 12 000 Kč a samostatných věcných cenách za 5 000 Kč se obě hodnoty zobrazí v buňce přímo, bez otevření detailu. Pro úzkou buňku navrhujeme dva řádky. [Přejímací příklad](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
+## 2026-11-30 — vedení rozpočtu 2027
+
+Produktově potvrzeno Vojtou. Vojta i Vlasta vidí a upravují celý rozpočet ročníku 2027. Každý může samostatně zadat výdaj a zaznamenat úhradu. Vlastův rozsah tedy zahrnuje také položky mimo jeho vlastní partnery a produkci. Správa finančních grantů a správa účtů mají samostatná oprávnění. Přiřazení účtů na skutečném cíli se řeší až při schválené aktivaci. Celý rozpočet vyžaduje širší ročníkový rozsah, než dnes poskytuje místní partnerský grant `all_partners`. [Pracovní architektura a předání](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
+## 2026-11-30 — fakturace Partnerů
+
+Implementační rozhodnutí. K jedné položce partnerské spolupráce lze evidovat více vystavených faktur. Povinné číslo a stav doplňují volitelná data a částka. Každý doklad má vlastní verzi a neveřejný audit. Storno uchová doklad i historii. Úhrada má vlastní záznam. Význam „Kč real“ zůstává otevřený. [Evidence a přejímka](71-PARTNERSKE-FAKTURY.md).
+
+## 2026-11-29 — finanční částky Partnerů
+
+Implementační rozhodnutí. Odhad a potvrzená částka jsou hodnoty jedné příjmové položky svázané s oslovením v ročníku. Čtení i zápis vyžadují zvláštní finanční oprávnění pro odpovídající partnery. Konkrétní účty a rozsahy zůstávají otevřené. [Přejímka a hranice dodávky](70-PARTNERSKE-CASTKY.md).
+
+## 2026-11-29 — Partneři a ročníkové zápisy
+
+Implementační rozhodnutí. Ročníkové úpravy Partnerů kontrolují verzi oslovení, společný kontakt a firma verzi organizace. Úprava obou částí zůstává jednou transakcí. Stávající úplný vstup save_partner zůstává podporovaný. Přijato, Uzavřeno a Vlastův finanční rozsah jsou otevřené produktové volby. [Architektura a akceptace](69-ARCHITEKTURA-A-AKCEPTACE.md).
+
 ## 2026-11-29 — opravné kroky při společné kontrole webu
 
 Na požadavek uživatele se dlouhý text v Partnerech zalamuje, poznámka i jméno kontaktu používají rostoucí textarea se zachovaným uložením při blur. Zalomení při zobrazení nevkládá nové znaky do hodnoty; explicitní odstavce se ukládají doslova. Číselné částky zůstávají pohromadě. Změna žádná skutečná data sama nezapisuje.

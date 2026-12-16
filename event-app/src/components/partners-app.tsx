@@ -9,6 +9,8 @@ import {
   Edition,
   fulfillmentStatuses,
   PartnerInput,
+  type PartnerWriteScope,
+  partnerWriteScope,
   Prospect,
   dateLabel,
   emptyPartner,
@@ -48,6 +50,19 @@ import {
   type MultiSelection,
   type PartnerSort,
 } from "@/lib/partner-list";
+import { PartnerInvoiceCell } from "./partner-invoice-cell";
+import {
+  readPartnerInvoices,
+  writePartnerInvoice,
+  type InvoiceIndex,
+} from "@/lib/partner-invoices";
+import { PartnerAmountCells } from "./partner-amount-cells";
+import {
+  demoPartnerAmounts,
+  readPartnerAmounts,
+  writePartnerAmount,
+  type AmountIndex,
+} from "@/lib/partner-amounts";
 import { financeKey } from "@/lib/finance";
 
 function Badge({ value }: { value: string }) {
@@ -92,6 +107,67 @@ function Field({
 export function PartnersApp({ demo = false }: { demo?: boolean }) {
   const [user, setUser] = useState<string | null>(demo ? demoUser : null);
   const [checking, setChecking] = useState(!demo);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (demo) return;
+    if (routeRecoveryCallback()) return;
+    const callback = new URL(window.location.href);
+    const fragment = new URLSearchParams(callback.hash.slice(1));
+    if (callback.searchParams.has("error") || fragment.has("error")) {
+      setError(
+        "Přihlášení nebylo dokončeno. Zkus to znovu nebo použij jiný způsob přihlášení.",
+      );
+      for (const key of ["error", "error_code", "error_description"]) {
+        callback.searchParams.delete(key);
+        fragment.delete(key);
+      }
+      callback.hash = fragment.toString();
+      window.history.replaceState(
+        null,
+        "",
+        callback.pathname + callback.search + callback.hash,
+      );
+    }
+    const db = supabase();
+    if (!db) {
+      setChecking(false);
+      return;
+    }
+    let alive = true;
+    let sessionChanged = false;
+    db.auth.getUser().then(({ data, error }) => {
+      if (alive && !sessionChanged) {
+        setUser(data.user?.id || null);
+        setChecking(false);
+        if (error && error.name !== "AuthSessionMissingError")
+          setError("Přihlášení se nepodařilo ověřit. Přihlas se znovu.");
+      }
+    });
+    const { data: subscription } = db.auth.onAuthStateChange(
+      (event, session) => {
+        if (!alive || event === "INITIAL_SESSION") return;
+        sessionChanged = true;
+        setUser(session?.user.id || null);
+        setError("");
+        setChecking(false);
+      },
+    );
+    return () => {
+      alive = false;
+      subscription.subscription.unsubscribe();
+    };
+  }, [demo]);
+  if (checking)
+    return (
+      <main className="auth">
+        <p role="status">Ověřuji přihlášení…</p>
+      </main>
+    );
+  if (!user) return <Login error={error} />;
+  return <PartnersWorkspace key={user} demo={demo} user={user} />;
+}
+
+function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   const [data, setData] = useState<Data | null>(null);
   const [editionId, setEditionId] = useState("");
   const [error, setError] = useState("");
@@ -103,6 +179,60 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
   const [view, setView] = useState<"partners" | "intake" | "finance">(
     "partners",
   );
+  const [amounts, setAmounts] = useState<AmountIndex | null>();
+  const [amountRevision, setAmountRevision] = useState(0);
+  function reloadAmounts() {
+    setAmounts(undefined);
+    setAmountRevision((n) => n + 1);
+  }
+  useEffect(() => {
+    let current = true;
+    setAmounts(undefined);
+    if (data && editionId && view === "partners") {
+      async function loadAmounts(snapshot: Data) {
+        try {
+          const next = demo
+            ? demoPartnerAmounts(snapshot)
+            : await readPartnerAmounts(supabase()!, editionId);
+          if (current) setAmounts(next);
+        } catch {
+          if (current) setAmounts(null);
+        }
+      }
+      void loadAmounts(data);
+    }
+    return () => {
+      current = false;
+    };
+  }, [data, demo, editionId, view, amountRevision]);
+  const [invoices, setInvoices] = useState<InvoiceIndex | null>();
+  const [invoiceRevision, setInvoiceRevision] = useState(0);
+  function reloadInvoices(message?: string) {
+    if (message) setNotice(message);
+    setInvoices(undefined);
+    setInvoiceRevision((n) => n + 1);
+  }
+  useEffect(() => {
+    let current = true;
+    setInvoices(undefined);
+    if (!demo && data && editionId && view === "partners") {
+      readPartnerInvoices(supabase()!, editionId).then(
+        (next) => {
+          if (current) setInvoices(next);
+        },
+        () => {
+          if (current) setInvoices(null);
+        },
+      );
+    }
+    return () => {
+      current = false;
+    };
+  }, [data, demo, editionId, view, invoiceRevision]);
+  function reloadFinancialAccess() {
+    reloadAmounts();
+    reloadInvoices("Finanční přístup nebo stav ročníku se změnil.");
+  }
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<MultiSelection>(null);
   const [owner, setOwner] = useState<MultiSelection>(null);
@@ -137,60 +267,8 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
     }
   }, [demo]);
   useEffect(() => {
-    if (demo) return;
-    if (routeRecoveryCallback()) return;
-    const callback = new URL(window.location.href);
-    const fragment = new URLSearchParams(callback.hash.slice(1));
-    if (callback.searchParams.has("error") || fragment.has("error")) {
-      setError(
-        "Přihlášení nebylo dokončeno. Zkus to znovu nebo použij jiný způsob přihlášení.",
-      );
-      for (const key of ["error", "error_code", "error_description"]) {
-        callback.searchParams.delete(key);
-        fragment.delete(key);
-      }
-      callback.hash = fragment.toString();
-      window.history.replaceState(
-        null,
-        "",
-        callback.pathname + callback.search + callback.hash,
-      );
-    }
-    const db = supabase();
-    if (!db) {
-      setChecking(false);
-      return;
-    }
-    let alive = true;
-    db.auth.getUser().then(({ data, error }) => {
-      if (alive) {
-        setUser(data.user?.id || null);
-        setChecking(false);
-        if (error && error.name !== "AuthSessionMissingError")
-          setError("Přihlášení se nepodařilo ověřit. Přihlas se znovu.");
-      }
-    });
-    const { data: subscription } = db.auth.onAuthStateChange(
-      (_event, session) => {
-        if (alive) {
-          setUser(session?.user.id || null);
-          if (!session) {
-            generation.current++;
-            setData(null);
-            setDraft(null);
-            setSelected(null);
-          }
-        }
-      },
-    );
-    return () => {
-      alive = false;
-      subscription.subscription.unsubscribe();
-    };
-  }, [demo]);
-  useEffect(() => {
-    if (user) void refresh();
-  }, [user, refresh]);
+    void refresh();
+  }, [refresh]);
   const edition = data?.editions.find((e) => e.id === editionId);
   const member = data?.members.find(
     (m) => m.edition_id === editionId && m.user_id === user,
@@ -211,15 +289,23 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
       matchesSelection(due, contactTerm(p, todayPrague()))
     );
   });
-  const sortedRecords = data ? sortPartners(records, data, sort) : records;
+  const sortedRecords = data
+    ? sortPartners(records, data, sort, amounts, invoices)
+    : records;
   async function logout() {
     const { error } = await supabase()!.auth.signOut();
     if (error) setError(message(error));
   }
-  async function savedPartner(input: PartnerInput) {
-    const id = demo
-      ? writeDemoPartner(editionId, input)
-      : await savePartner(editionId, input);
+  async function persistPartner(input: PartnerInput, scope: PartnerWriteScope) {
+    return demo
+      ? writeDemoPartner(editionId, input, scope)
+      : savePartner(editionId, input, scope);
+  }
+  async function savedPartner(
+    input: PartnerInput,
+    scope: PartnerWriteScope | null,
+  ) {
+    const id = scope ? await persistPartner(input, scope) : input.id!;
     setDraft(null);
     setSelected(id);
     setNotice("Partner byl uložen.");
@@ -252,9 +338,10 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
     setError("");
     setNotice("");
     try {
-      const input = { ...partnerInput(data, prospect), ...next };
-      if (demo) writeDemoPartner(editionId, input);
-      else await savePartner(editionId, input);
+      const base = partnerInput(data, prospect);
+      const input = { ...base, ...next };
+      const scope = partnerWriteScope(base, input);
+      if (scope) await persistPartner(input, scope);
       setInlineEdits((edits) => {
         const { [prospect.id]: _, ...rest } = edits;
         return rest;
@@ -280,13 +367,6 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
     setDue(null);
     setView("partners");
   }
-  if (checking)
-    return (
-      <main className="auth">
-        <p role="status">Ověřuji přihlášení…</p>
-      </main>
-    );
-  if (!user) return <Login error={error} />;
   return (
     <div className="app-shell">
       <a className="skip" href="#content">
@@ -667,6 +747,30 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                       </button>
                     )}
                   </div>
+                  {invoices === null && (
+                    <p role="status" className="muted small">
+                      Fakturaci se nepodařilo načíst.{" "}
+                      <button
+                        type="button"
+                        className="quiet"
+                        onClick={() => reloadInvoices()}
+                      >
+                        Načíst faktury znovu
+                      </button>
+                    </p>
+                  )}
+                  {amounts === null && (
+                    <p role="status" className="muted small">
+                      Partnerské částky se nepodařilo načíst.{" "}
+                      <button
+                        type="button"
+                        className="quiet"
+                        onClick={() => reloadAmounts()}
+                      >
+                        Zkusit znovu
+                      </button>
+                    </p>
+                  )}
                   {records.length ? (
                     <div className="table-scroll">
                       <table className="partners-table">
@@ -824,9 +928,56 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                                     <Badge value={p.status} />
                                   )}
                                 </td>
-                                <td className="empty-cell">—</td>
-                                <td className="amount-cell">—</td>
-                                <td className="amount-cell">—</td>
+                                <PartnerInvoiceCell
+                                  edition={editionId}
+                                  prospect={p.id}
+                                  name={o.name}
+                                  group={invoices?.[p.id]}
+                                  hint={
+                                    demo
+                                      ? "Faktury se v demu neevidují"
+                                      : invoices === undefined
+                                        ? "Načítám faktury"
+                                        : invoices === null
+                                          ? "Fakturace není dostupná"
+                                          : undefined
+                                  }
+                                  onSave={(change) =>
+                                    writePartnerInvoice(supabase()!, change)
+                                  }
+                                  onReload={reloadInvoices}
+                                  onAccessChange={reloadFinancialAccess}
+                                />
+                                <PartnerAmountCells
+                                  row={amounts?.[p.id]}
+                                  edition={editionId}
+                                  name={o.name}
+                                  readHint={
+                                    amounts === null
+                                      ? "Částky se nepodařilo načíst"
+                                      : amounts === undefined
+                                        ? "Načítám částky"
+                                        : undefined
+                                  }
+                                  disabled={!!inlineSaving || loading}
+                                  onReload={reloadAmounts}
+                                  onAccessChange={reloadFinancialAccess}
+                                  onDemoEdit={
+                                    demo && amounts?.[p.id] && !edition.archived
+                                      ? () => {
+                                          setFinanceOrganization(o.id);
+                                          setView("finance");
+                                        }
+                                      : undefined
+                                  }
+                                  onSave={async (change) => {
+                                    await writePartnerAmount(
+                                      supabase()!,
+                                      change,
+                                    );
+                                    reloadAmounts();
+                                  }}
+                                />
                                 <td className="amount-cell">—</td>
                                 <td className="amount-cell">
                                   {amount2025 !== null
@@ -906,6 +1057,7 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                                       <InlineTextarea
                                         className="cell-control"
                                         aria-label={`Jméno kontaktu: ${o.name}`}
+                                        aria-describedby="partner-contact-scope"
                                         value={
                                           edit.contact_name ?? c?.name ?? ""
                                         }
@@ -928,6 +1080,7 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                                       <input
                                         className="cell-control"
                                         aria-label={`Telefon kontaktu: ${o.name}`}
+                                        aria-describedby="partner-contact-scope"
                                         value={
                                           edit.contact_phone ?? c?.phone ?? ""
                                         }
@@ -950,6 +1103,7 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                                       <input
                                         className="cell-control"
                                         aria-label={`E-mail kontaktu: ${o.name}`}
+                                        aria-describedby="partner-contact-scope"
                                         value={
                                           edit.contact_email ?? c?.email ?? ""
                                         }
@@ -1041,8 +1195,9 @@ export function PartnersApp({ demo = false }: { demo?: boolean }) {
                   )}
                   <footer className="list-footer">
                     {records.length} z {prospects.length} záznamů{" "}
-                    <span>
-                      Organizace napříč ročníky · spolupráce pro {edition.year}
+                    <span id="partner-contact-scope">
+                      Kontakt firmy je společný pro všechny ročníky. Poznámka,
+                      stav, owner a termín patří k roku {edition.year}.
                     </span>
                   </footer>
                 </section>
@@ -1135,7 +1290,7 @@ function PartnerForm({
   initial: PartnerInput;
   data: Data;
   edition: Edition;
-  onSave: (p: PartnerInput) => Promise<void>;
+  onSave: (p: PartnerInput, scope: PartnerWriteScope | null) => Promise<void>;
   onCancel: () => void;
   onReload: () => Promise<void>;
 }) {
@@ -1149,10 +1304,11 @@ function PartnerForm({
     setBusy(true);
     setError("");
     try {
-      await onSave({
+      const input = {
         ...base,
         ...Object.fromEntries(f.entries()),
-      } as PartnerInput);
+      } as PartnerInput;
+      await onSave(input, partnerWriteScope(base, input));
     } catch (e) {
       setError(message(e));
     } finally {
@@ -1456,7 +1612,7 @@ function PartnerDetail({
         <div className="detail-grid">
           <aside>
             <section className="panel">
-              <h2>Kontakt</h2>
+              <h2>Aktuální kontakt firmy</h2>
               <p>{c?.name || "Kontakt zatím nedoplněn"}</p>
               {c?.email && (
                 <p>

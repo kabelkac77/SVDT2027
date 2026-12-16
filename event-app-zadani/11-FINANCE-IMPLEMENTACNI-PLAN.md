@@ -1,5 +1,11 @@
 # Finance v Supabase — implementační plán
 
+## Aktuální rozsah pro první vydání k 1. 12. 2026
+
+Rozhodující pro vývoj je [ruční Rozpočet v první verzi](74-PRODUKTOVE-ROZHODNUTI.md). Výchozím sdíleným modelem v místní větvi jsou ročníkové partnerské položky a doklady. Zápis samostatných příjmů a výdajů, úhrad a proplacení se na ně rozšíří. Vojta i Vlasta vidí a upravují celý rozpočet 2027. Evidence přeplatku a jeho následného přiřazení či vrácení, dobrovolné rozdělení závod/afterparty a možnost pozdní úhrady v archivu již mají produktové rozhodnutí. Tato pravidla mají přednost před staršími variantami níže. Přidělení skutečných grantů a vydání na sdíleném cíli patří do samostatné přejímky.
+
+## Výchozí návrh z října 2026
+
 Datum: 2026-10-03. Výchozí Partneři: commit `707d560` na `main`. Source of truth: celý `event-app-zadani/`, zejména `11-FINANCE.md`, `11-FINANCE-MODEL-A-FLOW.md`, `11-FINANCE-PODKLAD.md`, `SPOLUPRACE-A-ZALOHY.md`.
 
 **Stav: návrh k implementaci.** Tento dokument nepřidává finanční SQL ani mění Supabase. Finance dnes fungují pouze na `/demo`. Konkrétní finanční granty, způsob schvalování, produkční migrace, import a spuštění provozu nejsou tímto plánem schválené. Nové důležité závěry jsou současně v `DECISIONS.md`.

@@ -71,7 +71,12 @@ test("inline fields persist, failed validation retains draft, and archive has no
   await expect(page.locator(".cell-control")).toHaveCount(0);
 });
 
-async function loginFixture(page: Page, role: "admin" | "viewer" = "admin") {
+async function loginFixture(
+  page: Page,
+  role: "admin" | "viewer" = "admin",
+  amounts: () => unknown[] = () => [],
+  invoices: () => unknown[] = () => [],
+) {
   const id = "00000000-0000-4000-8000-000000000001";
   const data = freshDemo();
   data.members = data.members.map((m) => ({
@@ -102,28 +107,45 @@ async function loginFixture(page: Page, role: "admin" | "viewer" = "admin") {
     partner_historical_records: data.partnerHistory,
     audit_log: [],
   };
-  await page.route("**/auth/v1/user", (r) =>
-    r.fulfill({
-      json: {
-        id,
-        aud: "authenticated",
-        role: "authenticated",
-        email: "fixture@example.com",
-        app_metadata: {},
-        user_metadata: {},
-        created_at: "2026-01-01T00:00:00Z",
-      },
-    }),
-  );
+  const user = {
+    id,
+    aud: "authenticated",
+    role: "authenticated",
+    email: "fixture@example.com",
+    app_metadata: {},
+    user_metadata: {},
+    created_at: "2026-01-01T00:00:00Z",
+  };
+  await page.route("**/auth/v1/user", (route) => route.fulfill({ json: user }));
   await page.route("**/rest/v1/*?*", (r) =>
     r.fulfill({
       json:
         tables[new URL(r.request().url()).pathname.split("/").at(-1)!] ?? [],
     }),
   );
+  await page.route("**/rest/v1/rpc/partner_amounts*", (r) =>
+    r.fulfill({ json: amounts() }),
+  );
+  await page.route("**/rest/v1/rpc/partner_invoices*", (r) =>
+    r.fulfill({ json: invoices() }),
+  );
   const encode = (v: unknown) =>
     Buffer.from(JSON.stringify(v)).toString("base64url");
   const token = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: id, exp: Math.floor(Date.now() / 1000) + 3600, role: "authenticated", session_id: "fixture" })}.test`;
+  await page.route("**/auth/v1/logout*", (route) =>
+    route.fulfill({ status: 204 }),
+  );
+  await page.route("**/auth/v1/token?grant_type=password", (route) =>
+    route.fulfill({
+      json: {
+        access_token: token,
+        refresh_token: "fixture",
+        expires_in: 3600,
+        token_type: "bearer",
+        user,
+      },
+    }),
+  );
   await page.goto(
     `/#access_token=${token}&refresh_token=fixture&expires_in=3600&token_type=bearer&type=signup`,
   );
@@ -140,9 +162,9 @@ test("pending RPC locks all row editors; version conflict preserves draft until 
   const pending = new Promise<void>((resolve) => {
     release = resolve;
   });
-  let writes = 0;
+  const writes: Record<string, unknown>[] = [];
   await page.route("**/rest/v1/rpc/save_partner", async (r) => {
-    writes++;
+    writes.push(r.request().postDataJSON().payload);
     await pending;
     await r.fulfill({
       status: 409,
@@ -161,7 +183,13 @@ test("pending RPC locks all row editors; version conflict preserves draft until 
     "Záznam mezitím upravil někdo jiný",
   );
   await expect(note).toHaveValue("Retain failed draft");
-  expect(writes).toBe(1);
+  expect(writes).toHaveLength(1);
+  expect(writes[0]).toMatchObject({
+    scope: "edition",
+    internal_note: "Retain failed draft",
+  });
+  expect(writes[0]).not.toHaveProperty("organization_version");
+  expect(writes[0]).not.toHaveProperty("contact_name");
   await page
     .getByRole("button", { name: "Načíst aktuální data a zahodit úpravy" })
     .click();
@@ -175,9 +203,182 @@ test("viewer sees history with unknown amount and cannot edit rows", async ({
   await expect(page.locator(".cell-control")).toHaveCount(0);
   const row = page
     .getByRole("row")
-    .filter({ has: page.getByRole("button", { name }) });
+    .filter({
+      has: page.getByRole("button", { name: name + " ↗", exact: true }),
+    });
   await expect(row.locator("td").nth(7)).toHaveText("—");
-  await page.getByRole("button", { name }).click();
+  await page.getByRole("button", { name: name + " ↗", exact: true }).click();
   await expect(page.getByText("Částka: neuvedena")).toBeVisible();
   await expect(page.getByText("Plnění: Fixture evidence")).toBeVisible();
+});
+
+test("detail form saves annual work and shared contact independently", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  await page.getByRole("button", { name: name + " ↗", exact: true }).click();
+  await page.getByRole("button", { name: "Upravit partnera" }).click();
+  await page
+    .getByRole("textbox", { name: "Interní poznámka", exact: true })
+    .fill("Ročníková dohoda");
+  await page.getByRole("button", { name: "Uložit partnera" }).click();
+  await expect(
+    page.getByRole("button", { name: "Upravit partnera" }),
+  ).toBeVisible();
+  const versions = () =>
+    page.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem("svdt-partners-demo-v1")!);
+      const org = saved.organizations.find(
+        (value: { id: string }) => value.id === "o1",
+      );
+      const prospect = saved.prospects.find(
+        (value: { organization_id: string; edition_id: string }) =>
+          value.organization_id === org.id && value.edition_id === "2027",
+      );
+      return { profile: org.version, year: prospect.version };
+    });
+  expect(await versions()).toEqual({ profile: 1, year: 2 });
+  await page.getByRole("button", { name: "Upravit partnera" }).click();
+  await page.getByLabel("Telefon", { exact: true }).fill("123456789");
+  await page.getByRole("button", { name: "Uložit partnera" }).click();
+  await expect(
+    page.getByRole("button", { name: "Upravit partnera" }),
+  ).toBeVisible();
+  expect(await versions()).toEqual({ profile: 2, year: 2 });
+});
+
+test("a new sign-in starts with saved partner fields", async ({ page }) => {
+  await loginFixture(page);
+  const email = page.getByLabel(`E-mail kontaktu: ${name}`, { exact: true });
+  await email.fill("nedopsano");
+  await email.press("Tab");
+  await expect(page.locator(".banners [role=alert]")).toContainText(
+    "platný e-mail",
+  );
+  await page.getByRole("button", { name: "Odhlásit se" }).click();
+  await page.locator('form input[name="email"]').fill("fixture@example.com");
+  await page.getByLabel("Heslo").fill(crypto.randomUUID());
+  await page.getByRole("button", { name: "Přihlásit se", exact: true }).click();
+  await expect(email).toHaveValue("partner@example.com");
+  await expect(page.locator(".banners [role=alert]")).toHaveCount(0);
+});
+
+test("uncertain financial write keeps its request and a missing finance backend leaves partners usable", async ({
+  page,
+}) => {
+  let saved: number | null = null;
+  const requests: Record<string, unknown>[] = [];
+  await loginFixture(page, "admin", () => [
+    {
+      prospect_id: "p1",
+      planned_minor: saved,
+      confirmed_minor: null,
+      version: saved === null ? 0 : 1,
+      can_write: true,
+    },
+  ]);
+  await page.route("**/rest/v1/rpc/save_partner_amount", async (route) => {
+    const change = route.request().postDataJSON();
+    requests.push(change);
+    saved = change.p_minor;
+    if (requests.length === 1) return route.abort("failed");
+    await route.fulfill({ json: 1 });
+  });
+  const label = "Kč odhad: " + name;
+  const amount = page.getByRole("button", { name: label, exact: true });
+  await amount.click();
+  await page
+    .getByRole("textbox", { name: label, exact: true })
+    .fill("1 234,56");
+  const save = page.getByRole("button", { name: "Uložit", exact: true });
+  await save.click();
+  await expect(page.locator(".partner-amount-form [role=alert]")).toContainText(
+    "nepodařilo ověřit",
+  );
+  await save.click();
+  await expect(amount).toHaveText(/1\s234,56/);
+  expect(requests).toHaveLength(2);
+  expect(requests[0]).toMatchObject({
+    p_field: "planned_minor",
+    p_minor: 123456,
+    p_version: 0,
+  });
+  expect(requests[1]).toEqual(requests[0]);
+  await page.route("**/rest/v1/rpc/partner_amounts*", (route) =>
+    route.fulfill({ status: 404, json: { code: "PGRST202" } }),
+  );
+  await page.reload();
+  await expect(
+    page.getByText("Partnerské částky se nepodařilo načíst.", { exact: false }),
+  ).toBeVisible();
+  await expect(amount).toHaveCount(0);
+  await expect(
+    page.getByLabel(`Poznámka: ${name}`, { exact: true }),
+  ).toBeEditable();
+});
+
+test("invoice entry remains usable on mobile and a missing invoice API leaves contacts editable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let row = {
+    prospect_id: "p1",
+    can_write: true,
+    invoice_id: null as string | null,
+    reference: "",
+    status: "issued",
+    issued_on: null,
+    due_on: null,
+    amount_minor: null,
+    version: 0,
+  };
+  await loginFixture(
+    page,
+    "admin",
+    () => [],
+    () => [row],
+  );
+  const cell = page.getByRole("button", {
+    name: "Fakturace: " + name,
+    exact: true,
+  });
+  const dialog = page.getByRole("dialog");
+  await cell.click();
+  await expect(dialog).toBeVisible();
+  const bounds = await dialog.boundingBox();
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
+  await dialog.getByLabel("Číslo faktury").fill("TEST-01");
+  await page.route("**/rpc/save_partner_invoice", async (r) => {
+    const change = r.request().postDataJSON();
+    expect(change).toMatchObject({
+      p_reference: "TEST-01",
+      p_amount_minor: null,
+      p_version: 0,
+    });
+    row = {
+      ...row,
+      invoice_id: change.p_invoice,
+      reference: change.p_reference,
+      version: 1,
+    };
+    await r.fulfill({ json: 1 });
+  });
+  await dialog.getByRole("button", { name: "Uložit fakturu" }).click();
+  await expect(cell).toHaveText("Vystavená · TEST-01");
+  await cell.click();
+  await expect(dialog).toContainText("Částka neuvedena");
+  await page.keyboard.press("Escape");
+  await expect(cell).toBeFocused();
+  await page.route("**/rest/v1/rpc/partner_invoices*", (r) =>
+    r.fulfill({ status: 404, json: { code: "PGRST202" } }),
+  );
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Načíst faktury znovu" }),
+  ).toBeVisible();
+  await expect(cell).toHaveCount(0);
+  await expect(
+    page.getByLabel("Poznámka: " + name, { exact: true }),
+  ).toBeEditable();
 });

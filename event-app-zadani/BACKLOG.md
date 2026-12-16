@@ -1,5 +1,32 @@
 # MASTER BACKLOG
 
+## První vydání pro organizaci a ekonomiku ročníku
+
+**První samostatná dodávka** je [převod stavů Partnerů, výchozí filtr a mobilní seznam](75-PREDANI-SOL-6-2.md). Dokument uvádí kritéria pro převzetí i požadované ověření.
+
+- [ ] Partneři s rychlým ručním zápisem, stavy, plněním a mobilním detailem.
+- [ ] Personál v kategoriích s ruční domluvou, časy a omezeným přístupem k odměnám.
+- [ ] Brigády s termíny, odpověďmi a skutečnými hodinami nad společným adresářem osob.
+- [ ] Ruční Rozpočet celého ročníku pro Vojtu a Vlastu. Plán, skutečné příjmy a výdaje, zůstatky a osobní proplacení, propojené s Partnery bez dvojího zápisu.
+
+[Pravidla, návaznosti a kritéria převzetí](74-PRODUKTOVE-ROZHODNUTI.md). Roční checklisty a harmonogram z minulých let představují zásobu příkladů pro pozdější úkoly.
+
+## 2026-11-30 — potvrzené zadání další práce na Partnerech
+
+Rozdělit „Kč real“ na dva sloupce Kč a Bartr. Umožnit ruční uzavření a znovuotevření spolupráce při zachování otevřených závazků v přehledu. Přijatý převod evidovat jednou a umožnit jeho pozdější rozdělení mezi faktury. Tyto body jsou produktové zadání pro vývoj. [Příklady k přejímce](72-PRINCIPY-A-PREDANI-VYVOJE.md).
+
+## 2026-11-30 — fakturace Partnerů
+
+Místně dokončené ruční zaevidování, oprava a storno dokladů u partnera. Navazují částečné úhrady, vratky, zůstatky a jejich vazba na konkrétní doklad při více fakturách. Zobrazení ve sloupci „Kč real“ závisí na potvrzení jeho významu. Soukromé soubory dokladů mají vlastní pozdější dodávku. [Evidence a přejímka](71-PARTNERSKE-FAKTURY.md).
+
+## 2026-11-29 — finanční částky Partnerů
+
+Odhad a potvrzená částka jsou připravené pro místní práci s explicitním finančním přístupem. Navazují fakturační údaje a evidence úhrad, včetně rozhodnutí o významu „Kč real“. [Přejímka a hranice dodávky](70-PARTNERSKE-CASTKY.md).
+
+## 2026-11-29 — Partneři a ročníkové zápisy
+
+První lokální celek odděluje zápisy ročníku a kontaktu firmy. Navazuje přejímka na izolovaném cíli a potvrzení finančních významů pro první použitelný partnerský finanční zápis. [Architektura a akceptace](69-ARCHITEKTURA-A-AKCEPTACE.md).
+
 ## 2026-11-29 — společná kontrola webového testu
 
 - [x] Dlouhé poznámky a jména kontaktů Partnerů se zalamují v automaticky rostoucím poli; textové buňky zachovávají odstavce a vejdou se do sloupce. Uložení při opuštění pole zachované. Ověřeno8 browser scénáři nad exportem včetně persistence/archivu,31 cílenými unit testy a statickým buildem.
