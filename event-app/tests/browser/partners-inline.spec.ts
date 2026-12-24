@@ -1,4 +1,5 @@
 import { test, expect, Page } from "@playwright/test";
+import { pagedRows } from "./fixtures/partner-ledger";
 import { freshDemo } from "../../src/lib/demo";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
@@ -114,7 +115,7 @@ async function loginFixture(
       source_ref: "fixture:1",
     },
   ];
-  const tables: Record<string, unknown> = {
+  const tables: Record<string, unknown[]> = {
     editions: data.editions,
     edition_members: data.members,
     organizations: data.organizations,
@@ -136,16 +137,13 @@ async function loginFixture(
   };
   await page.route("**/auth/v1/user", (route) => route.fulfill({ json: user }));
   await page.route("**/rest/v1/*?*", (r) =>
-    r.fulfill({
-      json:
-        tables[new URL(r.request().url()).pathname.split("/").at(-1)!] ?? [],
-    }),
+    pagedRows(r, tables[new URL(r.request().url()).pathname.split("/").at(-1)!] ?? []),
   );
   await page.route("**/rest/v1/rpc/partner_amounts*", (r) =>
-    r.fulfill({ json: amounts() }),
+    pagedRows(r, amounts()),
   );
   await page.route("**/rest/v1/rpc/partner_invoices*", (r) =>
-    r.fulfill({ json: invoices() }),
+    pagedRows(r, invoices()),
   );
   const encode = (v: unknown) =>
     Buffer.from(JSON.stringify(v)).toString("base64url");
@@ -682,7 +680,7 @@ async function verifyCreationAfterLostResponse(
           return route.fulfill({ json: rows[0] });
         }
         const { rows } = await db.query(`select * from ${table} order by id`);
-        await route.fulfill({ json: rows });
+        await pagedRows(route, rows);
       });
     }
     const requests: Record<string, unknown>[] = [];

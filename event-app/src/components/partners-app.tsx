@@ -554,6 +554,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   }, [data, demo, editionId, view, amountRevision]);
   const [invoices, setInvoices] = useState<InvoiceIndex | null>();
   const [invoiceRevision, setInvoiceRevision] = useState(0);
+  const [waitingForInvoiceRefresh, setWaitingForInvoiceRefresh] = useState(false);
   const sessionAvailable = useContext(SessionWorkspaceAvailable);
   useLayoutEffect(() => {
     if (!sessionAvailable) setInvoices(undefined);
@@ -566,7 +567,14 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   useEffect(() => {
     let current = true;
     setInvoices(undefined);
-    if (sessionAvailable && !demo && data && editionId && view === "partners") {
+    if (
+      sessionAvailable &&
+      !waitingForInvoiceRefresh &&
+      !demo &&
+      data &&
+      editionId &&
+      view === "partners"
+    ) {
       readPartnerInvoices(supabase()!, editionId).then(
         (next) => {
           if (current) setInvoices(next);
@@ -579,7 +587,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
     return () => {
       current = false;
     };
-  }, [data, demo, editionId, view, invoiceRevision, sessionAvailable]);
+  }, [data, demo, editionId, view, invoiceRevision, sessionAvailable, waitingForInvoiceRefresh]);
   function reloadFinancialAccess() {
     reloadAmounts();
     reloadLedger();
@@ -604,7 +612,8 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   const generation = useRef(0);
   const listRef = useRef<HTMLElement>(null);
   const listReturn = useRef<ListPosition>(null);
-  const layout = usePartnerLayout(listRef, Object.keys(inlineEdits).length > 0);
+  const hasInlineEdits = Object.keys(inlineEdits).length > 0;
+  const layout = usePartnerLayout(listRef, hasInlineEdits);
   useEffect(() => {
     // Back from the detail: same list position and focus on the partner.
     if (view !== "partners" || selected || !data || !listReturn.current) return;
@@ -631,7 +640,10 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
       if (ticket === generation.current) setError(message(e));
       return null;
     } finally {
-      if (ticket === generation.current) setLoading(false);
+      if (ticket === generation.current) {
+        setLoading(false);
+        setWaitingForInvoiceRefresh(false);
+      }
     }
   }, [demo]);
   useEffect(() => {
@@ -640,12 +652,14 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   useEffect(() => {
     if (demo) return;
     function retryReads() {
+      // The session and the refreshed partner list would otherwise start two
+      // invoice reads. The later one can replace a manual retry mid-click.
+      setWaitingForInvoiceRefresh(true);
       void refresh();
       setLedgerRevision((n) => n + 1);
       setBudgetRevision((n) => n + 1);
       setAmountRevision((n) => n + 1);
       setInvoices(undefined);
-      setInvoiceRevision((n) => n + 1);
     }
     window.addEventListener(retrySessionReadsEvent, retryReads);
     return () => window.removeEventListener(retrySessionReadsEvent, retryReads);
@@ -882,7 +896,7 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
   // A clean note or an unchanged inline editor is not unfinished work.
   function openWork() {
     return (
-      Object.keys(inlineEdits).length > 0 ||
+      hasInlineEdits ||
       !!inlineSaving ||
       !!document.querySelector(unfinishedSelector)
     );
@@ -1235,7 +1249,9 @@ function PartnersWorkspace({ demo, user }: { demo: boolean; user: string }) {
                     void refresh();
                   }}
                 >
-                  Načíst aktuální data a zahodit úpravy
+                  {hasInlineEdits
+                    ? "Načíst aktuální data a zahodit úpravy"
+                    : "Načíst znovu"}
                 </button>
               </div>
             )}

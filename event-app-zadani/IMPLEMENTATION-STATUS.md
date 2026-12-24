@@ -1,5 +1,13 @@
 # Stav implementace
 
+## 24. prosince 2026 · Úplné načítání Partnerů
+
+Klient načítá firmy, ročníkové záznamy, částky, faktury a pohyby po stránkách podle skutečného počtu vrácených řádků. Bez celkového počtu pokračuje do prázdné stránky. Při rozporu, opakování řádku nebo nedokončeném čtení po 1 000 stránkách nabídne opakování místo částečného výsledku.
+
+Po obnově relace se faktury načtou po dokončení čtení základních údajů. Dočasná nedostupnost zachová rozepsaný doklad. Potvrzené zamítnutí přístupu na kterékoli stránce návrh zavře a při návratu oprávnění ho neobnoví.
+
+Lokálně na fiktivních datech prošly typová kontrola, 12 cílených testů a šest scénářů v prohlížeči. Při limitu 250 se načetlo všech 501 záznamů. Změna čeká na samostatnou přejímku a nasazení.
+
 ## 9. prosince 2026 · Ochrana finančního rozsahu Partnerů
 
 Na [kontrolu #110](https://github.com/kabelkac77/SVDT2027/issues/110) navazuje samostatná ochrana změn odpovědnosti. Předání, které se dotýká finančního rozsahu vázaného na svěřené partnery, potvrzuje správce stejného ročníku. Databáze vyžaduje oprávnění při uložení a klient předá srozumitelné vysvětlení. [Pravidla v Partnerech](70-PARTNERSKE-CASTKY.md).
