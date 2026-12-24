@@ -1,10 +1,18 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Route } from "@playwright/test";
 import type {
   LedgerChange,
   LedgerDetails,
   LedgerSummary,
 } from "../../../src/lib/partner-ledger";
 import type { setupLedgerDatabase } from "../../fixtures/partner-ledger-db";
+
+// The fixture omits the total, so clients must read through the empty page.
+export function pagedRows(route: Route, rows: unknown[]) {
+  const params = new URL(route.request().url()).searchParams;
+  const offset = Number(params.get("offset") ?? 0);
+  const limit = Number(params.get("limit") ?? rows.length);
+  return route.fulfill({ json: rows.slice(offset, offset + limit) });
+}
 
 export type LedgerRequest = {
   p_edition: string;
@@ -150,9 +158,7 @@ export async function signInLedger(
           json: { message: "Fiktivní výpadek přehledu" },
         });
       }
-      return route.fulfill({
-        json: faults.summarySnapshot?.() ?? (await read(actor, edition)),
-      });
+      return pagedRows(route, faults.summarySnapshot?.() ?? (await read(actor, edition)));
     }
     if (source === "partner_ledger_details") {
       const prospect = args.p_prospect ?? filters.get("p_prospect");
@@ -186,9 +192,7 @@ export async function signInLedger(
       }
     }
     if (source === "partner_amounts" || source === "partner_invoices")
-      return route.fulfill({
-        json: await as(actor, `select * from ${source}($1)`, [edition]),
-      });
+      return pagedRows(route, await as(actor, `select * from ${source}($1)`, [edition]));
     if (
       [
         "editions",
@@ -207,7 +211,7 @@ export async function signInLedger(
         actor,
         `select to_jsonb(row_data) body from ${source} row_data`,
       );
-      return route.fulfill({ json: rows.map((row) => row.body) });
+      return pagedRows(route, rows.map((row) => row.body));
     }
     return route.fulfill({ status: 404, json: {} });
   });

@@ -1,3 +1,4 @@
+import { readPartnerPages } from "./partner-pages";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Data } from "./model";
 import { money, readFinance } from "./finance";
@@ -27,17 +28,16 @@ export async function readPartnerAmounts(
   db: SupabaseClient,
   edition: string,
 ): Promise<AmountIndex | null> {
-  const index: AmountIndex = {};
-  for (let from = 0; ; from += 500) {
-    const { data, error } = await db
-      .rpc("partner_amounts", { p_edition: edition })
-      .order("prospect_id")
-      .range(from, from + 499);
-    // The financial module may still be unavailable on an older deployment.
-    if (error || !Array.isArray(data)) return null;
-    for (const row of data as PartnerAmounts[]) index[row.prospect_id] = row;
-    if (data.length < 500) return index;
-  }
+  const rows = await readPartnerPages<PartnerAmounts>(
+    (from, to) =>
+      db
+        .rpc("partner_amounts", { p_edition: edition }, { count: "exact" })
+        .order("prospect_id")
+        .range(from, to),
+    (row) => row.prospect_id,
+  );
+  if (!rows) return null;
+  return Object.fromEntries(rows.map((row) => [row.prospect_id, row]));
 }
 export async function writePartnerAmount(
   db: SupabaseClient,

@@ -1,3 +1,4 @@
+import { readPartnerPages } from "./partner-pages";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type PartnerInvoice = {
@@ -28,25 +29,30 @@ export async function readPartnerInvoices(
   db: SupabaseClient,
   edition: string,
 ): Promise<InvoiceIndex | null> {
+  const rows = await readPartnerPages<
+    PartnerInvoice & { prospect_id: string; can_write: boolean }
+  >(
+    (from, to) =>
+      db
+        .rpc("partner_invoices", { p_edition: edition }, { count: "exact" })
+        .order("prospect_id")
+        .order("issued_on", { ascending: false, nullsFirst: false })
+        .order("invoice_id")
+        .range(from, to),
+    (row) =>
+      row.prospect_id && (row.invoice_id === null || row.invoice_id)
+        ? JSON.stringify([row.prospect_id, row.invoice_id])
+        : "",
+    true,
+  );
+  if (!rows) return null;
   const index: InvoiceIndex = {};
-  let offset = 0;
-  for (;;) {
-    const { data, error, count, status } = await db
-      .rpc("partner_invoices", { p_edition: edition }, { count: "exact" })
-      .order("prospect_id")
-      .order("issued_on", { ascending: false, nullsFirst: false })
-      .order("invoice_id")
-      .range(offset, offset + 499);
-    if (status === 401 || status === 403 || error?.code === "42501") return {};
-    if (error || !Array.isArray(data)) return null;
-    if (!data.length) return index;
-    for (const { prospect_id, can_write, ...document } of data) {
-      const group = (index[prospect_id] ??= { can_write, documents: [] });
-      if (document.invoice_id) group.documents.push(document as PartnerInvoice);
-    }
-    offset += data.length;
-    if (count !== null ? offset >= count : data.length < 500) return index;
+  for (const { prospect_id, can_write, ...document } of rows) {
+    const group = (index[prospect_id] ??= { can_write, documents: [] });
+    if (group.can_write !== can_write) return null;
+    if (document.invoice_id) group.documents.push(document);
   }
+  return index;
 }
 
 export type InvoiceChange = {

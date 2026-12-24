@@ -1,3 +1,4 @@
+import { readPartnerPages } from "./partner-pages";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { createSessionRecovery } from "./session-recovery";
 import {
@@ -33,18 +34,35 @@ export function supabase() {
   }
   return client;
 }
-async function allRows(table: string) {
-  const rows: unknown[] = [];
-  for (let from = 0; ; from += 500) {
-    const { data, error } = await supabase()!
-      .from(table)
-      .select(table === "partner_prospects" ? "*,directory_blocked" : "*")
-      .order(table === "edition_members" ? "user_id" : "id")
-      .range(from, from + 499);
-    if (error) throw error;
-    rows.push(...data);
-    if (data.length < 500) return rows;
-  }
+async function allRows(table: string): Promise<unknown[]> {
+  const members = table === "edition_members";
+  const rows = await readPartnerPages<{
+    id: string;
+    edition_id: string;
+    user_id: string;
+  }>(
+    (from, to) => {
+      const query = supabase()!
+        .from(table)
+        .select(table === "partner_prospects" ? "*,directory_blocked" : "*", {
+          count: "exact",
+        });
+      if (members) query.order("edition_id").order("user_id");
+      else query.order("id");
+      return query.range(from, to);
+    },
+    (row) =>
+      members
+        ? row.edition_id &&
+          row.user_id &&
+          JSON.stringify([row.edition_id, row.user_id])
+        : row.id,
+  );
+  if (!rows)
+    throw Error(
+      "Údaje Partnerů se nepodařilo načíst celé. Zkus je načíst znovu.",
+    );
+  return rows;
 }
 export async function loadData(): Promise<Data> {
   const names = [

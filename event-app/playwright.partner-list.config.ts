@@ -12,6 +12,7 @@ export default defineConfig({
   testMatch: [
     "directory.spec.ts",
     "partner-list.spec.ts",
+    "partner-pages.spec.ts",
     "workspace-polish.spec.ts",
     "browser-extension.spec.ts",
     "partners.spec.ts",
