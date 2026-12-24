@@ -20,6 +20,12 @@ Vedení schválilo pracovní návrh Partnerů pro počítač a telefon. Nejdří
 - U dalšího kroku Enter uloží a Shift+Enter vloží nový řádek. V poznámce Enter dál odřádkuje. Delší poznámky mají Více a Méně. Zpětná vazba vychází ze skutečného výsledku uložení.
 - Společný formulář partnerských pohybů se otevírá i z Rozpočtu. Před odesláním nového pohybu kontroluje skutečné datum a částku v haléřích. Jde o kontrolu rozhraní. Databázové podmínky se v #105 neměnily. Vratka se nezobrazuje jako přiřazení k faktuře.
 
+## 24. prosince 2026 · Čitelnost a klávesnice na kartách
+
+Pod 900 px se dlouhý název firmy zalomí i bez mezer. Výběr stavu si ponechá šířku pro celý text a šipku. Při nedostatku místa se přesune pod název. Čtenář vidí celý štítek. Při přechodu klávesami Tab a Shift+Tab má seznam karet rezervu pro horní lištu, spodní navigaci a bezpečné okraje obrazovky.
+
+V místním Chromu s fiktivními daty prošla kontrola čitelnosti na šířkách 320, 390 a 430 px při zvětšení písma až na 200 %. Při průchodu klávesnicí v obou směrech prošla i šířka 768 px. Ověřen byl návrat ke stejné firmě a stabilní poloha stránky při psaní. Zkouška proběhla v prohlížeči bez nasazení.
+
 ## Nezávislá přejímka vývojové verze
 
 Kontrola se vztahuje ke kódu [6e6e905](https://github.com/kabelkac77/SVDT2027/commit/6e6e905d16ab0fbc307e92454add4eb7b998a94e). Aktuální výsledek automatické kontroly je u [PR #105](https://github.com/kabelkac77/SVDT2027/pull/105/checks).

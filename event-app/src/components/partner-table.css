@@ -327,25 +327,31 @@
 }
 .partner-v9 .pt-card-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 8px;
 }
 .partner-v9 .pt-card-head .pt-name {
-  flex: 1 1 auto;
+  flex: 1 1 5em;
   min-width: 0;
+  overflow-wrap: anywhere;
   padding: 10px 0;
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 1rem;
+  line-height: 1.5;
   font-weight: 500;
 }
 .partner-v9 .pt-card-head .pt-select {
-  flex: 0 1 auto;
-  width: auto;
-  max-width: 50%;
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: 100%;
+  font-size: 1rem;
+  line-height: 1.25;
 }
 .partner-v9 .pt-card-head .pt-badge {
+  flex: 0 0 auto;
   align-self: center;
-  font-size: 14px;
+  font-size: 0.875rem;
+  line-height: calc(20 / 14);
 }
 .partner-v9 :is(.pt-card-meta, .pt-card-note) {
   display: flex;
@@ -489,6 +495,19 @@
 .partner-v9 .pt-card-addnote > .partner-inline-editor {
   flex: 1 1 100%;
   min-width: 0;
+}
+/* Reserve the sticky header and the phone navigation only on the card list. */
+@media (max-width: 639px) {
+  html:has(.partner-v9 .pt-cards) {
+    scroll-padding-top: calc(72px + env(safe-area-inset-top));
+    scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 640px) and (max-width: 899px) {
+  html:has(.partner-v9 .pt-cards) {
+    scroll-padding-top: calc(112px + env(safe-area-inset-top));
+    scroll-padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
 }
 /* The expanded table keeps its own scroller and compact cells on narrow screens. */
 @media (max-width: 899px) {
